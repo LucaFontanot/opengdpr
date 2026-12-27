@@ -1,0 +1,139 @@
+<?php
+/** wp eval-file wp-content/plugins/opengdpr/tests/php/checks-test.php */
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/sandbox.php';
+
+wp_set_current_user( 1 );
+WPOG_Documents::install();
+global $wpdb;
+wpog_sandbox( array( 'wpog_general', 'wpog_design', 'wpog_profile', 'wpog_requests', 'wpog_setup', 'wpog_services', 'wpog_consents' ) );
+$request = 0;
+$post    = 0;
+register_shutdown_function( function () use ( &$request, &$post ) {
+	global $wpdb;
+	if ( $request ) {
+		$wpdb->delete( WPOG_Requests::table(), array( 'id' => $request ) );
+	}
+	if ( $post ) {
+		wp_delete_post( $post, true );
+	}
+} );
+
+$status = function ( $id ) {
+	foreach ( WPOG_Checks::run()['items'] as $i ) {
+		if ( $id === $i['id'] ) {
+			return $i['status'];
+		}
+	}
+	return '';
+};
+$fix    = function ( $id ) {
+	return rest_do_request( new WP_REST_Request( 'POST', "/wpog/v2/checks/$id/fix" ) );
+};
+
+$run = WPOG_Checks::run();
+foreach ( $run['items'] as $i ) {
+	wpog_ok( $i['title'] && in_array( $i['status'], array( 'ok', 'warn', 'fail', 'info' ), true ), "{$i['id']} has a title and a status" );
+	wpog_ok( 'ok' === $i['status'] || '' !== $i['why'], "{$i['id']} explains why" );
+	wpog_ok( ! isset( $i['fix']['action'] ) || method_exists( 'WPOG_Checks', 'fix_' . $i['id'] ), "{$i['id']} offers a fix that exists" );
+}
+wpog_ok( $run['score'] <= WPOG_Checks::MAX_SCORE, 'the score never promises everything' );
+wpog_ok( ! preg_match( '/100 ?%|fully compliant|guaranteed/i', wp_json_encode( $run ) ), 'no promise of compliance' );
+
+// Break one thing at a time, see it reported, repair it.
+WPOG_Services::activate( 'google-analytics' );
+$design = WPOG_Settings::get( 'design' );
+$breaks = array(
+	'banner_on'        => array( 'general', array( 'enabled' => 0 ), 'fail' ),
+	'blocking'         => array( 'general', array( 'blocking' => 0 ), 'fail' ),
+	'consent_duration' => array( 'general', array( 'consent_duration' => 30 ), '' ),
+	'advanced_mode'    => array( 'general', array( 'consent_mode_advanced' => 1 ), 'warn' ),
+	'proof'            => array( 'general', array( 'log_enabled' => 0 ), 'warn' ),
+	'retention'        => array( 'general', array( 'records_retention_days' => 0 ), 'warn' ),
+	'close'            => array( 'design', array( 'banner' => array( 'show_close' => 0 ) ), '' ),
+	'reopen'           => array( 'design', array( 'launcher' => array( 'style' => 'hidden' ) ), 'warn' ),
+	'requests_page'    => array( 'requests', array( 'enabled' => 0 ), 'info' ),
+);
+if ( class_exists( 'WooCommerce' ) ) {
+	$breaks['order_button'] = array( 'general', array( 'order_button' => 0 ), 'warn' );
+	$breaks['withdrawal_function'] = array( 'requests', array( 'withdrawal_enabled' => 0 ), 'fail' );
+}
+WPOG_Settings::update( 'profile', array( 'country' => 'IT', 'sells_to' => 'consumers' ) );
+foreach ( $breaks as $id => $b ) {
+	WPOG_Settings::update( $b[0], $b[1] );
+	if ( 'consent_duration' === $id ) {
+		// Too short to be saved today, but an older version may have left it.
+		update_option( 'wpog_general', $b[1] + get_option( 'wpog_general' ) );
+		WPOG_Settings::flush();
+	}
+	$now = $status( $id );
+	wpog_ok( $b[2] ? $b[2] === $now : in_array( $now, array( 'warn', 'info' ), true ), "$id is noticed (got $now)" );
+	if ( 'fail' === $b[2] ) {
+		wpog_ok( WPOG_Checks::run()['score'] <= WPOG_Checks::FAIL_SCORE, "$id keeps the score low" );
+	}
+	wpog_eq( 200, $fix( $id )->get_status(), "$id can be fixed" );
+	wpog_ok( in_array( $status( $id ), array( 'ok', '' ), true ), "$id is in order after the fix" );
+}
+wpog_eq( $design['colors'], WPOG_Settings::get( 'design' )['colors'], 'fixing the banner leaves its colours alone' );
+
+WPOG_Settings::update( 'design', array( 'custom_css' => '.wpog-btn--alt { opacity: .4 }' ) );
+wpog_eq( 'warn', $status( 'reject' ), 'own styles on the buttons are pointed out' );
+
+// Consents.
+WPOG_Consents::save_all( array( array( 'id' => 't_forced', 'kind' => 'declaration', 'purpose' => 'marketing', 'title' => 'News', 'required' => true, 'label' => array( 'en_US' => 'I want news.' ), 'locations' => array( 'cf7:*' ) ) ) );
+wpog_eq( 'fail', $status( 'mandatory_consent' ), 'a mandatory marketing box is noticed, whatever its kind' );
+$fix( 'mandatory_consent' );
+wpog_eq( false, WPOG_Consents::get( 't_forced' )['required'], 'it becomes optional' );
+if ( WPOG_Documents::applies( 'terms' ) ) {
+	wpog_eq( 'warn', $status( 'checkout_terms' ), 'missing acceptance of the terms is noticed' );
+	$fix( 'checkout_terms' );
+	wpog_eq( 'ok', $status( 'checkout_terms' ), 'the acceptance is added' );
+}
+foreach ( array( 'forms', 'registration' ) as $id ) {
+	if ( 'warn' === $status( $id ) ) {
+		$fix( $id );
+		wpog_eq( 'ok', $status( $id ), "$id is covered after the fix" );
+	}
+}
+wpog_eq( 't_forced', WPOG_Consents::get( 't_forced' )['id'], 'the existing items are still there' );
+
+// A box that was switched off does not come back in its old places.
+$box = WPOG_Consents::get( 'privacy_forms' );
+if ( $box ) {
+	WPOG_Consents::save( array_merge( $box, array( 'active' => false, 'locations' => array( 'woocommerce_checkout' ) ) ) );
+	$fix( 'forms' );
+	$box = WPOG_Consents::get( 'privacy_forms' );
+	wpog_ok( $box['active'] && ! in_array( 'woocommerce_checkout', $box['locations'], true ), 'only the forms that need it get the text back' );
+}
+
+// Deleting old proofs is announced, with their number.
+$old = array( 'item' => 't_old', 'kind' => 'consent', 'purpose' => 'marketing', 'action' => 'given', 'created_at' => '2001-01-01 00:00:00' );
+$wpdb->insert( WPOG_Records::table(), $old );
+$old_id = $wpdb->insert_id;
+WPOG_Settings::update( 'general', array( 'records_retention_days' => 0 ) );
+$why = wp_list_pluck( WPOG_Checks::run()['items'], 'why', 'id' )['retention'];
+wpog_ok( preg_match( '/\d/', $why ), 'the correction says how many records it deletes' );
+WPOG_Settings::update( 'general', array( 'records_retention_days' => 1825 ) );
+$wpdb->delete( WPOG_Records::table(), array( 'id' => $old_id ) );
+
+// A proxy the site does not know.
+wpog_eq( '', (string) $status( 'proxy' ), 'without a proxy there is nothing to say' );
+$_SERVER['REMOTE_ADDR'] = '10.0.0.5';
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.7';
+wpog_eq( 'warn', $status( 'proxy' ), 'visitors behind one address are noticed' );
+unset( $_SERVER['HTTP_X_FORWARDED_FOR'] );
+
+// Late requests and old links.
+$wpdb->insert( WPOG_Requests::table(), array( 'reference' => 'TEST-CHECK', 'type' => 'access', 'status' => 'new', 'received_at' => '2026-01-01 00:00:00', 'due_at' => '2026-02-01 00:00:00' ) );
+$request = $wpdb->insert_id;
+wpog_eq( 'fail', $status( 'requests_overdue' ), 'a late request is noticed' );
+$post = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Old', 'post_content' => '<a href="https://ec.europa.eu/consumers/odr">ODR</a>' ) );
+wpog_eq( 'warn', $status( 'odr_link' ), 'a link to the closed platform is noticed' );
+
+// Access.
+wpog_eq( 400, $fix( 'beyond_checks' )->get_status(), 'what has no fix says so' );
+wpog_eq( 400, $fix( 'nothing' )->get_status(), 'unknown ids are refused' );
+wp_set_current_user( 0 );
+wpog_ok( in_array( $fix( 'banner_on' )->get_status(), array( 401, 403 ), true ), 'visitors cannot run a fix' );
+wp_set_current_user( 1 );
+wpog_done();

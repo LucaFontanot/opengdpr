@@ -1,0 +1,60 @@
+.og-item { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+.og-item aside { position: sticky; top: 56px; }
+
+.og-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.og-kinds label { display: grid; gap: 5px; align-content: start; padding: 14px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
+.og-kinds label:hover { background: #f5f9f7; }
+.og-kinds label.is-on { border-color: var(--petrol); box-shadow: inset 0 0 0 1px var(--petrol); background: #f1f7f4; }
+.og-kinds label:focus-within { outline: 2.5px solid var(--petrol); outline-offset: 2px; }
+.og-kinds small { color: var(--soft); line-height: 1.4; }
+.og-kinds .og-icon { color: var(--petrol); }
+.og-app .og-kinds input { position: absolute; opacity: 0; width: 1px; min-width: 0; height: 1px; }
+
+.og-places + .og-places { margin-top: 22px; }
+.og-places h3 { margin-bottom: 6px; }
+.og-place { padding: 11px 0; border-top: 1px solid var(--line); }
+.og-place .og-check > span { font-weight: 550; }
+.og-place__forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; padding: 10px 0 2px 28px; }
+.og-place__forms .og-check > span { font-weight: 400; }
+.og-place > p { padding: 6px 0 0 28px; font-size: 13.5px; }
+
+.og-sample__form { display: grid; gap: 12px; padding: 24px 22px; border-radius: 12px; background: #fff; box-shadow: var(--lift); }
+.og-sample__form > i { height: 34px; border-radius: 6px; background: var(--page); }
+.og-sample__form > i.is-tall { height: 74px; }
+.og-sample__box { display: flex; gap: 11px; padding: 6px 0; }
+.og-app .og-sample__box input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--petrol); }
+.og-sample__box small { display: block; margin-top: 4px; color: var(--soft); }
+.og-sample__box b { color: var(--fail); }
+.og-sample__send { justify-self: start; padding: 9px 22px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 600; }
+.og-sample > p { margin-top: 14px; font-size: 13.5px; }
+
+.og-items { padding-block: 8px; }
+.og-itemrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(120px, 220px) auto; gap: 8px 22px; align-items: center; padding: 15px 0; }
+.og-itemrow.is-off > :not(.og-itemrow__on) { opacity: .5; }
+.og-itemrow__main { display: grid; gap: 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.og-itemrow__main b { font-weight: 650; }
+.og-itemrow__main:hover b { color: var(--petrol); text-decoration: underline; text-underline-offset: 3px; }
+.og-itemrow__main span { overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+.og-itemrow__main .og-fakelink { color: inherit; }
+.og-itemrow__meta { display: flex; gap: 6px; }
+.og-itemrow__where { font-size: 14px; }
+
+.og-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 18px; }
+.og-picks button { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-content: start; padding: 16px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.og-picks button:hover { border-color: var(--petrol); background: #f5f9f7; }
+.og-picks button > span:last-child { grid-column: 1 / -1; color: var(--soft); font-size: 14px; }
+.og-picks .is-blank { grid-template-columns: 1fr; place-content: center; justify-items: center; min-height: 110px; border-style: dashed; }
+
+@media (max-width: 1100px) {
+	.og-item { grid-template-columns: 1fr; }
+	.og-item aside { position: static; order: -1; }
+	.og-sample__form > i { display: none; }
+	.og-itemrow { grid-template-columns: minmax(0, 1fr) auto; }
+	.og-itemrow__on { grid-area: 1 / 2; }
+	.og-itemrow__meta { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; }
+	.og-itemrow__where { grid-area: 3 / 1 / auto / -1; }
+	.og-itemrow__main span { white-space: normal; }
+}
+
+.og-picks button > small { grid-column: 1 / -1; line-height: 1.4; }
+.og-picks .og-badge { align-self: start; }

@@ -1,0 +1,54 @@
+/* "Consents" panel on the order screen. */
+.wpog-order {
+	margin: 0;
+}
+
+.wpog-order__row {
+	display: grid;
+	grid-template-columns: 110px 1fr;
+	gap: 12px;
+	margin: 0;
+	padding: 12px 0;
+	border-top: 1px solid #f0f0f1;
+}
+
+.wpog-order__row:first-child {
+	border-top: 0;
+}
+
+.wpog-order__row p {
+	margin: 4px 0;
+	max-width: 80ch;
+	overflow-wrap: anywhere;
+}
+
+.wpog-order__row small {
+	color: #646970;
+}
+
+.wpog-order__state {
+	justify-self: start;
+	align-self: start;
+	padding: 2px 10px;
+	border-radius: 4px;
+	background: #f0f0f1;
+	color: #2c3338;
+	font-size: 12px;
+	line-height: 1.6;
+}
+
+.wpog-order__state--yes {
+	background: #d5f0dc;
+	color: #0a4b1e;
+}
+
+.wpog-order__state--no {
+	background: #fbeaea;
+	color: #8a2424;
+}
+
+@media (max-width: 600px) {
+	.wpog-order__row {
+		grid-template-columns: 1fr;
+	}
+}

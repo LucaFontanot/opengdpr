@@ -1,0 +1,222 @@
+/* Legal documents. Fonts, colours and headings come from the theme; tints are
+   derived from the current text colour so that dark themes work too. */
+.wpog-doc {
+	--wpog-doc-line: color-mix(in srgb, currentColor 18%, transparent);
+	--wpog-doc-tint: color-mix(in srgb, currentColor 5%, transparent);
+	--wpog-doc-soft: color-mix(in srgb, currentColor 78%, transparent);
+	line-height: 1.65;
+	overflow-wrap: break-word;
+}
+.wpog-doc > *,
+.wpog-doc__section > * {
+	max-width: 72ch;
+}
+.wpog-doc h2 {
+	margin: 2.6em 0 .6em;
+	font-size: clamp(1.3rem, 1.1rem + .8vw, 1.7rem);
+	line-height: 1.25;
+	scroll-margin-top: 6rem;
+}
+.wpog-doc h2:focus:not(:focus-visible) {
+	outline: none;
+}
+.wpog-doc h3 {
+	margin: 2em 0 .4em;
+	font-size: 1.12em;
+	line-height: 1.35;
+}
+.wpog-doc h4 {
+	margin: 0 0 .25em;
+	font-size: 1em;
+	line-height: 1.4;
+}
+.wpog-doc p {
+	margin: 0 0 1em;
+}
+.wpog-doc ul,
+.wpog-doc ol {
+	margin: 0 0 1.2em;
+	padding-inline-start: 1.4em;
+}
+.wpog-doc li {
+	margin: 0 0 .45em;
+}
+.wpog-doc a {
+	text-decoration: underline;
+	text-underline-offset: .15em;
+}
+.wpog-doc :is(a, button, h2, .wpog-doc__scroll):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.wpog-doc__version,
+.wpog-doc__meta {
+	color: var(--wpog-doc-soft);
+	font-size: .9em;
+}
+
+/* Contents */
+.wpog-doc__toc {
+	margin: 1.5em 0 0;
+	padding: 1.1em 1.3em;
+	border: 1px solid var(--wpog-doc-line);
+	border-radius: 10px;
+}
+.wpog-doc .wpog-doc__toc-title {
+	margin: 0 0 .5em;
+	font-weight: 600;
+}
+.wpog-doc .wpog-doc__toc ol {
+	margin: 0;
+	columns: 17em auto;
+	column-gap: 2.5em;
+}
+.wpog-doc .wpog-doc__toc li {
+	margin: 0;
+	padding: .2em 0;
+	break-inside: avoid;
+}
+.wpog-doc .wpog-doc__toc a:not(:hover) {
+	text-decoration-color: var(--wpog-doc-line);
+}
+
+/* Facts */
+.wpog-doc dl {
+	margin: 0 0 1.4em;
+	padding: 0;
+	border-top: 1px solid var(--wpog-doc-line);
+}
+.wpog-doc dl > div {
+	display: grid;
+	grid-template-columns: minmax(8em, 11em) 1fr;
+	gap: .2em 1.4em;
+	padding: .6em 0;
+	border-bottom: 1px solid var(--wpog-doc-line);
+}
+.wpog-doc dt {
+	margin: 0;
+	font-weight: 600;
+}
+.wpog-doc dd {
+	margin: 0;
+	min-width: 0;
+}
+
+/* Cookie list */
+.wpog-doc .wpog-doc__service {
+	margin: 0 0 1em;
+	padding: 1.1em 1.3em;
+	border: 1px solid var(--wpog-doc-line);
+	border-radius: 10px;
+}
+.wpog-doc__service > :last-child {
+	margin-bottom: 0;
+}
+.wpog-doc__service p {
+	margin-bottom: .5em;
+}
+.wpog-doc__scroll {
+	margin-top: .8em;
+	overflow-x: auto;
+}
+.wpog-doc table {
+	width: 100%;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	font-size: .92em;
+}
+.wpog-doc :is(th, td) {
+	padding: .5em .9em .5em 0;
+	border: 0;
+	border-top: 1px solid var(--wpog-doc-line);
+	background: none;
+	color: inherit;
+	text-align: start;
+	vertical-align: top;
+}
+.wpog-doc td code {
+	padding: 0;
+	background: none;
+	color: inherit;
+	font-size: .95em;
+	overflow-wrap: anywhere;
+}
+.wpog-doc td:last-child {
+	white-space: nowrap;
+}
+
+/* Emphasised right, model form */
+.wpog-doc__callout {
+	padding: 1.1em 1.3em;
+	border: 2px solid currentColor;
+	border-radius: 10px;
+}
+.wpog-doc__callout > :last-child {
+	margin-bottom: 0;
+}
+.wpog-doc__form {
+	padding: 1.3em 1.5em;
+	border: 1px solid var(--wpog-doc-line);
+	border-radius: 10px;
+	background: var(--wpog-doc-tint);
+}
+.wpog-doc__form ul {
+	padding: 0;
+	list-style: none;
+}
+.wpog-doc__form li {
+	margin-bottom: 1em;
+}
+.wpog-doc__form > :last-child {
+	margin-bottom: 0;
+}
+.wpog-doc__blank {
+	display: block;
+	height: 1.9em;
+	border-bottom: 1px solid currentColor;
+}
+.wpog-doc__button {
+	min-height: 44px;
+	cursor: pointer;
+}
+
+.wpog-doc__admin {
+	max-width: 72ch;
+	margin: 0 0 1.5em;
+	padding: .9em 1.1em;
+	border: 1px solid #b7791f;
+	border-radius: 8px;
+	background: #fff8e6;
+	color: #4a3208;
+	font-size: .95em;
+}
+.wpog-doc__admin a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+	.wpog-doc dl > div {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media print {
+	.wpog-doc__toc,
+	.wpog-doc__button,
+	.wpog-doc__admin {
+		display: none;
+	}
+	.wpog-doc > *,
+	.wpog-doc__section > * {
+		max-width: none;
+	}
+	.wpog-doc :is(h2, h3, h4) {
+		break-after: avoid;
+	}
+	.wpog-doc :is(.wpog-doc__service, .wpog-doc__form, dl > div) {
+		break-inside: avoid;
+	}
+}

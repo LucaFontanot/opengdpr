@@ -1,140 +1,115 @@
-# WP OpenGDPR
+# OpenGDPR
 
-A free, self-hosted GDPR / ePrivacy consent plugin for WordPress. No accounts, no third-party servers, no paywalls.
+A WordPress plugin that takes care of the privacy of a whole website: cookies, forms, shop, legal pages, requests from visitors, and proof of consent. It runs on your own server, without an account and without a paid version.
 
----
+It helps with the work the law asks for. It does not replace legal advice: the documents are model texts, to be checked by a professional.
 
-## Modules
+## What it does
 
-WP OpenGDPR has four independent modules — enable only what you need.
+- **Guided setup.** Finds out which plugins and services the site uses, asks for the rest, and puts everything in place.
+- **Cookies and services.** Banner and preferences, a library of more than 160 services, a scan, and blocking until the visitor agrees. The page is the same for every visitor, so page caches work. Google Consent Mode v2, WP Consent API, Global Privacy Control.
+- **Connected services.** Analytics, pixels, adverts, chats, newsletters and other tools with only an ID: the plugin adds the code and starts it for the visitors who agree.
+- **Buttons and codes.** One page with every button, link and shortcode, ready to copy.
+- **Consent boxes.** The right text for contact forms, newsletters, accounts, comments and checkout. Optional consents are never mandatory and never ticked in advance.
+- **WooCommerce.** Classic and block checkout, registration, online withdrawal from purchases, order button that states the obligation to pay.
+- **Legal documents.** Privacy policy, cookie policy, terms of sale and withdrawal page, written from the data of the site, with a history of versions.
+- **Requests.** Form, register, legal deadlines, reminders, and the export and erase tools of WordPress.
+- **Proof of consent.** The exact text shown, document version and date, with a shortened IP address and a pseudonym instead of the e-mail address.
+- **Overview.** What is in order, what is missing and why, often with a button that fixes it.
 
-### Cookie Consent
+The interface, the texts for visitors and the documents are in English, Italian, German, French, Spanish, Dutch, Polish and Portuguese and follow the language of WordPress, WPML or Polylang.
 
-Cookie banner, granular category toggles, script blocker, domain-level autoblocker, and consent logging.
+### Integrations
 
-- **Banner** — top/bottom, slide/fade/none animation, optional logo, full colour control, optional overlay
-- **Preference popup** — per-category toggles (Necessary, Functional, Analytics, Marketing) with optional extended descriptions and a cookie table per category
-- **Script Manager** — paste third-party snippets (inline JS, `<script src>`, `<iframe>`); blocked as `type="text/plain"` until consent, then activated client-side without reload
-- **Domain Blocker** — define domain + optional path rules; matching `<script>`/`<iframe>`/`<img>` elements are blocked by category before they load (autoblocker runs at `wp_head` priority 0)
-- **Detections** — admin-only scanner that records scripts, cookies, iframes, and external assets seen while browsing the site; one-click add to cookie table or domain blocker
-- **FAB button** — persistent floating button so visitors can change preferences anytime
-- **Shortcode** — `[wpog_consent_button]` renders a "Cookie Settings" link anywhere
-- **Policy versioning** — bump the version to re-show the banner to users who consented to an older policy
-- **IP anonymisation** — last octet (IPv4) or last 80 bits (IPv6) zeroed before storage
-- **Consent logging** — every accept/reject/custom choice stored with timestamp, anonymised IP, user-agent, and policy version; paginated viewer with date/action filters and CSV export
-- **EU-only mode** — show the banner only to visitors from European IP ranges
-- **Auto log cleanup** — WP-Cron deletes entries older than the configured retention period
-- **Settings import/export** — JSON export and import for all plugin settings
+| | |
+|---|---|
+| Forms | Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms², SureForms, Jetpack Forms, Elementor Pro¹, Gravity Forms¹, any other form with a shortcode or three PHP functions |
+| Newsletters | MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM |
+| Shop | WooCommerce |
+| Accounts and comments | Ultimate Member, WordPress registration, WordPress comments |
 
-### Privacy Consent
-
-GDPR Art. 6/7 consent checkboxes for form submissions. Independent from the cookie module.
-
-- **Contact Form 7** — auto-inject privacy checkbox before submit (or manual `[wpog_privacy_consent]` shortcode)
-- **WPForms** — auto-inject privacy checkbox into selected forms
-- **Marketing consent** — optional second checkbox for marketing opt-in
-- **Configurable labels** — checkbox text supports inline links (`<a>` tags) for policy URLs
-- **Blocking** — optionally block form submission when consent is not given
-- **Consent logging** — dedicated log table with form ID, type, title, page URL, consent text, and policy version; CSV export
-- **Privacy policy versioning** — bump to require re-consent on next form submission
-
-### Terms & Conditions
-
-E-commerce consent module for checkout and registration. Independent from cookie and privacy modules.
-
-- **WooCommerce checkout** — terms, privacy, marketing, and age-verification checkboxes; configurable position (before submit, before/after native terms)
-- **WooCommerce Blocks** — full support for block-based checkout via Additional Checkout Fields API
-- **WooCommerce registration** — consent checkboxes on the registration form
-- **Replace native terms** — optionally replace WooCommerce's default terms checkbox with the plugin's logged version
-- **My Account** — privacy consent history endpoint so customers can review their acceptance records
-- **WP Privacy API** — exporter and eraser registered for consent records
-- **Document versioning** — register new versions with effective dates and change reasons; full version history
-- **Inline document preview** — show the latest terms text directly on the checkout page
-- **Order integration** — save consent proof to order meta; optional orders-list column
-- **HPOS compatible** — declared compatibility with WooCommerce Custom Order Tables
-- **Consent logging** — dedicated log table with document type, version, hash, context, and integration source; CSV export
-
-### Legal Document Generator
-
-Client-side wizard that produces structured prompts for AI-powered legal document generation. **No data is ever sent to any external service** — the plugin never calls an AI API. You copy the generated prompt and paste it into your LLM of choice.
-
-- **Document types** — Privacy Policy, Cookie Policy, Terms & Conditions
-- **Pre-fill** — reads your existing plugin configuration (cookie categories, scripts, company info) to populate the wizard
-- **Supervisory authority picker** — jurisdiction-specific DPA references
-- **Prompt history** — saved prompts with name, date, and language; re-open or delete anytime
-- **Multi-language** — wizard UI supports any language
-
----
-
-## How the script blocker works
-
-1. On activation the plugin outputs a tiny inline `<script>` at the very top of `<head>` that exposes `window.wpogConsent` — a plain object with the visitor's current consent state (`{ necessary: true, analytics: false, … }`).
-2. Every snippet added via **Script Manager** is rendered with `type="text/plain"` plus a `data-wpog-category` attribute — the browser never executes it.
-3. Domain blocker rules match `<script>`, `<iframe>`, and `<img>` elements by their `src` domain; blocked elements get `type="text/plain"` before the browser loads them.
-4. When the visitor makes a choice, client-side JS promotes blocked elements to `text/javascript` (or restores `src` / `iframe src`) for allowed categories — **no page reload**.
-5. On subsequent page loads the consent cookie is already set, so scripts are rendered executable server-side — zero flash, zero delay.
-
----
+¹ Not yet tested on the paid product.<br>
+² Tested on the free ARForms Form Builder. The paid ARForms is prepared but not yet tested.
 
 ## Requirements
 
-- WordPress **5.9+**
-- PHP **7.4+**
-- MySQL / MariaDB (two custom tables created on activation)
-
----
+- WordPress 6.5 or later
+- PHP 7.4 or later
+- WooCommerce 8.6 or later, only for the shop functions
 
 ## Installation
 
-### Manual
+Build the package (see below) or take it from the [releases](https://github.com/LucaFontanot/wp-opengdpr/releases), then upload the ZIP in **Plugins → Add New → Upload Plugin**. After activation the guided setup opens.
 
-1. Download or clone this repository.
-2. Copy the folder into `wp-content/plugins/`.
-3. Activate **WP OpenGDPR** from *Plugins → Installed Plugins*.
-4. Go to **GDPR Settings** in the admin sidebar and configure each module.
+A plain copy of the repository works too: the built files are included.
 
-### Docker (development)
-
-```bash
-docker compose up -d
-```
-
-WordPress available at `http://localhost:8080`. Plugin folder is mounted as a volume.
-
----
-
-## Admin menu map
-
-| Menu | Sub-pages |
-|---|---|
-| **GDPR Settings** | General Settings, Translations, Export / Import, Legal Generator |
-| **Cookie Consent** | Cookie Settings, Banner Appearance, Popup Appearance, Categories & Cookies, Script Manager, Domain Blocker, Detections, Consent Logs |
-| **Privacy Consent** | Privacy Settings, Texts & Labels, Form Integrations, Form Consent Logs |
-| **Terms & Conditions** | General Settings, Documents & Versions, WooCommerce, Acceptance Logs |
-
----
-
-## Consent cookies
-
-| Cookie | Content |
-|---|---|
-| `wpog_consent` | JSON-encoded consent state (`{ necessary, functional, analytics, marketing }`) |
-| `wpog_consent_id` | Unique UUID generated client-side |
-| `wpog_consent_eu` | `1` if the visitor was detected as EU-based (only when EU-only mode is on) |
-
-All are first-party, set client-side, with an expiry matching the configured consent duration (default: 180 days).
-
----
+Coming from 1.x: install and activate this version **before** you delete the old one, which had another folder name. The old one is switched off by itself, and settings and proofs of consent move over. If you delete 1.x first, it deletes them. The two old log tables are removed 90 days after they were copied. Make a backup first.
 
 ## Shortcodes
 
-| Shortcode | Purpose |
-|---|---|
-| `[wpog_consent_button]` | Renders a "Cookie Settings" button that opens the preference popup |
-| `[wpog_privacy_consent]` | Manual placement of the privacy consent checkbox in CF7 forms (when auto-inject is off) |
+The page **Buttons & codes** of the menu writes them for you.
 
----
+| Shortcode | Shows |
+|---|---|
+| `[wpog_link to="settings" type="button"]` | Button or link to the cookie preferences (`settings`) or to a page: `privacy`, `cookie`, `terms`, `withdrawal`, `requests` |
+| `[wpog_links]` | All these links in a row |
+| `[wpog_ad slot=""]`, `[wpog_ad unit="" sizes=""]` | Place for an advert of a connected Google AdSense or Ad Manager account |
+| `[wpog_settings]` | Button that opens the cookie preferences |
+| `[wpog_cookie_table]` | Table of the cookies in use |
+| `[wpog_document type="privacy"]` | A document: `privacy`, `cookie`, `terms` or `withdrawal` |
+| `[wpog_consents]` | Consent boxes, inside a form |
+| `[wpog_requests]` | Form for privacy requests |
+| `[wpog_withdrawal]` | Online withdrawal from purchases |
+| `[wpog_withdrawal_link]` | Link to the online withdrawal |
+| `[wpog_account]` | Privacy area of a logged-in person |
+
+In the browser, `WPOG.open()` opens the preferences, `WPOG.allowed( 'analytics' )` tells whether a category or service is allowed, and the event `wpog:consent` on `document` announces each choice.
+
+## Development
+
+You need Node.js 20.11 or later. For the test site you also need Docker, for the translations GNU gettext.
+
+```
+npm ci
+npm run build      # admin interface and visitors' scripts
+npm run watch      # the same, at every change
+npm run i18n       # translations; needs the test site
+./build.sh         # dist/opengdpr.zip
+```
+
+The admin interface is in `src/admin`. Do not edit `assets/admin/app.js`, `assets/admin/style.css` and `assets/public/consent.min.*`: they are built.
+
+### Test site
+
+```
+tests/env/setup.sh   # WordPress with WooCommerce and the plugins to integrate
+tests/env/seed.sh    # an Italian demo shop
+```
+
+- Site: http://localhost:8093, user `admin`, password `admin`
+- E-mails sent by the site: http://localhost:8095
+
+The repository is mounted in the site, so changes are visible after a reload. `docker-compose.yml` in the root is a second, bare site on port 80 for those who want the files of WordPress in the local folder `wp/`.
+
+### Tests
+
+PHP, one area at a time:
+
+```
+docker compose -f tests/env/docker-compose.yml exec -T cli \
+  wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
+```
+
+Browser, with the test site running. Playwright is not among the dependencies:
+
+```
+npm install --no-save @playwright/test axe-core
+npx playwright install chromium
+npx playwright test tests/e2e
+```
+
+The structure of the code, all hooks and the rules for changes are in [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-GPLv2 or later — see [LICENSE](LICENSE).
+Copyright 2026 Luca Fontanot. GPL version 2 or later, see `LICENSE`. The typeface of the admin pages, Schibsted Grotesk, is under the SIL Open Font License 1.1. Descriptions of unknown cookies come from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database) (Apache License 2.0), which is downloaded and not included.

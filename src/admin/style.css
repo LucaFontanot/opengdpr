@@ -1,0 +1,11 @@
+@import "./base.css";
+@import "./pages/overview.css";
+@import "./pages/setup.css";
+@import "./pages/design.css";
+@import "./pages/services.css";
+@import "./pages/connect.css";
+@import "./pages/consents.css";
+@import "./pages/documents.css";
+@import "./pages/requests.css";
+@import "./pages/records.css";
+@import "./pages/settings.css";

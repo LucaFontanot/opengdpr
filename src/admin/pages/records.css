@@ -1,0 +1,56 @@
+/* The question an owner comes here with, answered by e-mail address. */
+.og-find { margin-bottom: 22px; padding: 26px 30px 28px; border-radius: var(--r); background: var(--petrol-deep); color: #fff; }
+.og-find label { display: block; margin-bottom: 12px; font-size: 22px; font-weight: 650; letter-spacing: -.015em; }
+.og-find > div { display: flex; gap: 10px; align-items: center; max-width: 720px; padding: 6px 6px 6px 16px; border-radius: 10px; background: #fff; color: var(--soft); }
+.og-find > div:focus-within { outline: 3px solid #7fc4b2; outline-offset: 2px; }
+.og-app .og-find input { flex: 1; min-width: 0; height: 42px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; box-shadow: none; outline: 0; }
+
+.og-rec p { display: -webkit-box; max-width: 56ch; margin-top: 2px; overflow: hidden; color: var(--soft); font-size: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.og-rec .og-link { color: var(--ink); text-align: left; text-decoration: none; }
+.og-app tr.is-link:hover .og-link { text-decoration: underline; }
+.og-choicelink { display: inline-flex; gap: 9px; align-items: center; color: var(--ink); text-align: left; text-decoration: none; }
+.og-choicelink i, .og-choices li i, .og-chart__tip i { flex: none; width: 11px; height: 11px; border-radius: 3px; }
+
+/* Proof sheet */
+.og-app .og-proof__lead { font-size: 21px; font-weight: 550; letter-spacing: -.012em; line-height: 1.4; }
+.og-proof h3 { margin: 24px 0 8px; }
+.og-app .og-proof blockquote { margin: 0; padding: 14px 20px; border-left: 4px solid var(--petrol); background: #f1f6f4; font-size: 16.5px; }
+.og-proof__facts { margin: 22px 0; }
+.og-proof__facts div { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.og-proof__facts dt { color: var(--soft); }
+.og-proof__facts dd { margin: 0; overflow-wrap: anywhere; }
+.og-proof__hash { display: block; color: var(--soft); }
+.og-app .og-proof__others { margin: 0 0 20px; padding-left: 20px; list-style: disc; }
+.og-app .og-proof__foot { margin-top: 14px; color: var(--soft); font-size: 13.5px; }
+.og-printframe { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; }
+
+/* Cookie choices */
+.og-choices { display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); gap: 24px 48px; align-items: center; }
+.og-choices ul { margin: 0; padding: 0; list-style: none; }
+.og-choices li { display: grid; grid-template-columns: 11px 1fr auto 38px; gap: 10px; align-items: baseline; margin: 0; padding: 10px 0; }
+.og-choices li + li { border-top: 1px solid var(--line); }
+.og-choices li strong { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.og-choices li small { color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
+.og-chart { margin: 0; }
+.og-chart__plot { position: relative; display: flex; height: 170px; margin-top: 12px; padding-left: 34px; border-bottom: 1px solid #a8bab3; }
+.og-chart__grid { position: absolute; right: 0; left: 0; height: 0; border-top: 1px solid var(--line); color: var(--soft); font-size: 12px; line-height: 1; }
+.og-chart__day { position: relative; flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; align-items: center; }
+.og-chart__day.is-on { background: rgb(11 92 77 / .08); }
+.og-chart__day i { width: min(14px, 72%); min-height: 2px; }
+.og-chart__day i:last-child { border-radius: 4px 4px 0 0; }
+.og-chart figcaption { display: flex; justify-content: space-between; padding: 6px 0 0 34px; color: var(--soft); font-size: 13px; }
+.og-chart__tip { position: absolute; z-index: 2; top: 0; display: grid; gap: 4px; min-width: 210px; padding: 11px 14px; border-radius: 8px; background: #fff; font-size: 13.5px; box-shadow: var(--lift); pointer-events: none; }
+.og-chart__tip span { display: flex; gap: 8px; align-items: center; }
+.og-chart__tip b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+	.og-choices { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+	.og-find { padding: 20px 16px; }
+	.og-find > div { flex-wrap: wrap; padding: 6px 10px; }
+	.og-find .og-btn { width: 100%; margin-bottom: 4px; }
+	.og-proof__facts div { grid-template-columns: 1fr; gap: 2px; }
+	.og-rec { text-align: right; }
+	.og-rec .og-link { text-align: right; }
+}

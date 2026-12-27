@@ -1,0 +1,92 @@
+/* A long sheet of topics: subject on the left, controls on the right. */
+.og-topics { padding: 6px 30px; border-radius: var(--r); background: var(--paper); }
+.og-topic { display: grid; grid-template-columns: minmax(200px, 290px) minmax(0, 1fr); gap: 16px 56px; padding: 30px 0 34px; }
+.og-topic + .og-topic { border-top: 1px solid var(--line); }
+.og-topic > header p { margin-top: 7px; color: var(--soft); font-size: 14.5px; }
+.og-topic > div { grid-template-columns: minmax(0, 1fr); max-width: 640px; gap: 22px; }
+.og-topic .og-notice { margin: 0; }
+.og-topic .og-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.og-spot { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 150px); gap: 18px 22px; }
+.og-nested { display: grid; gap: 14px; margin-left: 20px; padding-left: 35px; border-left: 2px solid var(--line); }
+
+.og-story { display: grid; grid-template-columns: 1.25fr 1.25fr 1fr; gap: 0; margin: 0 0 22px; padding: 0; border-radius: var(--r); overflow: hidden; background: var(--petrol-deep); color: #fff; list-style: none; }
+.og-story li { position: relative; margin: 0; padding: 24px 28px 26px 44px; }
+.og-story li + li::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 22px; background: rgb(255 255 255 / .16); clip-path: polygon(0 0, 1.5px 0, 100% 50%, 1.5px 100%, 0 100%, calc(100% - 1.5px) 50%); }
+.og-story li:first-child { padding-left: 30px; }
+.og-story strong { display: block; margin-bottom: 5px; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+.og-story p { max-width: 34ch; color: #cfe3dc; }
+.og-story li.is-warn { background: #7a4300; }
+.og-story li.is-warn p { color: #ffe9c9; }
+.og-story--off { display: block; padding: 24px 30px; background: var(--warn-bg); color: var(--ink); }
+.og-story--off p { max-width: none; color: inherit; font-size: 17px; }
+
+.og-again { display: flex; gap: 20px; align-items: center; justify-content: space-between; padding-top: 20px; border-top: 1px dashed var(--line); }
+.og-again strong { font-weight: 600; }
+.og-again p { max-width: 52ch; color: var(--soft); font-size: 14px; }
+.og-again .og-btn { flex: none; }
+
+.og-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.og-chips li { display: flex; gap: 2px; align-items: center; margin: 0; padding: 2px 3px 2px 12px; border-radius: 20px; background: var(--tint); font-weight: 550; }
+.og-chips button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.og-chips button:hover { background: #c5d6cf; }
+.og-addrow { display: flex; gap: 8px; }
+.og-addrow .og-input { flex: 1; min-width: 0; }
+
+/* Pages */
+.og-legalpages { margin: 0; padding: 4px 30px; border-radius: var(--r); background: var(--paper); list-style: none; }
+.og-legalpage { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 380px); gap: 8px 20px; margin: 0; padding: 26px 0; }
+.og-legalpage + .og-legalpage { border-top: 1px solid var(--line); }
+.og-legalpage > .og-icon { color: var(--petrol); }
+.og-legalpage h3 { font-size: 18px; }
+.og-legalpage__what p { max-width: 44ch; margin: 4px 0 10px; color: var(--soft); }
+.og-legalpage__pick { gap: 8px; }
+.og-legalpage__links { gap: 6px 18px; font-size: 14px; }
+.og-legalpage__links a { font-weight: 600; }
+
+/* Menu */
+.og-menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px 56px; align-items: start; padding: 32px 30px; border-radius: var(--r); background: var(--paper); }
+.og-menu__intro { display: grid; gap: 12px; }
+.og-menu__intro h2 { font-size: 24px; }
+.og-menu__intro p { max-width: 46ch; color: var(--soft); }
+.og-menu__intro .og-row { min-height: 40px; margin-top: 6px; }
+.og-menu__list { overflow: hidden; border-radius: 8px; background: #f5f9f7; }
+.og-menu__fixed { display: flex; justify-content: space-between; padding: 13px 16px 13px 44px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.og-menu__fixed span, .og-menu__row small { color: var(--soft); font-size: 13px; font-weight: 400; }
+.og-menu .og-sortable li { padding: 0 10px 0 14px; background: #f5f9f7; }
+.og-menu .og-sortable li.is-dragging { background: #fff; }
+.og-menu__row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600; }
+.og-menu__row small { padding-right: 6px; }
+.og-menu__row.is-hidden > span { color: var(--soft); font-weight: 450; text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* Data */
+.og-drop { display: flex; gap: 18px; align-items: center; padding: 22px 24px; border: 2px dashed #a8bab3; border-radius: 10px; cursor: pointer; }
+.og-drop:hover, .og-drop.is-over { border-color: var(--petrol); background: #f5f9f7; }
+.og-drop:focus-within { outline: 2.5px solid var(--petrol); outline-offset: 2px; }
+.og-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.og-drop span { color: var(--soft); font-size: 14px; }
+.og-drop strong { display: block; color: var(--ink); font-size: 15px; }
+.og-app .og-plainlist { margin: 0; padding-left: 20px; list-style: disc; }
+.og-plainlist li { margin: 0 0 4px; }
+
+@media (max-width: 960px) {
+	.og-story { grid-template-columns: 1fr; }
+	.og-story li, .og-story li:first-child { padding: 16px 20px; }
+	.og-story li + li { border-top: 1px solid rgb(255 255 255 / .18); }
+	.og-story li + li::before { display: none; }
+	.og-story p { max-width: none; }
+	.og-topic, .og-menu { grid-template-columns: minmax(0, 1fr); }
+	.og-legalpage { grid-template-columns: 24px minmax(0, 1fr); }
+	.og-legalpage__pick { grid-column: 2; }
+}
+@media (max-width: 600px) {
+	.og-topics, .og-legalpages { padding: 0 16px; }
+	.og-topic { padding: 24px 0; }
+	.og-menu { padding: 22px 16px; }
+	.og-spot { grid-template-columns: 110px minmax(0, 1fr); }
+	.og-nested { margin-left: 0; padding-left: 16px; }
+	.og-again { flex-direction: column; align-items: flex-start; }
+	.og-legalpage { grid-template-columns: minmax(0, 1fr); }
+	.og-legalpage > .og-icon { display: none; }
+	.og-legalpage__pick { grid-column: 1; }
+}
+.og-modal .og-choice .og-field__help, .og-topic .og-choice .og-field__help, .og-reply .og-choice .og-field__help { margin-top: 7px; }

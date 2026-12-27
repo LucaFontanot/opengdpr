@@ -1,0 +1,47 @@
+/* Consent items in the checkout block. The boxes are WooCommerce's own. */
+.wpog-checkout-consents {
+	display: grid;
+	gap: 12px;
+	margin: 0 0 24px;
+	font-size: var(--wp--preset--font-size--small, 14px);
+	line-height: 1.45;
+}
+
+.wpog-checkout-consents .wc-block-components-checkbox,
+.wpog-checkout-consents .wc-block-components-checkbox label {
+	margin: 0;
+}
+
+.wpog-checkout-consents .wc-block-components-checkbox__label {
+	line-height: 1.45;
+}
+
+.wpog-checkout-consents .wpog-consent a {
+	text-decoration: underline;
+}
+
+.wpog-checkout-consents .wpog-consent a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* Lines up with the text next to the 20px box and its 12px gap. */
+.wpog-checkout-consents .wpog-consent__help {
+	margin: 4px 0 0 32px;
+	opacity: 0.85;
+}
+
+.wpog-checkout-consents .wpog-consent .wc-block-components-validation-error {
+	margin-left: 32px;
+}
+
+.wpog-checkout-consents--box-outline,
+.wpog-checkout-consents--box-filled {
+	padding: 16px;
+	border: 1px solid var(--wpog-border, #d9dee8);
+	border-radius: var(--wpog-radius, 8px);
+}
+
+.wpog-checkout-consents--box-filled {
+	background: color-mix(in srgb, currentColor 5%, transparent);
+}
