@@ -92,6 +92,8 @@ class WPOG_Consent {
 	/** Log a validated choice. A page from a cache may carry a version written before the format was fixed. */
 	public static function record( $data ) {
 		$data['version'] = WPOG_Schema::sanitize( 'general', array( 'policy_version' => $data['version'] ) )['policy_version'];
+		// Anybody can send a choice: names this site does not know would only fill the table.
+		$data['services'] = array_intersect_key( $data['services'], self::listed() );
 		WPOG_Logger::log( $data );
 	}
 

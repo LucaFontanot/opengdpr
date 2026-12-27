@@ -110,6 +110,15 @@ wp_set_current_user( 0 );
 $kept = $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT services FROM ' . WPOG_Logger::table_name() . ' WHERE consent_id = %s', $good['id'] ) );
 wpog_eq( 'google-analytics', $kept, 'a choice for one service too' );
 
+/* Strangers cannot fill the register with names of their own */
+$junk             = array( 'id' => wp_generate_uuid4() ) + $good;
+$junk['services'] = array( 'google-analytics' => true );
+for ( $i = 0; $i < 2000; $i++ ) {
+	$junk['services'][ 'invented-' . $i ] = true;
+}
+wpog_eq( 200, $send( $home, $junk )->get_status(), 'a choice with invented services is accepted' );
+wpog_eq( 'google-analytics', $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT services FROM ' . WPOG_Logger::table_name() . ' WHERE consent_id = %s', $junk['id'] ) ), 'but only services of this site are stored' );
+
 /* A version written before its format was fixed is logged, not refused */
 $old = array( 'version' => 'May 2026 – agg. privacy', 'id' => wp_generate_uuid4() ) + $good;
 wpog_eq( 200, $send( $home, $old )->get_status(), 'a version with spaces is accepted' );
