@@ -1,0 +1,337 @@
+import { h, Fragment, useState, useEffect, useRef, __, _n, sprintf } from '../wp';
+import { Button, Loaded, Responsibility, Icon, Section, toast, formatDate } from '../ui';
+import { useLoad, errorText } from '../hooks';
+import { post } from '../api';
+import { SitePreview, pageUrl } from './setup';
+
+const SEVERITY = { fail: 0, warn: 1, info: 2 };
+
+export function Overview() {
+	const { status } = window.wpogAdmin.setup;
+	return status === 'done' ? <Dashboard /> : <Invitation started={ status === 'started' } />;
+}
+
+/* Before the setup */
+
+function Invitation( { started } ) {
+	const checks = useLoad( '/checks' );
+	const missing = ( checks.data ? checks.data.items : [] ).filter( ( i ) => i.status === 'fail' );
+	return (
+		<div className="og-page og-o-invite">
+			<div className="og-o-invite__lead">
+				<h1>{ started ? __( 'Your setup is waiting for you', 'opengdpr' ) : __( 'Let us read your site and prepare the rest', 'opengdpr' ) }</h1>
+				<p>{ __( 'The plugin looks at your pages, your shop and your forms. You confirm a few facts, choose how the cookie banner looks, and it writes your legal documents. It takes about five minutes.', 'opengdpr' ) }</p>
+				<Button kind="primary" icon="scan" href={ pageUrl( 'wpog-setup' ) }>{ started ? __( 'Continue the setup', 'opengdpr' ) : __( 'Start the setup', 'opengdpr' ) }</Button>
+			</div>
+			<section className="og-o-invite__missing">
+				<h2>{ __( 'What visitors do not find today', 'opengdpr' ) }</h2>
+				<Loaded state={ checks }>
+					{ () => missing.length ? (
+						<ul>
+							{ missing.map( ( i ) => (
+								<li key={ i.id }>
+									<strong>{ i.title }</strong>
+									<span>{ i.why }</span>
+								</li>
+							) ) }
+						</ul>
+					) : <p>{ __( 'Nothing essential is missing. The setup will still check that everything is right.', 'opengdpr' ) }</p> }
+				</Loaded>
+			</section>
+		</div>
+	);
+}
+
+/* After the setup */
+
+function headline( items ) {
+	const count = ( s ) => items.filter( ( i ) => i.status === s ).length;
+	const fail = count( 'fail' );
+	const warn = count( 'warn' );
+	if ( fail ) {
+		return sprintf( _n( '%d thing needs fixing', '%d things need fixing', fail, 'opengdpr' ), fail );
+	}
+	if ( warn ) {
+		return sprintf( _n( 'The essentials are in place, %d thing can be better', 'The essentials are in place, %d things can be better', warn, 'opengdpr' ), warn );
+	}
+	return __( 'Everything is in order', 'opengdpr' );
+}
+
+function Dashboard() {
+	const checks = useLoad( '/checks' );
+	const items = checks.data ? checks.data.items : null;
+	const [ phone, setPhone ] = useState( window.innerWidth < 600 );
+	return (
+		<div className="og-page">
+			<header className="og-o-state">
+				<div className="og-o-state__view">
+					<SitePreview phone={ phone } view="banner" title={ __( 'Your site as a new visitor sees it', 'opengdpr' ) } />
+					<div className="og-o-state__tools">
+						<span>{ __( 'As a new visitor sees it', 'opengdpr' ) }</span>
+						<Button small kind="ghost" icon={ phone ? 'desktop' : 'phone' } onClick={ () => setPhone( ! phone ) }>{ phone ? __( 'On a computer', 'opengdpr' ) : __( 'On a phone', 'opengdpr' ) }</Button>
+						<Button small kind="ghost" icon="palette" href={ pageUrl( 'wpog-design' ) }>{ __( 'Change the look', 'opengdpr' ) }</Button>
+					</div>
+				</div>
+				<div className="og-o-state__text">
+					{ items ? <h1>{ headline( items ) }</h1> : <h1>{ __( 'Checking your site', 'opengdpr' ) }</h1> }
+					<Loaded state={ checks } lines={ 3 }>{ ( d ) => <Areas items={ d.items } /> }</Loaded>
+				</div>
+			</header>
+			{ items && <ToDo items={ items } reload={ checks.reload } setChecks={ checks.setData } /> }
+			<div className="og-o-pair">
+				<Choices />
+				<OpenRequests />
+			</div>
+			<Responsibility />
+		</div>
+	);
+}
+
+// One line per area says more than a score: which part is fine and which is not.
+function Areas( { items } ) {
+	const areas = [];
+	items.forEach( ( i ) => {
+		let a = areas.find( ( x ) => x.name === i.area );
+		if ( ! a ) {
+			areas.push( a = { name: i.area, checks: [] } );
+		}
+		a.checks.push( i );
+	} );
+	return (
+		<ul className="og-o-areas">
+			{ areas.map( ( a ) => {
+				const open = a.checks.filter( ( c ) => c.status === 'fail' || c.status === 'warn' );
+				const worst = open.some( ( c ) => c.status === 'fail' ) ? 'fail' : open.length ? 'warn' : 'ok';
+				return (
+					<li key={ a.name } className={ `is-${ worst }` }>
+						<Icon name={ worst === 'ok' ? 'check' : 'alert' } />
+						<span>{ AREAS()[ a.name ] || a.name }</span>
+						{ open.length
+							? <a href={ `#check-${ open[ 0 ].id }` }>{ sprintf( _n( '%d to do', '%d to do', open.length, 'opengdpr' ), open.length ) }</a>
+							: <span className="og-muted">{ __( 'in order', 'opengdpr' ) }</span> }
+					</li>
+				);
+			} ) }
+		</ul>
+	);
+}
+
+const AREAS = () => ( {
+	banner: __( 'Cookie banner', 'opengdpr' ),
+	services: __( 'Cookies and services', 'opengdpr' ),
+	documents: __( 'Legal documents', 'opengdpr' ),
+	consents: __( 'Consent boxes', 'opengdpr' ),
+	requests: __( 'Requests', 'opengdpr' ),
+	records: __( 'Proof of consent', 'opengdpr' ),
+	profile: __( 'Your details', 'opengdpr' ),
+	site: __( 'Site', 'opengdpr' ),
+	shop: __( 'Shop', 'opengdpr' ),
+} );
+
+function ToDo( { items, reload, setChecks } ) {
+	const open = items.filter( ( i ) => i.status !== 'ok' ).sort( ( a, b ) => SEVERITY[ a.status ] - SEVERITY[ b.status ] );
+	const done = items.filter( ( i ) => i.status === 'ok' );
+	return (
+		<Section
+			className="og-o-todo"
+			title={ open.length ? __( 'To do', 'opengdpr' ) : __( 'Nothing to do', 'opengdpr' ) }
+			intro={ open.length ? __( 'The most urgent comes first.', 'opengdpr' ) : __( 'The plugin keeps checking and tells you here if something changes.', 'opengdpr' ) }
+			actions={ <Button small kind="ghost" icon="refresh" onClick={ reload }>{ __( 'Check again', 'opengdpr' ) }</Button> }
+		>
+			{ open.length > 0 && <ol>{ open.map( ( i ) => <Task key={ i.id } item={ i } setChecks={ setChecks } /> ) }</ol> }
+			{ done.length > 0 && (
+				<details>
+					<summary>{ sprintf( _n( '%d thing is in order', '%d things are in order', done.length, 'opengdpr' ), done.length ) }</summary>
+					<ul>{ done.map( ( i ) => <li key={ i.id }><Icon name="check" size={ 16 } />{ i.title }</li> ) }</ul>
+				</details>
+			) }
+		</Section>
+	);
+}
+
+function Task( { item, setChecks } ) {
+	const [ busy, setBusy ] = useState( false );
+	const label = { fail: __( 'Fix this', 'opengdpr' ), warn: __( 'Can be better', 'opengdpr' ), info: __( 'Good to know', 'opengdpr' ) }[ item.status ];
+	const fix = async () => {
+		setBusy( true );
+		try {
+			setChecks( await post( `/checks/${ item.id }/fix` ) );
+			toast( __( 'Done', 'opengdpr' ) );
+		} catch ( e ) {
+			toast( errorText( e ), 'error' );
+		}
+		setBusy( false );
+	};
+	return (
+		<li id={ `check-${ item.id }` } className={ `is-${ item.status }` } tabIndex={ -1 }>
+			<Icon name={ item.status === 'info' ? 'info' : 'alert' } />
+			<div>
+				<h3><span className="screen-reader-text">{ label }: </span>{ item.title }</h3>
+				<p>{ item.why }</p>
+				{ item.law && <small>{ item.law }</small> }
+			</div>
+			{ item.fix && ( item.fix.url
+				? <Button small href={ item.fix.url } kind={ item.status === 'fail' ? 'primary' : 'secondary' }>{ item.fix.label }</Button>
+				: <Button small onClick={ fix } busy={ busy } kind={ item.status === 'fail' ? 'primary' : 'secondary' }>{ item.fix.label }</Button> ) }
+		</li>
+	);
+}
+
+/* Consent choices */
+
+const SERIES = () => [
+	{ key: 'accept_all', color: '#00846b', label: __( 'Accepted all', 'opengdpr' ) },
+	{ key: 'custom', color: '#bd7a12', label: __( 'Chose one by one', 'opengdpr' ) },
+	{ key: 'reject_all', color: '#5f74d6', label: __( 'Refused all', 'opengdpr' ) },
+];
+
+function Choices() {
+	const log = useLoad( '/cookie-log', { per_page: 1 } );
+	return (
+		<Section title={ __( 'What visitors chose in the last 30 days', 'opengdpr' ) } className="og-o-choices">
+			<Loaded state={ log }>
+				{ ( { stats } ) => {
+					const sum = ( key ) => stats.days.reduce( ( n, d ) => n + Number( d[ key ] ), 0 );
+					const totals = SERIES().map( ( s ) => ( { ...s, n: sum( s.key ) } ) );
+					const all = totals.reduce( ( n, s ) => n + s.n, 0 );
+					if ( ! all ) {
+						return <p className="og-muted">{ __( 'No visitor has answered the banner yet. Open your site in a private window and make a choice: it will appear here.', 'opengdpr' ) }</p>;
+					}
+					return (
+						<Fragment>
+							<ul className="og-o-legend">
+								{ totals.map( ( s ) => (
+									<li key={ s.key }><i style={ { background: s.color } } />{ s.label } <strong>{ Math.round( ( s.n / all ) * 100 ) }%</strong></li>
+								) ) }
+							</ul>
+							<DayChart days={ stats.days } />
+							<details>
+								<summary>{ __( 'Show as a table', 'opengdpr' ) }</summary>
+								<div className="og-table og-table--plain">
+									<table>
+										<thead><tr><th>{ __( 'Day', 'opengdpr' ) }</th>{ totals.map( ( s ) => <th key={ s.key }>{ s.label }</th> ) }</tr></thead>
+										<tbody>{ stats.days.filter( ( d ) => totals.some( ( s ) => Number( d[ s.key ] ) ) ).map( ( d ) => <tr key={ d.date }><td data-label={ __( 'Day', 'opengdpr' ) }>{ formatDate( d.date ) }</td>{ totals.map( ( s ) => <td key={ s.key } data-label={ s.label }>{ d[ s.key ] }</td> ) }</tr> ) }</tbody>
+									</table>
+								</div>
+							</details>
+						</Fragment>
+					);
+				} }
+			</Loaded>
+		</Section>
+	);
+}
+
+function DayChart( { days } ) {
+	const box = useRef();
+	const [ width, setWidth ] = useState( 560 );
+	const [ at, setAt ] = useState( null );
+	useEffect( () => {
+		const watch = new ResizeObserver( ( [ e ] ) => setWidth( Math.max( 240, e.contentRect.width ) ) );
+		watch.observe( box.current );
+		return () => watch.disconnect();
+	}, [] );
+
+	const series = SERIES();
+	const [ top, base, left ] = [ 8, 168, 30 ];
+	const sums = days.map( ( d ) => series.reduce( ( n, s ) => n + Number( d[ s.key ] ), 0 ) );
+	const peak = Math.max( ...sums );
+	const unit = 10 ** Math.floor( Math.log10( peak ) );
+	const step = Math.max( 1, [ 0.5, 1, 2, 5 ].map( ( m ) => m * unit ).find( ( m ) => peak / m <= 4 ) || 5 * unit );
+	const max = Math.ceil( peak / step ) * step;
+	const slot = ( width - left ) / days.length;
+	const bar = Math.min( 24, slot * 0.68 );
+	const y = ( v ) => base - ( v / max ) * ( base - top );
+	const ticks = Array.from( { length: Math.round( max / step ) + 1 }, ( _, i ) => i * step );
+	const text = ( i ) => `${ formatDate( days[ i ].date ) }: ` + series.map( ( s ) => `${ s.label } ${ days[ i ][ s.key ] }` ).join( ', ' );
+
+	const onKeyDown = ( e ) => {
+		const to = { ArrowRight: ( at ?? -1 ) + 1, ArrowLeft: ( at ?? days.length ) - 1, Home: 0, End: days.length - 1 }[ e.key ];
+		if ( to !== undefined ) {
+			e.preventDefault();
+			setAt( Math.max( 0, Math.min( days.length - 1, to ) ) );
+		} else if ( e.key === 'Escape' ) {
+			setAt( null );
+		}
+	};
+
+	return (
+		<div className="og-o-chart" ref={ box }>
+			<svg
+				width={ width }
+				height="196"
+				role="img"
+				tabIndex="0"
+				aria-label={ __( 'Choices for each day. Use the left and right arrow keys to read each day.', 'opengdpr' ) }
+				onKeyDown={ onKeyDown }
+				onBlur={ () => setAt( null ) }
+				onPointerMove={ ( e ) => {
+					const i = Math.floor( ( e.clientX - e.currentTarget.getBoundingClientRect().left - left ) / slot );
+					setAt( i >= 0 && i < days.length ? i : null );
+				} }
+				onPointerLeave={ () => setAt( null ) }
+			>
+				{ ticks.map( ( t ) => (
+					<g key={ t }>
+						<line x1={ left } x2={ width } y1={ y( t ) + 0.5 } y2={ y( t ) + 0.5 } />
+						<text x={ left - 8 } y={ y( t ) + 4 } textAnchor="end">{ t }</text>
+					</g>
+				) ) }
+				{ at !== null && <rect className="og-o-chart__at" x={ left + at * slot } y={ top } width={ slot } height={ base - top } /> }
+				{ days.map( ( d, i ) => {
+					let from = 0;
+					const parts = series.filter( ( s ) => Number( d[ s.key ] ) );
+					return parts.map( ( s, k ) => {
+						const y1 = y( from );
+						from += Number( d[ s.key ] );
+						// The gap between stacked parts is the background showing through.
+						const y0 = y( from );
+						const height = Math.max( 1.5, y1 - y0 - ( k ? 2 : 0 ) );
+						const r = k === parts.length - 1 ? Math.min( 4, height, bar / 2 ) : 0;
+						const x = left + i * slot + ( slot - bar ) / 2;
+						const b = y0 + height;
+						return <path key={ s.key + i } fill={ s.color } d={ `M${ x } ${ b }V${ y0 + r }q0 ${ -r } ${ r } ${ -r }h${ bar - 2 * r }q${ r } 0 ${ r } ${ r }V${ b }z` } />;
+					} );
+				} ) }
+				{ [ 0, Math.floor( days.length / 2 ), days.length - 1 ].map( ( i, k ) => (
+					<text key={ i } x={ [ left, left + ( i + 0.5 ) * slot, width ][ k ] } y="188" textAnchor={ [ 'start', 'middle', 'end' ][ k ] }>
+						{ new Date( days[ i ].date + 'T12:00' ).toLocaleDateString( document.documentElement.lang || undefined, { day: 'numeric', month: 'short' } ) }
+					</text>
+				) ) }
+			</svg>
+			{ at !== null && (
+				<div className="og-o-chart__tip" aria-hidden="true" style={ { left: Math.max( 85, Math.min( width - 85, left + ( at + 0.5 ) * slot ) ) } }>
+					<strong>{ formatDate( days[ at ].date ) }</strong>
+					{ series.map( ( s ) => <span key={ s.key }><i style={ { background: s.color } } />{ s.label }<b>{ days[ at ][ s.key ] }</b></span> ) }
+				</div>
+			) }
+			<span className="screen-reader-text" aria-live="polite">{ at !== null && text( at ) }</span>
+		</div>
+	);
+}
+
+/* Requests from visitors */
+
+function OpenRequests() {
+	const state = useLoad( '/requests', { status: 'open' } );
+	return (
+		<Section title={ __( 'Requests waiting for you', 'opengdpr' ) } className="og-o-waiting">
+			<Loaded state={ state }>
+				{ ( { rows } ) => rows.length ? (
+					<ul>
+						{ rows.slice( 0, 5 ).map( ( r ) => {
+							const days = r.days_left;
+							return (
+								<li key={ r.id } className={ days < 0 ? 'is-fail' : days < 8 ? 'is-warn' : '' }>
+									<a href={ `${ pageUrl( 'wpog-requests' ) }#request-${ r.id }` }>{ r.type_label }</a>
+									<span>{ r.name || r.email }</span>
+									<strong>{ days < 0 ? sprintf( _n( '%d day late', '%d days late', -days, 'opengdpr' ), -days ) : days === 0 ? __( 'answer today', 'opengdpr' ) : sprintf( _n( '%d day left', '%d days left', days, 'opengdpr' ), days ) }</strong>
+								</li>
+							);
+						} ) }
+					</ul>
+				) : <p className="og-muted">{ __( 'Nobody is waiting for an answer. When someone asks for their data or for its deletion, the request appears here with its deadline.', 'opengdpr' ) }</p> }
+			</Loaded>
+		</Section>
+	);
+}

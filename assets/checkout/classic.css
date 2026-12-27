@@ -1,0 +1,11 @@
+/* Consent items in the classic checkout: undo the form-row styles of the page around them. */
+.woocommerce .place-order .wpog-consents,
+.woocommerce #payment .wpog-consents,
+.woocommerce .wpog-create-account .wpog-consents {
+	margin: 0 0 1.25em;
+	line-height: 1.5;
+}
+
+.woocommerce form .wpog-consents .wpog-consent .wpog-consent__label {
+	line-height: inherit;
+}

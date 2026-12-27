@@ -1,30 +1,24 @@
 #!/bin/bash
+# Builds the admin interface and packs the installable zip into dist/.
+set -euo pipefail
+cd "$(dirname "$0")"
 
-# Build script for wp-opengdpr plugin zip bundle
+SLUG="opengdpr"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
 
-PLUGIN_SLUG="wp-opengdpr"
-OUTPUT_DIR="./dist"
-ZIP_FILE="${OUTPUT_DIR}/${PLUGIN_SLUG}.zip"
+npm run build
 
-# Create output directory if it doesn't exist
-mkdir -p "$OUTPUT_DIR"
+mkdir -p dist "$STAGE/$SLUG"
+for item in opengdpr.php uninstall.php readme.txt LICENSE includes assets languages; do
+	if [ ! -e "$item" ]; then
+		echo "Missing: $item" >&2
+		exit 1
+	fi
+	cp -r "$item" "$STAGE/$SLUG/"
+done
 
-# Remove previous zip if exists
-rm -f "$ZIP_FILE"
-
-echo "Building ${PLUGIN_SLUG} zip bundle..."
-
-zip -r "$ZIP_FILE" . \
-    --include \
-        "wp-opengdpr.php" \
-        "uninstall.php" \
-        "readme.txt" \
-        "admin/*" \
-        "includes/*" \
-        "languages/*" \
-        "public/*" \
-        "templates/*" \
-    --exclude "*.git*"
-
-echo "Done! Bundle created at: ${ZIP_FILE}"
-
+find "$STAGE" \( -name "*.pot~" -o -name "*.po~" -o -name ".DS_Store" -o -name "*.map" \) -delete
+rm -f "dist/$SLUG.zip"
+( cd "$STAGE" && zip -qr "$OLDPWD/dist/$SLUG.zip" "$SLUG" )
+echo "Created dist/$SLUG.zip"

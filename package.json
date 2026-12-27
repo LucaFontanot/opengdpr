@@ -1,0 +1,17 @@
+{
+  "name": "opengdpr",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch",
+    "i18n": "node tools/i18n.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "@playwright/test": "^1.66.1",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2"
+  }
+}

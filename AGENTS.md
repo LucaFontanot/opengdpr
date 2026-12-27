@@ -1,533 +1,487 @@
 # AGENTS.md
 
-> Living technical map of the **WP OpenGDPR** plugin (v1.6.0). Keep this in sync
-> when adding/removing files, classes, REST routes, options or DB tables.
-
----
+Technical map of the **OpenGDPR** plugin, version 2.0.0, for people and automated agents who change the code.
 
 ## Self-update rule
 
-**Any agent or contributor that adds, renames, or removes a file, class, REST
-route, DB table, option key, JS global, or hook MUST update the relevant
-sections of this file in the same commit.** If a section is missing, add it.
-If information is stale, correct it. This file is the source of truth for
-onboarding and automated agents.
+**Whoever adds, renames or removes a file, class, table, option, meta key, REST route, shortcode, block, PHP function, hook, JS global, event or cookie updates the matching section of this file in the same commit.** If a section is missing, add it. If something here is wrong, correct it.
 
 ---
 
-## 1. High-level architecture
+## 1. Architecture
 
 ```
-wp-opengdpr.php  ── bootstraps WPOG_Loader → loads everything → instantiates WPOG_Core
-                                                                       │
-                                                                       ▼
-              ┌───────────────────┬───────────────────┬──────────────────────────┐
-              │ WPOG_Public       │ WPOG_Admin        │ REST + AJAX + Cron       │
-              │ (frontend render) │ (settings UI)     │ (data ingress)           │
-              │ WPOG_Cross_Domain │                   │                          │
-              │ (cross-domain     │                   │                          │
-              │  consent bridge)  │                   │                          │
-              └─────────┬─────────┴─────────┬─────────┴──────────────┬───────────┘
-                        │                   │                        │
-              ┌─────────▼──────────┐  ┌─────▼─────────────┐  ┌───────▼────────┐
-              │ Banner / Popup /   │  │ 3 top-level menus │  │ POST track,    │
-              │ FAB templates      │  │ (general, banner, │  │ AJAX consent,  │
-              │ + JS:              │  │  popup, cookies,  │  │ daily cleanup  │
-              │  wpog-consent.js   │  │  scripts, blocker,│  └────────────────┘
-              │  wpog-blocker.js   │  │  tracking, logs,  │
-              │  wpog-tracking.js  │  │  i18n, io)        │
-              └────────────────────┘  └───────────────────┘
+opengdpr.php ─ WPOG_Loader::load() ─ WPOG_Core::boot() ─ init() of every module
+                                                 │
+   visitor's page                admin interface │              maintenance
+   ───────────────               ─────────────── │              ───────────
+   WPOG_Blocker rewrites         assets/admin/app.js            wpog_daily_event
+   the finished HTML             talks to wpog/v2               (retention, reminders)
+        │                                 │
+   gate.js  restores what        settings, services, consents,
+   the visitor allows            documents, requests, records
+        │
+   consent.js  banner, preferences ── cookie wpog_consent ── POST wpog/v2/consent
 ```
+
+- **A module** is a class with a static `init()`, listed in `WPOG_Core::MODULES`. If it owns tables it also has a static `install()` and is listed in `WPOG_Core::TABLE_OWNERS`.
+- **The server sends every visitor the same page.** PHP never looks at the consent cookie to build a page, so page caches stay correct. The browser decides.
+- **One list of services** feeds the banner, the blocking, the cookie policy, the privacy policy and the checks.
+- **One table of proofs** (`wpog_records`) for forms, checkout, registration, comments and newsletters. Cookie choices have their own table, because they are anonymous.
+- **The admin interface** is a small app inside wp-admin. React comes from WordPress (`wp.element`); nothing else is bundled.
+
+Installation and upgrades run in `WPOG_Core::install()`, on activation and whenever `wpog_db_version` differs from `WPOG_Settings::DB_VERSION`. A database lock stops two visitors from running it twice. `WPOG_Migrate` moves settings and logs from 1.x.
+
+Version 1.x lived in the folder `wp-opengdpr`, so WordPress sees two plugins. If the old one is active, `opengdpr.php` only switches it off on activation and starts with the next request. When the old one is deleted, `WPOG_Migrate::keep_data()` first removes its `uninstall.php`, which would drop settings and proofs.
 
 ---
 
-## 2. Directory layout
+## 2. Directories
 
 ```
-wp-opengdpr/
-├── wp-opengdpr.php                    Plugin header + bootstrap (v1.5.0); declares WooCommerce HPOS compatibility
-├── uninstall.php                      Drops options, tables (incl. wpog_open_cookie_db), consent user meta, cron events, wpog_ transients
-├── includes/
-│   ├── class-wpog-loader.php          Single source of truth for require_once chain
-│   ├── class-wpog-core.php            Singleton, hook wiring, activate/deactivate
-│   ├── class-wpog-settings.php        Options wrapper + defaults + i18n strings
-│   ├── class-wpog-logger.php          {prefix}wpog_consent_log table I/O
-│   ├── class-wpog-consent.php         Cookie reader / validator, ajax_save endpoint
-│   ├── class-wpog-cookie-database.php Open Cookie Database mirror ({prefix}wpog_open_cookie_db): monthly refresh, lookup, autocomplete
-│   ├── class-wpog-cross-domain.php    Cross-domain consent bridge — serves self-contained JS via REST
-│   ├── class-wpog-script-blocker.php  Admin-defined custom-script injector (head/body)
-│   ├── blocker/
-│   │   └── class-wpog-domain-blocker.php   Domain-rule storage + frontend bootstrap
-│   ├── tracking/
-│   │   └── class-wpog-tracking.php         {prefix}wpog_detections I/O
-│   ├── form-consent/
-│   │   ├── class-wpog-form-consent.php        Form privacy consent module bootstrap
-│   │   ├── class-wpog-form-consent-logger.php {prefix}wpog_form_consent_log I/O
-│   │   ├── class-wpog-cf7-integration.php     Contact Form 7 integration
-│   │   └── class-wpog-wpforms-integration.php WPForms integration
-│   ├── terms-consent/
-│   │   ├── class-wpog-terms-consent.php             T&C module bootstrap (e-commerce)
-│   │   ├── class-wpog-terms-consent-logger.php      {prefix}wpog_terms_consent_log I/O (+ per-user query/anonymise)
-│   │   ├── class-wpog-terms-registration.php        Account-registration consent (R1)
-│   │   ├── class-wpog-terms-my-account.php          My Account "Privacy & Consents" tab (R3)
-│   │   ├── class-wpog-privacy-api.php               WP Privacy API exporter + eraser (R5)
-│   │   ├── class-wpog-woocommerce-integration.php   WooCommerce classic checkout integration
-│   │   └── class-wpog-woocommerce-blocks-integration.php  WooCommerce Block Checkout integration (WC 8.6+)
-│   ├── legal-generator/
-│   │   └── class-wpog-legal-generator.php  Legal Doc Generator data layer (table CRUD, prefill bridge, supervisory authorities map)
-│   └── rest/
-│       ├── class-wpog-rest.php             Registers /wpog/v1/* REST routes
-│       └── class-wpog-legal-rest.php       Registers /wpog/v1/legal-generator/* REST routes
-├── admin/
-│   ├── class-wpog-admin.php           Menu, asset enqueue, POST router, CSV/JSON export
-│   ├── assets/
-│   │   ├── admin.css
-│   │   ├── admin.js                   Repeater UI for cookies / scripts / blocker rules
-│   │   ├── legal-generator.css        Legal Doc Generator wizard styling
-│   │   └── legal-generator.js         Legal Doc Generator — vanilla-JS 8-step wizard + promptBuilder + saved prompts
-│   └── views/
-│       ├── page-general.php           GDPR Settings — shared URLs (privacy_url, cookie_url)
-│       ├── page-cookie-settings.php   Cookie Consent — enabled, duration, logs, FAB, autoblocker
-│       ├── page-banner.php
-│       ├── page-popup.php
-│       ├── page-cookies.php
-│       ├── page-scripts.php           Custom scripts to inject after consent
-│       ├── page-blocker.php           Domain Blocker — manage autoblocker rules
-│       ├── page-tracking.php          Detections — review detections, promote to blocker/category
-│       ├── page-logs.php
-│       ├── page-translations.php
-│       ├── page-settings-io.php
-│       ├── page-cross-domains.php     Cross-Domain Consent — manage authorized external domains
-│       ├── page-form-consent.php      Privacy Consent — general settings
-│       ├── page-form-texts.php        Privacy Consent — checkbox texts & labels
-│       ├── page-form-integrations.php Privacy Consent — CF7 / WPForms / form-builder integrations
-│       ├── page-form-logs.php         Privacy Consent — form consent log + CSV export
-│       ├── page-terms-consent.php     T&C — general settings + checkbox texts
-│       ├── page-terms-documents.php   T&C — version history (register version, SHA-256 hash)
-│       ├── page-terms-woocommerce.php T&C — WooCommerce checkout integration options
-│       ├── page-terms-logs.php        T&C — acceptance log + integrity check + CSV export
-│       └── legal-generator/
-│           └── page-legal-generator.php  Legal Doc Generator — mount shell for the JS wizard
-├── public/
-│   ├── class-wpog-public.php          Enqueue, inline styles, banner/popup render
-│   └── assets/
-│       ├── wpog-banner.css
-│       ├── wpog-popup.css
-│       ├── wpog-consent.js            Banner+popup logic, consent persistence
-│       ├── wpog-blocker.js            Autoblocker (createElement / MutationObserver)
-│       ├── wpog-tracking.js           Admin-only detection probe
-│       ├── wpog-form-consent.css      Form consent checkbox styles
-│       ├── wpog-form-consent.js       Form consent client-side validation (UX)
-│       ├── wpog-terms-consent.css     T&C checkout checkbox styles
-│       └── wpog-terms-consent.js      T&C checkout client-side validation (UX)
-├── templates/
-│   ├── banner.php
-│   └── popup.php
-└── languages/
+opengdpr.php       Header, constants, WooCommerce compatibility (HPOS, block checkout)
+uninstall.php         Deletes the data only if the owner asked for it in the settings
+includes/
+  core/               Boot, loader, settings, schema, texts, language, upgrade from 1.x
+  rest/               Route helpers, throttling, settings, texts, pages, export and import
+  services/           Library of services, the site's own choices, cookie database, adverts
+    connections/      Services that need only an ID: what to ask and the provider's code
+  blocker/            Rewriting of the page, the owner's custom scripts
+  signals/            Google Consent Mode, WP Consent API
+  frontend/           Cookie and its log, design, banner, links and buttons, external sites
+  scanner/            Search for services and cookies in use
+  consents/           Consent boxes, labels, presets, proofs, signature key
+  integrations/       Base class and register; one file per host plugin in adapters/
+  documents/          Facts about the site, the four documents, versions
+  requests/           Requests register, forms, e-mails, withdrawal, account area, privacy tools
+  captcha/            Optional check against robots by an outside service
+  checks/             Compliance checks, order button
+  setup/              Guided setup
+  admin/              Menu, page shell, data for the app
+  i18n/texts.php      Catalogue of the texts for visitors
+src/admin/            Sources of the admin app (JSX and CSS)
+assets/
+  admin/              Built from src/admin: do not edit app.js and style.css. fonts/ is a source
+  public/             Scripts and styles for visitors. consent.min.* and gate.min.js are built
+  checkout/           Classic and block checkout, consents in the order screen
+languages/            Translations (section 13)
+tools/                Build, translation and version scripts
+tests/                php/ (WP-CLI), e2e/ (Playwright), env/ (test site and scripts of the checks)
+.github/workflows/    Checks and release
+.wordpress-org/       Icons, banners and screenshots for the plugin directory
+docs/                 Design document of version 2
+build.sh              Makes dist/opengdpr.zip
+playwright.config.js  Browser tests, one at a time because they share the site
+docker-compose.yml    Optional site on port 80 that uses the local wp/ folder
 ```
+
+`wp/`, `dist/` and `node_modules/` are not in git.
 
 ---
 
-## 3. Core classes (one-paragraph reference)
+## 3. Classes
 
-| Class | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-|---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `WPOG_Loader` | Single `load()` that `require_once`s every PHP file in dependency order. Adding a new module means editing one place.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `WPOG_Core` | Singleton; binds hooks, runs activation (`install_table`s + cron schedule), deactivation, daily purge. `maybe_upgrade()` is called directly from the constructor (which itself runs on `plugins_loaded` — adding it to that same hook would never fire) and re-creates missing tables when `wpog_db_version` differs from `WPOG_Settings::DB_VERSION`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `WPOG_Settings` | Wrapper around `wpog_*` options with default values; `string()` resolves admin overrides → `.po` → English fallback. `get()`/`string()` use a per-request static cache flushed on any `wpog_*` option add/update/delete (`init_cache()`, called by the loader). **Shared sanitizers** used by both admin forms and Settings Import (never write raw input to options): `sanitize_general()`, `sanitize_banner()`, `sanitize_popup()`, `sanitize_css_color()`, `sanitize_categories()`, `sanitize_scripts()` (caller must check `unfiltered_html`), `sanitize_translations()` (`HTML_STRING_KEYS` → `wp_kses_post`), `sanitize_by_defaults()` (form_consent / terms_consent). |
-| `WPOG_Logger` | Manages `{prefix}wpog_consent_log`. IPv4/IPv6 anonymisation. CSV export feeds from `query()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `WPOG_Consent` | Server-side reader of `wpog_consent` cookie (strict policy-version + duration check) + AJAX log endpoint. `allowed_categories()` returns category allow-map — **not used for page rendering** (see cache-safety rule in §11). `rate_limit_ok( $bucket )` = per-IP hourly limit (object cache if available, else transients; filter `wpog_rate_limit_per_hour`). |
-| `WPOG_Script_Blocker` | `render_head_top()` (wp_head priority **-1**, before the blocker bootstrap) prints an inline snippet that reads the consent cookie **in the browser** and sets `window.wpogConsent`. Renders admin-defined snippets (inline / external src / iframe) at `wp_head`/`wp_body_open`/`wp_footer`: non-`necessary` snippets are ALWAYS emitted blocked (`type="text/plain"` / `data-src`) and activated client-side by `wpog-consent.js`. |
-| `WPOG_Domain_Blocker` | CRUD over `wpog_blocker_rules` option. `render_bootstrap()` runs at `wp_head` priority 0 — prints inline `WPOG_BLOCKER_CONFIG` + loads `wpog-blocker.js`. `add_rule(domain, category, note, path)` is used by the Detections page to promote a detection; uniqueness key is `(domain, path)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `WPOG_Tracking` | `{prefix}wpog_detections` table I/O: `install_table()`, `ensure_table()` (lazy create on upsert), `upsert()`, `query()`, `set_status()`, `delete()`, `stats()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `WPOG_Form_Consent` | Bootstrap of the form privacy-consent module (GDPR Art. 6/7) — independent from the cookie consent. `init()` loads `WPOG_CF7_Integration` when CF7 is active, `WPOG_WPForms_Integration` when WPForms is active (`function_exists('wpforms')`), and enqueues `wpog-form-consent.{css,js}` via `wpcf7_enqueue_scripts` (CF7 pages) — the WPForms path enqueues on demand from its injection callback. `main_label()` / `marketing_label()` resolve the exact user-facing checkbox text from `WPOG_Settings::string()` (Translations system); `{privacy_url}` is resolved from `wpog_general.privacy_url` (the shared General Settings URL).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `WPOG_Form_Consent_Logger` | `{prefix}wpog_form_consent_log` I/O: `install_table()`, `ensure_table()`, `log()` (always anonymises IP via `WPOG_Logger::anonymize_ip()`, never stores form payload), `query()`, `form_ids()`, `stats()` (totals + 30-day series), `purge_old()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `WPOG_CF7_Integration` | Contact Form 7 glue. Auto-injects the checkbox before the submit button via `wpcf7_form_elements`, registers `[wpog_privacy_consent]`/`[wpog_marketing_consent]` manual form-tags, blocks submission with missing mandatory consent via `wpcf7_spam`, and logs the proof via `wpcf7_before_send_mail`. Reads consent from `$_POST` (auto-injected raw inputs are not in CF7's `get_posted_data()`). Field constants: `FIELD_MAIN` (`wpog-privacy-consent`), `FIELD_MARKETING` (`wpog-marketing-consent`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `WPOG_WPForms_Integration` | WPForms glue (Lite + Pro). Echoes the consent checkbox(es) before the submit button via the `wpforms_display_submit_before` action (markup shared with CF7 through `WPOG_CF7_Integration::render_consent_checkboxes()`), blocks submission with missing mandatory consent via `wpforms_process` → `wpforms()->process->errors[$form_id]['header']`, and logs the proof via `wpforms_process_complete`. Reads consent from `$_POST` (custom inputs are not in WPForms' `$fields`); `page_url` from `$_POST['wpforms']['page_url']`. Reuses `FIELD_MAIN`/`FIELD_MARKETING` from `WPOG_CF7_Integration`. `wpforms_form_ids` (empty = all) scopes which forms receive injection.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `WPOG_Terms_Consent` | Bootstrap of the e-commerce Terms & Conditions module (independent from the other two). `init()` registers `WPOG_Privacy_API` always, and loads `WPOG_WooCommerce_Integration`, `WPOG_WooCommerce_Blocks_Integration`, `WPOG_Terms_Registration` and `WPOG_Terms_My_Account` when WooCommerce is active. Provides URL/label helpers (`terms_url()`, `privacy_url()` — falls back to `wpog_general.privacy_url`; `terms_label()`/`privacy_label()`/`marketing_label()`/`age_label()` resolve `{terms_url}`/`{privacy_url}`/`{min_age}` from `WPOG_Settings::string()` — the Translations system), Terms text + SHA-256 fingerprint (`terms_content()`, `terms_hash()`), and version-history storage in the `wpog_terms_versions` option (`get_versions()`, `register_version()`). `enqueue_assets()` loads `wpog-terms-consent.{css,js}` on demand.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `WPOG_Terms_Consent_Logger` | `{prefix}wpog_terms_consent_log` I/O: `install_table()`, `ensure_table()`, `log()` (always anonymises IP via `WPOG_Logger::anonymize_ip()`), `query()`, `versions()`, `stats()` (totals + per-type + 30-day series), `get_by_user($user_id,$order_ids)` (My Account history + WP exporter), `anonymize_user($user_id,$order_ids)` (WP eraser — scrubs IP/UA but retains the consent proof), `purge_old()`. `DOCUMENT_TYPES` = `terms`, `privacy`, `marketing`, `age`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `WPOG_Terms_Registration` | Account-registration consent (R1). `init()` guards on `terms_consent` enabled + `woocommerce_enabled` + `wc_registration_consent`. Renders Privacy (mandatory) + Marketing (optional) checkboxes via `woocommerce_register_form`, validates the mandatory privacy consent via `woocommerce_registration_errors` (blocks account creation), and on `woocommerce_created_customer` writes both user meta (`_wpog_consent_privacy`/`_wpog_consent_marketing`/`_wpog_consent_date`/`_wpog_consent_ip`) and the audit-trail log row (`context => registration`). Field constants `FIELD_PRIVACY` (`wpog_privacy_consent_reg`), `FIELD_MARKETING` (`wpog_marketing_consent_reg`); shared user-meta key constants `META_PRIVACY`/`META_MARKETING`/`META_DATE`/`META_IP`. (Extracted from `WPOG_WooCommerce_Integration`.)                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `WPOG_Terms_My_Account` | My Account "Privacy & Consents" tab (R3). `init()` guards on `terms_consent` enabled + `woocommerce_enabled` + `myaccount_privacy_enabled`. Registers the `privacy-consent` rewrite endpoint (`init` → `add_endpoint()`, flushed on activation/toggle), adds the menu item before Logout (`woocommerce_account_menu_items`), renders the page (`woocommerce_account_privacy-consent_endpoint`) showing consent state + history (`WPOG_Terms_Consent_Logger::get_by_user`), and handles POST actions on `template_redirect` (nonce `wpog_myaccount_privacy`): `revoke_marketing` (updates user meta + logs a `context => account` withdrawal row), `request_export`/`request_erase` (create+send a WP user-request via `wp_create_user_request`/`wp_send_user_request`). `user_order_ids()` gathers the customer's order ids. `ENDPOINT='privacy-consent'`.                                                                                                                                                                                                                                                                                                                                                                        |
-| `WPOG_Privacy_API` | WordPress Privacy API integration (R5). `init()` registers a personal-data exporter (`wp_privacy_personal_data_exporters`) and eraser (`wp_privacy_personal_data_erasers`), both keyed `wpog-terms-consent`. `export()` returns the user's consent rows (matched by user id + billing-email orders); `erase()` anonymises those rows (IP/UA scrubbed, proof retained → `items_retained`) and deletes the consent user-meta keys.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `WPOG_WooCommerce_Blocks_Integration` | WooCommerce Block Checkout glue (WC 8.6+ Additional Checkout Fields API). `init()` guards on `function_exists('wc_register_additional_checkout_field')` + settings. `register_fields()` (hooked to `woocommerce_init`) registers `wpog/terms_consent`, `wpog/privacy_consent`, `wpog/marketing_consent`, `wpog/age_consent` at location `'order'`; labels are stripped of HTML via `wp_strip_all_tags()`. **Primary logging:** `save_consent_from_api($order, $request)` is hooked to `woocommerce_store_api_checkout_update_order_from_request` at priority 20 (WC saves additional-field meta at priority 10); passes the in-memory `$order` object directly to `do_log_consent()` so values are readable before the order is persisted to DB. **Fallback logging:** `save_consent_data($order_id)` is hooked to `woocommerce_order_status_processing`, `woocommerce_order_status_completed`, and `woocommerce_order_status_on_hold` (covers bank-transfer/BACS orders); fetches by ID and delegates to `do_log_consent()`. A `_wpog_blocks_consent_logged` meta flag prevents duplicates. All four consent types log their actual `consent_given` value (0 or 1) whenever the checkbox is enabled.                               |
-| `WPOG_WooCommerce_Integration` | WooCommerce classic-checkout glue (HPOS compatible). Injects the consent checkboxes via `woocommerce_review_order_before_submit` / `woocommerce_checkout_before_terms_and_conditions` / `woocommerce_checkout_after_terms_and_conditions` (per `wc_checkout_position`), validates server-side via `woocommerce_checkout_process` (`wc_add_notice` blocks the order; marketing never blocks), saves the log + order meta via `woocommerce_checkout_order_created` (meta written through `$order->update_meta_data()`/`save()`), shows the recorded consent in the admin order screen (`woocommerce_admin_order_data_after_billing_address`), adds a "GDPR consents" order-list column (legacy `manage_*_posts_columns` + HPOS `manage_woocommerce_page_wc-orders_columns`), optionally hides the native WC terms checkbox (`woocommerce_checkout_show_terms` → `__return_false`), and shows a Block-Checkout incompatibility admin notice (`has_block('woocommerce/checkout')`). Field constants: `FIELD_TERMS` (`wpog_terms_consent`), `FIELD_PRIVACY` (`wpog_privacy_consent_wc`), `FIELD_MARKETING` (`wpog_marketing_consent_wc`), `FIELD_AGE` (`wpog_age_consent`). Registration consent now lives in `WPOG_Terms_Registration`. |
-| `WPOG_REST` | Registers REST routes under `wpog/v1`. Namespace constant: `WPOG_REST::NAMESPACE_V1`. Permission callback: `manage_options`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `WPOG_Legal_Generator` | Legal Doc Generator data layer. Manages `{prefix}wpog_legal_prompts` (`install_table()`, `ensure_table()`, `save()`, `query()` → `{rows,total}`, `get()` decodes `form_data` JSON, `delete()`). `prefill_data()` bridges existing modules (cookie/privacy/terms options + WooCommerce/CF7 presence) into the wizard. `supervisory_authorities()` returns a country→authority map (~31 EU/EEA + UK/CH). `DOCS` const = `['privacy','cookie','terms']`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `WPOG_Legal_REST` | Registers REST routes under `wpog/v1/legal-generator` (`NAMESPACE_V1='wpog/v1'`, `BASE='legal-generator'`). Routes: `GET /prefill`, `GET                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |POST /prompts`, `GET|DELETE /prompts/{id}`. All `manage_options` + `X-WP-Nonce`. |
-| `WPOG_Public` | Enqueues frontend CSS/JS, localises `WPOG_DATA` (consent runtime config), `WPOG_TRACK` (admin-only, contains `endpoint`, `nonce`, `page_url`). Renders banner+popup+FAB.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `WPOG_Cross_Domain` | Cross-Domain Consent Bridge — enables external (non-WordPress) sites to embed the same consent UI. Manages `wpog_cross_domains` option (domain whitelist). Registers REST routes `GET /wpog/v1/consent-bridge` (serves self-contained JS with inlined config, CSS, HTML, logic and blocker) and `POST /wpog/v1/consent-bridge/log` (receives consent audit logs with CORS + origin validation). Admin page under Cookie Consent → Cross-Domain. Origin validated against whitelist on every request; CORS headers set for allowed origins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `WPOG_Admin` | Registers four top-level WP admin menus (**GDPR Settings** slug `wpog` — submenus: General Settings, Translations, Export/Import, ✨ Legal Generator; **Cookie Consent** slug `wpog-cookie`; **Privacy Consent** slug `wpog-privacy`; **Terms & Conditions** slug `wpog-terms`); `route()` maps page slugs to view files; on the `wpog-legal` page it enqueues `legal-generator.{css,js}` (dep `wp-i18n`) and localises **`wpogLegalGen`** = `{ restUrl, nonce (wp_rest), prefill, authorities }`; `handle_post()` switch routes per-form sanitisation (`general` saves shared URLs, `cookie_settings` saves all other cookie-consent keys; `terms_general`/`terms_woocommerce`/`terms_register_version`/`terms_logs` handle the T&C module; since 1.5.1 all checkbox texts moved to Translations, `form_texts`/`terms_texts` cases removed) — all use `WPOG_Settings::update()`); export handlers (`export_terms_logs` for the T&C CSV). Nonce constant: `WPOG_Admin::NONCE`.                                                                                                                                                                                                                                                                                                                                     |
+File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists the files; adapters are found by file name.
 
----
-
-## 4. JavaScript modules
-
-| File | Loaded for | Purpose |
-|---|---|---|
-| `public/assets/wpog-consent.js` | All visitors | Renders banner/popup, persists `wpog_consent` cookie, activates queued `<script type="text/plain">` after consent, optionally reloads the page (`reload_on_accept`). |
-| `public/assets/wpog-blocker.js` | All visitors (when `autoblocker_enabled`) | Overrides `document.createElement` and uses a `MutationObserver` on `document.documentElement` to neuter third-party assets whose domain (and optional path prefix) matches a rule in `WPOG_BLOCKER_CONFIG`. Listens for `wpog:consent` to restore blocked elements. Extends to shadow DOM via `attachShadow` override. Exposes `window.WPOG_BLOCKER = { rescan, unblock, rules }` for diagnostics. |
-| `public/assets/wpog-tracking.js` | Logged-in admins only | Scans the page for `<script src>`, `<iframe src>`, `<img src>`, `<link href>` and `document.cookie` — records every asset and cookie, skipping the plugin's own `wpog_consent[_id]` cookies and `data:` URLs. Deduplicates per page load, batches and `POST`s to `/wpog/v1/track` using a `wp_rest` nonce (`X-WP-Nonce` header). Re-scans on DOM mutations and on `beforeunload`. |
-| `public/assets/wpog-form-consent.js` | Pages with a CF7 or WPForms form | Progressive-enhancement validation for the form consent checkbox. Binds to `.wpcf7-form` and `.wpforms-form`. Relies on the native `required` attribute + server-side validation; this script just adds inline error UX and scroll-into-view on submit. No localisation. |
-| `public/assets/wpog-terms-consent.js` | WooCommerce classic checkout | Listens for the `checkout_place_order` jQuery event; highlights missing mandatory T&C/Privacy/Age checkboxes (`.wpog-consent-error`), scrolls to the first error and returns `false` to block the WooCommerce AJAX submit. Server-side `wc_add_notice` remains authoritative. Depends on `jquery`. |
-| `admin/assets/admin.js` | Admin only | Color picker, media picker, repeatable-row UI for cookies / scripts / blocker rules. |
-| `admin/assets/legal-generator.js` | Admin only (Legal Doc Generator page) | Self-contained vanilla-JS IIFE (`const {__}=wp.i18n`). Mounts into `#wpog-legal-generator`. 8-step wizard (stepper, per-step validation, smooth conditional reveal, prefill badges, localStorage draft `wpog_legal_wizard_draft`). `buildPrompt()` assembles the AI prompt entirely client-side (no data leaves the browser) — applicable legal framework, data/cookie/transfer tables, T&C block; enforces the exclusions (no ODR platform, no pre-2021 SCCs, no fax) and adds Art. 54-bis online withdrawal for IT e-commerce. Output box copies to clipboard and saves via REST. Reads `window.wpogLegalGen`. Exposes `window.WPOG_LEGAL = { buildPrompt, getState, derivedTransfers }` for diagnostics. |
-
-### Blocker boot contract
-
-`WPOG_Domain_Blocker::render_bootstrap()` emits at `wp_head` priority 0:
-
-```html
-<script id="wpog-blocker-config">window.WPOG_BLOCKER_CONFIG = {
-  rules:      [ { domain, path, category, note, active } ],
-  consent:    { necessary: true, functional: false, analytics: false, marketing: false }, // always default-deny (cache-safe); real state = window.wpogConsent
-  sameOrigin: "example.com",
-  placeholder: "wpog-lazyload"
-};</script>
-<script id="wpog-blocker-js" src=".../public/assets/wpog-blocker.js?ver=1.0.1"></script>
-```
-
-`wpog-blocker.js` reads that config synchronously and installs its hooks
-before any other script has the chance to create a network request. Same-origin
-URLs and rules whose category already has consent pass through untouched.
-
-Path-based rules: if a rule has a non-empty `path`, only URLs whose pathname
-starts with that path are matched, enabling fine-grained blocking of individual
-scripts on shared CDN domains (e.g. block `/maps/api` on `google.com`).
-
-### Tracking → Blocker handoff
-
-When an admin clicks **Block** on the Detections page, `WPOG_Admin::handle_post()`
-(`case 'tracking'`, action `add_to_blocker`) reads the detection, calls
-`WPOG_Domain_Blocker::add_rule(domain, category, note, path)`, and flips the
-detection's status to `blocked`. The rule is now part of `WPOG_BLOCKER_CONFIG`
-on the next page load.
-
-When an admin clicks **Add to Category**, `WPOG_Admin::handle_post()`
-(`case 'add_cookie'`) appends a new cookie entry to the relevant category in
-`wpog_categories` and marks the detection as `allowed`.
-
----
-
-## 5. Settings (`wpog_*` options)
-
-| Option | Notes |
+| Class | Responsibility |
 |---|---|
-| `wpog_general` | Master flag, consent duration, policy version, **`privacy_url`** (shared — used by cookie banner AND form consent `{privacy_url}` placeholder), **`cookie_url`**, EU-only flag, log toggles, **`trust_proxy_headers`** (read client IP from proxy headers — CF-Connecting-IP / True-Client-IP / X-Real-IP, then right-most public X-Forwarded-For hop; default 0; the `wpog_trust_proxy_headers` filter overrides it), FAB settings, **`reload_on_accept`**, **`autoblocker_enabled`**, **`tracking_enabled`**. Edited across two admin pages: "General Settings" (URLs only) and "Cookie Settings" (all other keys). Terms URL removed in 1.5.1 — belongs to the T&C module (`wpog_terms_consent.terms_page_id`). |
-| `wpog_banner` | Position, colours, font size, animation, overlay, logo. |
-| `wpog_popup` | Width, overlay/text/toggle colours, font size, border radius, `show_extended`. |
-| `wpog_categories` | The four-category structure with their localised label, description and embedded cookie tables. |
-| `wpog_scripts` | Admin-defined custom snippets to inject after consent. |
-| `wpog_blocker_rules` | `[ { domain, path, category, note, active } ]` consumed by the autoblocker. Uniqueness key: `(domain, path)`. |
-| `wpog_translations` | Per-key overrides for `WPOG_Settings::default_strings()`. |
-| `wpog_cookie_policy` | Optional HTML appended to the popup body. |
-| `wpog_form_consent` | Form privacy-consent module (independent from cookie consent). Keys: `enabled`, `privacy_policy_version`, `block_submit_without_consent`, `log_enabled`, `log_retention_days`, `checkbox_main_enabled`, `checkbox_main_required`, `checkbox_main_label` (supports a single `<a>`, `{privacy_url}` placeholder), `checkbox_main_error`, `checkbox_marketing_enabled`, `checkbox_marketing_required`, `checkbox_marketing_label`, `cf7_enabled`, `cf7_auto_inject`, `cf7_position` (`before_submit`/`after_fields`/`manual`), `cf7_form_ids` (empty = all), `wpforms_enabled`, `wpforms_form_ids` (empty = all). Saved across three admin pages via `WPOG_Settings::update()` (merge). |
-| `wpog_terms_consent` | Terms & Conditions module (e-commerce). Keys: `enabled`, `terms_page_id`, `terms_version`, `terms_last_updated`, `privacy_page_id`, `require_terms_acceptance`, `require_privacy_acceptance`, `show_marketing_consent`, `require_age_verification`, `minimum_age`, `terms_checkbox_label` (`{terms_url}`/`{privacy_url}`), `privacy_checkbox_label` (`{privacy_url}`), `marketing_checkbox_label`, `age_checkbox_label` (`{min_age}`), `terms_error_message`, `privacy_error_message`, `age_error_message` (`{min_age}`), `log_enabled`, `log_save_to_order_meta`, `log_retention_days` (default 730), `woocommerce_enabled`, `wc_checkout_position` (`before_submit`/`before_terms`/`after_terms`), `wc_replace_native_terms`, `wc_show_terms_inline`, `wc_order_column`, `wc_registration_consent` (show Privacy + Marketing checkboxes on the My Account registration form, default 1), `myaccount_privacy_enabled` (add the My Account → Privacy & Consents tab, default 1). Saved across the General/WooCommerce admin pages via `WPOG_Settings::update()`. |
-| `wpog_terms_versions` | T&C version history: `[ { version, effective_date, reason, hash (SHA-256), status (active/historic) } ]`. Written by `WPOG_Terms_Consent::register_version()` from the **Documents & Versions** page. |
-| `wpog_cross_domains` | `[ { domain, active } ]` — whitelisted external domains permitted to embed the consent bridge script. Managed via Cookie Consent → Cross-Domain. |
-| `wpog_db_version` | Used to detect schema upgrades; compared against `WPOG_Settings::DB_VERSION` (currently `1.6.1`). |
+| `WPOG_Loader`, `WPOG_Core` | Load the files; boot the modules, install, schedule |
+| `WPOG_Schema` | Type, default and limits of every setting. Defaults, sanitising and the admin controls all come from it |
+| `WPOG_Settings` | Reads and saves the setting groups; addresses of the legal pages; names of the site and of pages as plain text |
+| `WPOG_Texts` | Texts for visitors: the owner's version, then the built-in one |
+| `WPOG_Language` | Language of the visitors' texts, regional variants, plurals, dates |
+| `WPOG_Migrate` | From 1.x to 2.0, in steps; database lock; keeps the data when the old plugin is deleted |
+| `WPOG_REST` | `admin()` and `open()` to register routes, `throttle()`, routes for settings, texts, pages, export and import |
+| `WPOG_Services` | Library plus the site's changes and custom services; matches addresses and inline code to a service |
+| `WPOG_Connections` | Services connected with an ID: catalogue, check of the values, code in the page, services loaded twice |
+| `WPOG_Ads` | Places for adverts, `[wpog_ad]` |
+| `WPOG_Cookie_Database` | Local copy of the Open Cookie Database |
+| `WPOG_Blocker`, `WPOG_HTML` | Rewrite the finished page; print `gate.js` and its configuration |
+| `WPOG_Scripts` | The owner's own snippets, each with a category |
+| `WPOG_Signals` | Consent signals for Google tags and the WP Consent API |
+| `WPOG_Consent` | Cookie format, `POST /consent`, list and export of cookie choices |
+| `WPOG_Logger` | Table of cookie choices; shortens IP addresses |
+| `WPOG_Design` | CSS variables from the design settings, ready-made designs, contrast |
+| `WPOG_Public` | Banner script and style, preview, `[wpog_settings]`, `[wpog_cookie_table]` |
+| `WPOG_Links` | Links and buttons to the preferences and the legal pages, row in the footer, entries for menus, data of the page "Buttons & codes" |
+| `WPOG_Cross_Domain` | The same banner on the owner's other sites |
+| `WPOG_Scanner` | Reads pages on the server and in a hidden frame of the administrator's browser |
+| `WPOG_Consents`, `WPOG_Label`, `WPOG_Presets` | Consent boxes, their texts with links, ready-made boxes |
+| `WPOG_Consent_Renderer` | Boxes as HTML, validation, signed list of what was shown |
+| `WPOG_Records` | Proof of consent: write, withdraw, search, anonymise, delete when old |
+| `WPOG_Secret` | Key for signatures and pseudonyms |
+| `WPOG_REST_Consents` | Routes for consents and proofs |
+| `WPOG_Integration`, `WPOG_Integrations` | Contract of an adapter; register of the active ones |
+| `WPOG_Documents` | The four documents: sections, versions, publishing, block, shortcode |
+| `WPOG_Phrases` | The owner's version of any sentence of the documents: safe HTML, list for the editor, checks before saving |
+| `WPOG_Facts` | What the documents know about the site; retention periods, transfers |
+| `WPOG_National` | What changes with the country of the owner: guarantee, complaints, mediation, age of consent, years for orders, e-mails to customers |
+| `WPOG_Document_Privacy`, `WPOG_Document_Cookie`, `WPOG_Document_Terms`, `WPOG_Document_Withdrawal` | Sections of each document |
+| `WPOG_Document_Instructions` | Official model instructions on withdrawal (Annex I.A of Directive 2011/83/EU), filled in with the facts; the wording is in `includes/documents/withdrawal-instructions.php` |
+| `WPOG_Requests` | Register of requests: workflow, deadlines, reminders |
+| `WPOG_Request_Dates`, `WPOG_Request_Form`, `WPOG_Request_Mail` | Legal dates and holidays; public form, blocks, built-in addresses; e-mails |
+| `WPOG_Withdrawal`, `WPOG_Withdrawal_Form`, `WPOG_Withdrawal_Admin` | Online withdrawal: rules; public steps; exceptions and order screen |
+| `WPOG_Account` | Privacy area of a person: WooCommerce tab and `[wpog_account]` |
+| `WPOG_Privacy_Tools` | WordPress export and erase tools (`wpog-consents`, `wpog-requests`) |
+| `WPOG_Captcha` | Cloudflare Turnstile or Google reCAPTCHA in the public forms, comments and registration; its settings, keys and entry in the list of services |
+| `WPOG_Checks`, `WPOG_Order_Button` | Checks with automatic fixes; order button that states the obligation to pay |
+| `WPOG_Setup` | Detects what the site has, asks the rest, applies the answers |
+| `WPOG_Admin` | Menu "OpenGDPR", page shell, `window.wpogAdmin` |
 
-> The Legal Doc Generator stores saved prompts in its own table (`{prefix}wpog_legal_prompts`), not in an option. It does not introduce any `wpog_*` option key.
+Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (Connect services), `wpog-codes` (Buttons & codes), `wpog-consents`, `wpog-documents`, `wpog-requests`, `wpog-records`, `wpog-settings`, and `wpog-setup`, which is not in the menu. The pages are in `src/admin/pages/`, shared parts in `src/admin/ui/`.
+
+### Integrations
+
+| Group | Key and host (oldest version accepted) |
+|---|---|
+| Forms | `cf7` Contact Form 7 (5.4), `wpforms` WPForms (1.6), `ninja_forms` Ninja Forms (3.4), `fluentform` Fluent Forms (5.0), `forminator` Forminator (1.15), `formidable` Formidable Forms (5.0), `everest_forms` Everest Forms (1.6), `arforms` ARForms (1.6.5), `sureforms` SureForms (2.12.9), `jetpack_forms` Jetpack Forms, `elementor` Elementor Pro, `gravity_forms` Gravity Forms (2.5), `custom` any other form |
+| Newsletters | `mailpoet` MailPoet, `mc4wp` Mailchimp for WordPress (4.8), `newsletter` Newsletter (8.0), `fluentcrm` FluentCRM (lists only) |
+| Shop | `woocommerce_checkout` (8.6; classic, block and pay-for-order), `woocommerce_register` |
+| Accounts, comments | `ultimate_member` Ultimate Member (2.6), `registration` WordPress registration, `comments` comments and reviews |
+
+The class is `WPOG_` plus the file name, for example `WPOG_Ninja_Forms`. `WPOG_Adapter` holds what form adapters share, `WPOG_WooCommerce_Blocks` the block checkout, `WPOG_Audience` what newsletter adapters share, `WPOG_WooCommerce_Shop` what the shop adapters share, `WPOG_WooCommerce_Order_Documents` the terms and the information on withdrawal attached to the order e-mail.
 
 ---
 
-## 6. Database tables
+## 4. Tables
 
-| Table | Owner | Columns |
+All have the site prefix. Dates are in UTC, except `wpog_consent_log`, which uses the time of the site as in 1.x.
+
+| Table | Owner | Content |
 |---|---|---|
-| `{prefix}wpog_consent_log` | `WPOG_Logger` | `id, consent_id, consent_date, ip_address, user_agent, necessary, functional, analytics, marketing, action, policy_version, created_at`. |
-| `{prefix}wpog_detections`  | `WPOG_Tracking` | `id, type, value, domain, page_url, first_seen, last_seen, hits, status, category_hint, value_hash`. Unique key on `(type, value_hash)`. |
-| `{prefix}wpog_form_consent_log` | `WPOG_Form_Consent_Logger` | `id, consent_id, form_id, form_type, form_title, page_url, consent_given, marketing_consent, consent_text, privacy_version, ip_address, user_agent, consent_date, created_at`. Audit-trail proof of form consent (GDPR Art. 7). IP always anonymised; form payload never stored. |
-| `{prefix}wpog_terms_consent_log` | `WPOG_Terms_Consent_Logger` | `id, consent_id, order_id, user_id, document_type, document_version, document_hash, consent_given, ip_address, user_agent, page_url, context, integration, consent_date, created_at`. Audit-trail proof of T&C/Privacy/Marketing/Age acceptance at checkout. IP always anonymised; `document_hash` is the SHA-256 of the Terms text at acceptance time. |
-| `{prefix}wpog_legal_prompts` | `WPOG_Legal_Generator` | `id, prompt_name, form_data (LONGTEXT JSON), prompt_text (LONGTEXT), documents (CSV of `privacy,cookie,terms`), language, created_by, created_at, updated_at`. Stores saved Legal Doc Generator prompts. No personal data; admin-only. |
+| `wpog_consent_log` | `WPOG_Logger` | Cookie choices: random id, categories, action, policy version, shortened IP, browser |
+| `wpog_records` | `WPOG_Records` | Proofs: item and version, kind, purpose, action, exact text, documents with version and hash, place, order or entry, person as a pseudonym, language |
+| `wpog_requests` | `WPOG_Requests` | Requests and withdrawals: reference, type, status, channel, person, statement with hash, log, dates. `owed` holds the messages still to send (`OWES_RECEIPT`, `OWES_NOTICE`) |
+| `wpog_document_versions` | `WPOG_Documents` | Every version of every document per language, with SHA-256 hash |
+| `wpog_scan` | `WPOG_Scanner` | What the scan found and what the owner decided |
+| `wpog_open_cookie_db` | `WPOG_Cookie_Database` | Cookie descriptions |
 
-Terms-consent `document_type` values: `terms`, `privacy`, `marketing`, `age`.
-Terms-consent `context` values: `checkout`, `registration`, `account`, `generic`.
-Terms-consent `integration` values: `woocommerce`, `generic`.
+`wpog_records.action`: `given`, `unconfirmed` (ticked by somebody who has not proved to read an address that had left; no consent until confirmed), `refused`, `shown`, `withdrawn`, `objected`, `lifted`.
 
-Detection `status` values: `new` (default), `blocked`, `allowed`, `ignored`.
-Detection `type` values: `script`, `iframe`, `img`, `link`, `cookie`.
+Left by 1.x: `wpog_form_consent_log` and `wpog_terms_consent_log` are copied to `wpog_records` in small steps and dropped 90 days after the copy. `wpog_detections` and `wpog_legal_prompts` are no longer used and stay until the plugin is deleted with its data.
 
 ---
 
-## 7. REST surface
+## 5. Options
 
-| Route | Method | Auth | Body | Returns |
-|---|---|---|---|---|
-| `/wpog/v1/track` | POST | `manage_options` + `X-WP-Nonce: <wp_rest nonce>` header | `{ items: [ { type, value, domain?, page_url?, category_hint? } ] }` (capped at 500) | `{ ok: true, stored: N }` |
-| `/wpog/v1/legal-generator/prefill` | GET | `manage_options` + `X-WP-Nonce` | — | `WPOG_Legal_Generator::prefill_data()` |
-| `/wpog/v1/legal-generator/prompts` | GET | `manage_options` + `X-WP-Nonce` | `?page` | `{ rows: [ { id, prompt_name, documents, language, created_by, created_at, updated_at } ], total }` |
-| `/wpog/v1/legal-generator/prompts` | POST | `manage_options` + `X-WP-Nonce` | `{ prompt_name, form_data, prompt_text, documents[], language }` | `{ ok: true, id }` |
-| `/wpog/v1/legal-generator/prompts/{id}` | GET | `manage_options` + `X-WP-Nonce` | — | full row (`form_data` decoded) |
-| `/wpog/v1/legal-generator/prompts/{id}` | DELETE | `manage_options` + `X-WP-Nonce` | — | `{ ok: bool }` |
-| `/wpog/v1/consent-bridge` | GET | Public (origin validated against `wpog_cross_domains` whitelist) | — | Self-contained JavaScript file (config + CSS + HTML + consent logic + blocker). Content-Type: `application/javascript`. CORS headers for allowed origins. |
-| `/wpog/v1/consent-bridge/log` | POST | Public (origin validated + rate-limited 30/hr per origin+IP) | `{ id, date, version, categories: { necessary, functional, analytics, marketing }, action }` | `{ ok: true }` or `{ ok: false, reason }`. Logs to `wpog_consent_log` via `WPOG_Logger::log()`. |
+| Option | Content |
+|---|---|
+| `wpog_general`, `wpog_design`, `wpog_profile`, `wpog_setup`, `wpog_requests`, `wpog_captcha` | Setting groups; the fields are in `WPOG_Schema` and in the `wpog_schema` filters of `WPOG_Requests`, `WPOG_Facts`, `WPOG_Captcha` and `WPOG_Order_Button` |
+| `wpog_texts` | The owner's texts: `{ locale: { key: text } }` |
+| `wpog_consents`, `wpog_consents_history` | Consent boxes; versions replaced in the last 90 days, for forms still open or cached |
+| `wpog_services`, `wpog_custom_services`, `wpog_scripts` | Choices about services, the owner's services, custom snippets. The snippets run only while `general.advanced` is on |
+| `wpog_connections`, `wpog_connections_twice` | Connected services `{ slug: { active, values } }`; pages where one of them was met a second time |
+| `wpog_cross_domains` | Other sites that may load the banner |
+| `wpog_documents` | For each document: order, hidden sections, own sections and texts added to a section (`custom`), rewritten sentences (`phrases`, `{ locale: { built-in text: the owner's } }`) |
+| `wpog_captcha_secret`, `wpog_captcha_state` | Secret key of the check against robots, never sent to a browser, shown or exported; mark of the keys that were tried, last failure |
+| `wpog_n_<end>_<md5>` | Counters of the limits. `<end>` is when the window ends. Written only by `WPOG_REST::hit()`, deleted every day |
+| `wpog_scan_state`, `wpog_cookie_db_last_fetch` | Progress of the scan; date of the cookie list |
+| `wpog_secret` | Signature key. Never exported, never shown |
+| `wpog_setup_offered` | The setup has been offered |
+| `wpog_db_version`, `wpog_migrated_v2`, `wpog_migrate_records` | State of the upgrade |
 
-AJAX (still on `admin-ajax.php`):
+Export and import cover the options in `WPOG_REST::PORTABLE`. Options of 1.x (`wpog_banner`, `wpog_popup`, `wpog_categories`, `wpog_translations`, `wpog_form_consent`, `wpog_terms_consent`, `wpog_blocker_rules`, `wpog_cookie_policy`) are read once and left alone, so that a return to 1.x is possible.
 
-| Action | Auth | Body | Behaviour |
-|---|---|---|---|
-| `wpog_save_consent` | public + private | `payload` JSON (≤2 KB) + `nonce` (`wpog_consent`, enforced only for logged-in users — cached pages would serve expired nonces to visitors) | Rate-limited via `WPOG_Consent::rate_limit_ok( 'ajax' )`; writes a row in `wpog_consent_log` via `WPOG_Logger::log()`. |
+Transients: `wpog_open_setup`, `wpog_cookie_db_failed`, `wpog_captcha_down` (one minute), `wpog_captcha_up` (five).
 
----
+## 6. Meta
 
-## 8. Frontend events
+| Where | Key | Content |
+|---|---|---|
+| User | `wpog_menu` | Order and hidden items of the plugin's menu |
+| User | `_wpog_verified_email` | Address the person has proved to read |
+| User | `_wpog_consent_privacy`, `_wpog_consent_marketing`, `_wpog_consent_date`, `_wpog_consent_ip` | From 1.x; only exported and erased |
+| Order | `_wpog_consents` | Consents given at checkout |
+| Order | `_wpog_documents_sent` | Ids of the rows of `wpog_document_versions` that reached the customer, separated by commas |
+| Order | `_wpog_delivered_at`, `_wpog_withdrawal_request` | Delivery date; reference of the withdrawal |
+| Product, product category | `_wpog_withdrawal` | Reason why there is no right of withdrawal |
 
-| Event | Dispatched by | Payload | Listeners |
-|---|---|---|---|
-| `wpog:consent` | `wpog-consent.js` after a save | `{ detail: payload }` | `wpog-blocker.js` (re-evaluates lazy-loaded nodes); site code reacting to consent. |
-
----
-
-## 9. Cron hooks
-
-| Hook | Registered by | Frequency | Handler |
-|---|---|---|---|
-| `wpog_daily_event` | `WPOG_Core::activate()` | `daily` | `WPOG_Logger::purge_old()` — purges old consent log rows; `WPOG_Form_Consent_Logger::purge_old()` — purges old form-consent log rows; `WPOG_Terms_Consent_Logger::purge_old()` — purges old T&C acceptance log rows (all hooked to the same event). |
-
----
-
-## 10. Translation keys
-
-### v1.0.x
-`popup_cookies_summary`, `popup_col_name`, `popup_col_provider`,
-`popup_col_duration`, `popup_col_purpose`.
-
-### v1.5.1 — Centralized module texts
-All user-facing checkbox labels and error messages moved to `wpog_translations`.
-Module pages now contain only toggles/config; text is managed in **GDPR Settings → Translations**.
-
-New keys:
-- Form Privacy Consent: `form_privacy_checkbox_label`, `form_privacy_error`, `form_marketing_checkbox_label`
-- Terms & Conditions labels: `terms_terms_checkbox_label`, `terms_privacy_checkbox_label`, `terms_marketing_checkbox_label`, `terms_age_checkbox_label`
-- Terms & Conditions errors: `terms_terms_error_message`, `terms_privacy_error_message`, `terms_age_error_message`
-
-Placeholders `{privacy_url}`, `{terms_url}`, `{min_age}` are resolved at render time by
-`WPOG_Form_Consent::main_label()` / `WPOG_Terms_Consent::*_label()`.
+Order data is read and written through the WooCommerce order object, never through post meta.
 
 ---
 
-## 11. Conventions
+## 7. REST
 
-- **Cache-safety rule:** frontend HTML must never depend on the visitor's consent cookie (full-page caches would serve one visitor's consent state to everyone). Consent is read client-side only (`window.wpogConsent` boot snippet, `wpog-consent.js`); banner is rendered `hidden` and popup toggles unchecked, then synced by JS.
-- **Untrusted input rule:** every value written to a `wpog_*` option goes through a `WPOG_Settings::sanitize_*()` helper — including Settings Import. Custom scripts (inline JS or external `src`) require `unfiltered_html`.
-- **CORS:** consent-bridge endpoints reflect `Access-Control-Allow-Origin` only for whitelisted origins and never send `Allow-Credentials`. Denied bridge responses are `Cache-Control: no-store`.
-- **Proxies/CDN:** rate limits and logged IPs use `WPOG_Logger::get_client_ip()`; behind a reverse proxy enable **Cookie Consent → Settings → "Site behind a proxy / CDN"** (`wpog_general.trust_proxy_headers`; the `wpog_trust_proxy_headers` filter still overrides it), otherwise all visitors share the proxy IP.
-- Log purges delete in batches of 5000 rows; CSV exports stream in batches of 2000 rows.
-- All PHP files start with the `ABSPATH` guard.
-- Class names: `WPOG_*` in `PascalCase` with underscores.
-- Filenames: `class-wpog-<dashed>.php` mirroring the class.
-- Public, frontend asset slugs: `wpog-<feature>`.
-- Data attributes on the frontend: `data-wpog-*` (`data-wpog-src`,
-  `data-wpog-category`, `data-wpog-domain`, `data-wpog-blocked`,
-  `data-wpog-unblocked`, `data-wpog-action`, `data-wpog-cat`).
-- CSS placeholder class for blocked elements: `wpog-lazyload`.
-- Nonces: admin forms use `wpog_admin` (`WPOG_Admin::NONCE`); AJAX consent uses
-  `wpog_consent`; REST tracking uses the standard `wp_rest` nonce
-  (`X-WP-Nonce` header). Cross-domain REST endpoints are public (no nonce);
-  origin validated against `wpog_cross_domains` whitelist.
-- Blocker rule uniqueness: `(domain, path)` — same domain may have multiple
-  path-scoped rules.
-- Form consent admin POST inputs use the `wpog_fc[...]` prefix; `wpog_form`
-  router values: `form_general`, `form_texts`, `form_integrations`, `form_logs`.
-  CSV export action: `wpog_export_form_logs`.
-- Form consent field names: `wpog-privacy-consent` (mandatory),
-  `wpog-marketing-consent` (optional). Manual CF7 form-tags:
-  `[wpog_privacy_consent]`, `[wpog_marketing_consent]`. Both auto and manual
-  modes render identical markup with the same field names; checkbox CSS classes:
-  `wpog-form-consent-wrapper`, `wpog-consent-field`, `wpog-consent-label`,
-  `wpog-consent-error`.
-- Cross-domain admin POST inputs use the `wpog[cross_domains][...]` prefix; `wpog_form`
-  router value: `cross_domains`.
-- T&C consent admin POST inputs use the `wpog_tc[...]` prefix; `wpog_form`
-  router values: `terms_general`, `terms_texts`, `terms_woocommerce`,
-  `terms_register_version`, `terms_logs`. CSV export action:
-  `wpog_export_terms_logs`.
-- T&C checkout field names: `wpog_terms_consent`, `wpog_privacy_consent_wc`
-  (both mandatory when required), `wpog_marketing_consent_wc` (optional),
-  `wpog_age_consent` (mandatory when age-verification on). Compared against the
-  exact string `'1'`. Checkout CSS classes: `wpog-terms-consent-wrapper`,
-  `wpog-consent-field`, `wpog-consent-label`, `wpog-consent-error`.
-- T&C registration field names (My Account form, when `wc_registration_consent`
-  is on): `wpog_privacy_consent_reg` (mandatory when `require_privacy_acceptance`),
-  `wpog_marketing_consent_reg` (optional). Handled by `WPOG_Terms_Registration`;
-  logged with `context => 'registration'` and mirrored to user meta
-  (`_wpog_consent_privacy`/`_wpog_consent_marketing`/`_wpog_consent_date`/`_wpog_consent_ip`).
-- My Account privacy tab: endpoint `privacy-consent` (`WPOG_Terms_My_Account`),
-  POST nonce `wpog_myaccount_privacy`, actions `revoke_marketing` /
-  `request_export` / `request_erase`. The rewrite endpoint is flushed on
-  activation/deactivation and when the `myaccount_privacy_enabled` toggle changes.
-- WP Privacy API exporter/eraser id: `wpog-terms-consent` (`WPOG_Privacy_API`).
-- T&C order meta keys: `_wpog_terms_consent`, `_wpog_privacy_consent`,
-  `_wpog_marketing_consent`, `_wpog_age_consent`, `_wpog_terms_version`,
-  `_wpog_terms_hash`, `_wpog_consent_date`, `_wpog_consent_ip` — always written
-  via `$order->update_meta_data()` / `$order->save()` (HPOS-safe).
-- WooCommerce HPOS compatibility is declared in `wp-opengdpr.php` on
-  `before_woocommerce_init` via `FeaturesUtil::declare_compatibility('custom_order_tables', …)`.
+### `wpog/v2`, administrators
+
+`manage_options` and the WordPress REST nonce, through `WPOG_REST::admin()`.
+
+| Route | Methods |
+|---|---|
+| `/settings`, `/settings/{group}` | GET; POST, DELETE (back to defaults) |
+| `/texts`, `/pages`, `/menu` | GET, POST; GET; POST |
+| `/export`, `/import` | GET; POST |
+| `/services`, `/services/{slug}`, `/custom-services/{slug}` | GET; POST; PUT, DELETE |
+| `/scripts` | GET, PUT (also needs `unfiltered_html` and the setting `advanced`) |
+| `/connections`, `/connections/{slug}` | GET; PUT, DELETE (also need `unfiltered_html`) |
+| `/codes`, `/codes/menu` | GET; POST (also needs `edit_theme_options`) |
+| `/scan`, `/scan/start`, `/scan/url`, `/scan/ingest`, `/scan/finish`, `/scan/findings/{id}` | GET; the others POST |
+| `/cookie-log`, `/cookie-log/export` | GET |
+| `/cross-domains` | GET, PUT |
+| `/consents`, `/consents/preview` | GET, PUT; POST |
+| `/records`, `/records/export`, `/records/withdraw` | GET; GET; POST |
+| `/documents`, `/documents/{type}/preview`, `/documents/{type}/versions`, `/documents/{type}/versions/{id}` | GET |
+| `/documents/{type}/publish`, `/documents/{type}/sections`, `/documents/{type}/texts` | POST |
+| `/checks`, `/checks/{id}/fix` | GET; POST |
+| `/setup`, `/setup/apply` | GET; POST |
+| `/captcha`, `/captcha/test` | GET, POST; POST |
+| `/requests`, `/requests/{id}` | GET, POST; GET, POST, DELETE |
+| `/withdrawal/exceptions` | GET, PUT |
+
+### Public
+
+Registered with `WPOG_REST::open()` and limited per address and hour. An IPv6 network of 64 bits counts as one address.
+
+| Route | Rules |
+|---|---|
+| `POST wpog/v2/consent` | Same origin, strict check of the body. Writes the log and sets the cookie again, because browsers shorten the life of cookies set by scripts |
+| `GET wpog/v2/consents/current` | Boxes of a place with a fresh signature, for cached pages |
+| `POST wpog/v2/account/consent` | Logged-in person, own consents only; the nonce identifies the user |
+| `GET wpog/v1/consent-bridge`, `POST wpog/v1/consent-bridge/log` | Only for the origins in `wpog_cross_domains`. Still v1, because other sites embed the address |
+
+There are no `admin-ajax.php` or `admin-post.php` actions. Public forms post to their own page and work without JavaScript.
 
 ---
 
-## 12. Form privacy consent module (GDPR Art. 6/7)
+## 8. Shortcodes, blocks, PHP functions
 
-Legally and technically separate from the cookie consent (ePrivacy Art. 5(3)).
-Disabling one does not affect the other; both `WPOG_Form_Consent::init()` and
-the cookie stack are wired independently in `WPOG_Core`.
+| Shortcode | Shows |
+|---|---|
+| `[wpog_settings label="" class="" type="button\|link"]` | Opens the cookie preferences. A link to `#wpog-settings` or an element with the class `wpog-open` does the same |
+| `[wpog_link to="settings\|privacy\|cookie\|terms\|withdrawal\|requests" label="" type="link\|button" class=""]` | A link or button; nothing if the page does not exist |
+| `[wpog_links]` | All the links in a row. The setting `footer_links` prints it at the bottom of every page. For shops in Portugal that sell to consumers it ends with the electronic complaints book |
+| `[wpog_ad slot=""]`, `[wpog_ad unit="" sizes="300x250"]` | An advert of the connected AdSense or Ad Manager account |
+| `[wpog_cookie_table category=""]` | Table of the cookies in use |
+| `[wpog_document type="privacy\|cookie\|terms\|withdrawal"]` | A document |
+| `[wpog_consents form="" items=""]` | Consent boxes for a form without an adapter |
+| `[wpog_requests]`, `[wpog_withdrawal]`, `[wpog_account]` | Requests form, online withdrawal, privacy area |
+| `[wpog_withdrawal_link]` | Link to the online withdrawal |
 
-Flow (Contact Form 7):
+Contact Form 7 tags: `[wpog_consents]`, `[wpog_consent item_id]`, and from 1.x `[wpog_privacy_consent]` and `[wpog_marketing_consent]`.
 
-1. `WPOG_CF7_Integration::inject_consent_checkbox()` (`wpcf7_form_elements`)
-   inserts the mandatory (and optional marketing) checkbox before the submit
-   button — or appended for `after_fields`; skipped entirely in `manual` mode,
-   where `[wpog_privacy_consent]` / `[wpog_marketing_consent]` form-tags are used
-   instead. `cf7_form_ids` (empty = all) scopes which forms receive injection.
-2. Client side: native `required` + `wpog-form-consent.js` give immediate UX.
-3. `validate_consent_on_submit()` (`wpcf7_spam`) blocks the submission when the
-   mandatory checkbox is missing (only if `block_submit_without_consent`).
-4. `save_consent_log()` (`wpcf7_before_send_mail`, respects `$abort`) writes the
-   audit-trail row via `WPOG_Form_Consent_Logger::log()` — recording the EXACT
-   checkbox text shown (with `{privacy_url}` resolved), the policy version, the
-   anonymised IP and which boxes were ticked. The form payload is never stored.
+Blocks: `wpog/link`, `wpog/document`, `wpog/requests`, `wpog/withdrawal`, `wpog/account`, and `opengdpr/checkout-consents`, an inner block of the block checkout that the plugin places by itself.
 
-The checkboxes are never pre-ticked. IP anonymisation is mandatory and not
-exposed in the UI.
+Without a page of their own, the two forms answer at `?wpog_view=requests` and `?wpog_view=withdrawal`.
 
-Flow (WPForms, Lite + Pro):
+| Function | Use in a custom form |
+|---|---|
+| `wpog_consents_html( $form )` | Markup of the boxes |
+| `wpog_consents_errors( $form, $values )` | Missing mandatory boxes as `{ id: message }` |
+| `wpog_consents_record( $form, $ctx, $values )` | Stores the proof |
 
-1. `WPOG_WPForms_Integration::inject_consent_checkbox()` (`wpforms_display_submit_before`)
-   echoes the same checkbox markup right before the submit button.
-   `wpforms_form_ids` (empty = all) scopes which forms receive injection.
-2. Client side: native `required` + `wpog-form-consent.js` (also binds
-   `.wpforms-form`) give immediate UX.
-3. `validate_consent()` (`wpforms_process`) blocks the submission by setting
-   `wpforms()->process->errors[$form_id]['header']` when the mandatory checkbox
-   is missing (only if `block_submit_without_consent`).
-4. `save_consent_log()` (`wpforms_process_complete`) writes the audit-trail row
-   via `WPOG_Form_Consent_Logger::log()` with `form_type = 'wpforms'`, recording
-   the same proof data as the CF7 path. The form payload is never stored.
+`WPOG_Consent::allowed()` and `WPOG_Consent::current()` read the visitor's choice in PHP. Use them only in answers that are never cached.
 
 ---
 
-## 13. Terms & Conditions module (e-commerce / WooCommerce)
+## 9. Hooks
 
-Third independent module (dedicated to e-commerce), separate from cookie and form
-consent. Wired in `WPOG_Core` via `WPOG_Terms_Consent::init()`, which registers the
-WP Privacy API exporter/eraser (`WPOG_Privacy_API`) always and loads the WooCommerce
-glue — classic + Block checkout, registration (`WPOG_Terms_Registration`) and the My
-Account privacy tab (`WPOG_Terms_My_Account`) — only when `class_exists('WooCommerce')`.
-WooCommerce HPOS compatibility is declared in `wp-opengdpr.php`.
+Actions:
 
-Three consent collection points: **account registration** (R1), **checkout** (R2,
-classic + Block) and **My Account self-service** (R3, view history / revoke optional
-consents / request export+erasure).
+| Action | When |
+|---|---|
+| `wpog_settings_updated`, `wpog_services_updated`, `wpog_consents_saved` | Something was saved. The first two also clear page caches |
+| `wpog_services_met` | A public page loads services by itself, not through `WPOG_Connections` or `WPOG_Scripts` (list of slugs) |
+| `wpog_consent_given`, `wpog_consent_withdrawn` | A proof was written; adapters update their mailing lists |
+| `wpog_consent_unconfirmed` | An address that had left was typed again; adapters may only ask it to confirm by e-mail |
+| `wpog_custom_form_recorded` | A form with `[wpog_consents]` was sent |
+| `wpog_document_published`, `wpog_setup_done` | |
+| `wpog_request_received`, `wpog_request_status` | A request arrived from an identified person; its status changed |
+| `wpog_import` | Settings are being imported |
+| `wpog_register_endpoints`, `wpog_deactivated` | Activation; deactivation |
 
-Flow (WooCommerce classic checkout):
+Filters:
 
-1. `WPOG_WooCommerce_Integration::inject_consent_checkboxes()` renders the Terms,
-   Privacy, optional Marketing and optional Age checkboxes at
-   `woocommerce_review_order_before_submit` / `…before_terms_and_conditions` /
-   `…after_terms_and_conditions`, with dedicated field names so they never collide
-   with WC's native `terms` checkbox. An optional collapsible inline Terms box can precede them.
-2. Client side: `wpog-terms-consent.js` highlights missing mandatory boxes and
-   returns `false` on `checkout_place_order` for immediate UX.
-3. `validate_consent()` (`woocommerce_checkout_process`) calls `wc_add_notice(…,'error')`
-   for each missing mandatory consent, which blocks order creation. Marketing is
-   never validated and never blocks the order.
-4. `save_consent_data()` (`woocommerce_checkout_order_created`) writes one
-   audit-trail row per document type via `WPOG_Terms_Consent_Logger::log()`
-   (recording the SHA-256 hash of the Terms text as `document_hash`) and, when
-   `log_save_to_order_meta` is on, mirrors the proof to order meta via
-   `$order->update_meta_data()` / `save()` (HPOS-safe).
-5. `display_consent_in_order_admin()` shows a "GDPR consents" box in the order
-   screen; an optional order-list column renders ✓/✗ for both legacy and HPOS
-   order tables.
+| Area | Filters |
+|---|---|
+| Settings and texts | `wpog_schema`, `wpog_texts_catalog`, `wpog_visitor_texts`, `wpog_page_url`, `wpog_design_presets`, `wpog_menu_badge` |
+| Services and blocking | `wpog_services_library`, `wpog_connections_catalogue`, `wpog_own_hosts`, `wpog_blocker_runs`, `wpog_block_dependent`, `wpog_gate_script`, `wpog_public_config`, `wpog_used_categories`, `wpog_scan_urls` |
+| Consents | `wpog_consent_must_confirm`, `wpog_consents_for_location`, `wpog_integrations`, `wpog_custom_forms` |
+| Documents | `wpog_document_sections`, `wpog_document_facts`, `wpog_document_fingerprint`, `wpog_dpf_valid` |
+| Requests and withdrawal | `wpog_request_due`, `wpog_public_holidays`, `wpog_order_delivered_at`, `wpog_withdrawal_deadline`, `wpog_vat_meta_keys`, `wpog_order_document_emails` (ids of the WooCommerce e-mails that can carry the documents of the order) |
+| Checks, setup, network | `wpog_checks`, `wpog_setup_services`, `wpog_trust_proxy_headers` (off: the address of the connection is used. `true` for one proxy, or the number of proxies: the address is the one the first of them added at the right of `X-Forwarded-For`) |
 
-Flow (account registration — R1): `WPOG_Terms_Registration` renders Privacy +
-Marketing on `woocommerce_register_form`, validates the mandatory privacy consent on
-`woocommerce_registration_errors` (blocks account creation), and on
-`woocommerce_created_customer` stores user meta + an audit-trail row
-(`context => 'registration'`). Enabled by default (`wc_registration_consent => 1`).
-
-Flow (My Account — R3): `WPOG_Terms_My_Account` adds the `privacy-consent` endpoint
-+ "Privacy & Consents" menu tab. The page lists the customer's consent history
-(`WPOG_Terms_Consent_Logger::get_by_user`), lets them withdraw optional (marketing)
-consent (`revoke_marketing` → user meta + `context => 'account'` log row), and request
-a data **export** or **erasure** that goes through the native WordPress personal-data
-request flow (`wp_create_user_request` + `wp_send_user_request`). The rewrite endpoint
-is flushed on activation/deactivation and whenever `myaccount_privacy_enabled` toggles.
-
-Flow (WP Privacy API — R5): `WPOG_Privacy_API` registers an exporter and eraser
-(`wpog-terms-consent`). The exporter returns the user's consent rows (matched by user
-id + billing-email orders); the eraser anonymises those rows (IP/UA scrubbed, the
-consent proof itself retained for Art. 7 accountability → reported as `items_retained`)
-and deletes the consent user-meta keys.
-
-The Block (Gutenberg) Checkout is supported by `WPOG_WooCommerce_Blocks_Integration`
-via the WC 8.6+ Additional Checkout Fields API (same four checkboxes, namespaced
-`wpog/*`). Version history (with per-version SHA-256 hashes) is managed on the
-**Documents & Versions** page and stored in `wpog_terms_versions`; the
-acceptance log page offers filters, CSV export and an integrity check comparing
-each stored Terms hash against the current page hash.
-
-Checkboxes are never pre-ticked. IP anonymisation is mandatory and shared via
-`WPOG_Logger::anonymize_ip()`.
+Scheduled: `wpog_daily_event` (retention of the three registers, reminders, end of the 1.x logs) and the single event `wpog_withdrawal_deliver`, which sends the acknowledgement of a withdrawal if the first attempt was interrupted. `wpog_withdrawal_retry` runs every hour while messages about withdrawals are owed, for seven days at most.
 
 ---
 
-## 14. Legal Document Prompt Generator module
+## 10. In the browser
 
-Fourth independent module: an admin-only wizard that assembles an AI prompt for
-drafting GDPR/ePrivacy/e-commerce legal documents. Wired in `WPOG_Core` via
-`WPOG_Legal_Generator::init()` (table install + REST registration). The admin
-menu entry is a submenu under **GDPR Settings** (slug `wpog-legal`).
+| Global | Content |
+|---|---|
+| `WPOG` | `open()`, `close()`, `get()`, `set( categories, action, services )`, `allowed( category or service )`, `reset()` |
+| `WPOG_GATE` | Inline, first script of the page: configuration, matching, restoring of blocked elements |
+| `WPOG_CONFIG`, `WPOG_PREVIEW`, `WPOG_DOCS`, `WPOG_BOXES`, `WPOG_CAPTCHA`, `WPOG_DOCUMENT_BLOCK`, `WPOG_LINK_BLOCK`, `WPOG_PROBE`, `wpogCheckoutBlock`, `wpogAdmin` | Data for one script each. Internal |
 
-Privacy/architecture notes:
-- **Nothing is sent to any AI service.** The wizard runs 100% client-side
-  (`admin/assets/legal-generator.js`); `buildPrompt()` assembles a prompt string
-  that the admin copies to their own clipboard. The only server calls are the
-  REST CRUD for *saving/loading* prompts (`{prefix}wpog_legal_prompts`).
-- **Pre-fill bridge:** `WPOG_Legal_Generator::prefill_data()` reads the cookie,
-  privacy and terms options plus WooCommerce/CF7 presence and exposes them as the
-  localized `wpogLegalGen.prefill` object. Pre-filled fields get a 🔗 badge.
-- **Supervisory authorities:** `supervisory_authorities()` provides a
-  country→{name,url,address} map consumed by Steps 2 and 6.
+Events: `wpog:consent` on `document` after every choice (`detail` is the content of the cookie); `wpog_consent_update` in the `dataLayer` of Google tags; `wp_consent_type_defined` for the WP Consent API. Between frames of the admin interface: messages `wpog:design`, `wpog:ready` and `wpog-scan`.
 
-Wizard flow (8 steps, vanilla JS): 1 Business Identity → 2 Website Scope →
-3 Data Collection (dynamic activity table) → 4 Third-Party Services & Cookies →
-5 Data Transfers (auto-derived from selected services) → 6 User Rights →
-7 Document Language & Preferences → 8 Review & Confirm (per-step summary +
-non-dismissable AI legal disclaimer + Generate). State persists to localStorage
-(`wpog_legal_wizard_draft`).
+### Cookie
 
-Prompt-builder legal guarantees (May 2026 framework): includes the mandatory AI
-legal notice verbatim; selects the applicable framework by country/audience;
-adds the **Art. 54-bis Codice del Consumo online withdrawal function** for
-Italian e-commerce, **GPSR responsible person**, **EU AI Act Art. 50** disclosure
-when AI features are flagged; documents cross-border transfers with 2021 SCC /
-DPF safeguards; and explicitly instructs the AI to **never reference the
-abolished ODR platform, pre-2021 SCCs, or fax**.
+There is one: `wpog_consent`, `Path=/`, `SameSite=Lax`, `Secure` on HTTPS, 190 days by default and never under 184.
 
-Diagnostics global: `window.WPOG_LEGAL = { buildPrompt, getState, derivedTransfers }`.
+```
+{ "id": "…", "date": "…", "version": "1.0",
+  "categories": { "necessary": true, "functional": false, "analytics": true, "marketing": false },
+  "services": { "slug": false },
+  "action": "accept_all | reject_all | custom" }
+```
+
+`services` holds the choice for every service that needs consent; a category is `true` only when none of its services was refused. If the encoded value grows beyond 3000 bytes, the list takes its short form: `"services": { "*": "allowed.allowed.~refused.refused" }`. PHP and JavaScript both read the two forms. A new `version` (`policy_version`) asks everybody again.
+
+### Blocking
+
+1. `WPOG_Blocker` opens the innermost output buffer, so caches and optimisers receive a page that is already safe.
+2. Whatever loads from a service that needs consent loses its address or type: scripts, frames, images, links, players, drawings, table backgrounds, `srcset`, `poster`, `srcdoc` (`WPOG_Blocker::LOADS`), and inline scripts that import a module from there. The originals go into `data-wpog-*` attributes (`WPOG_Blocker::MARKS`) signed with a key that changes with each page; the same attributes found in the content are removed.
+   - Styles: `@import` and `@font-face` rules are cut into a style element of their own. Any other `url()` becomes `var(--wpog-…,none)`, and the variable gets its value after the choice. In a drawing the same holds for `fill`, `mask`, `filter` and similar (`WPOG_Blocker::PAINT`).
+   - An import map with blocked names is written by `WPOG_GATE.map()`, without those names until they are allowed.
+   - Addresses are compared after they are read as browsers read them: final dot, backslashes, `https:host`, encoded characters, `<base href>`.
+   - A page without known services comes out unchanged, apart from the gate.
+   - The regular expressions of the blocker and of `gate.js` read text of strangers. At every character only one alternative may fit, or a short text can stop the browser. Tests repeat hostile pieces and measure the time. If a call fails because the text is too long, the whole style or script waits.
+3. `gate.js` does the same for what scripts add later, also in shadow roots and in frames without an address, and stops `fetch`, `WebSocket`, `EventSource`, workers, fonts and forms sent by a script into a frame. It restores what the visitor allows, in the original order, also in copies of a `<template>` and in open shadow roots. Requests without an element are not sent again.
+4. Embeds show a notice of the same size (`.wpog-embed`), with "load once" and "always load".
+
+On the owner's other sites nothing rewrites the page. Code written by hand there waits when it is marked `<script type="text/plain" data-wpog-key="bridge" data-wpog-service="slug" data-wpog-url="https://…">`.
+
+Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page builder editors. A service first met on a public page is added to the list by itself when `detections` is on.
 
 ---
 
-## 15. Open follow-ups
+## 11. Rules for changes
 
-- Vendor-purpose mapping (multi-category rules per domain) — for now one rule is
-  one category.
-- Google Consent Mode v2 default emission.
-- Automatic "suggested rules" library (well-known third-parties auto-classified).
-- Cookie expiry / size capture in the tracking probe (currently only names are
-  recorded).
-- Detection page: `iframe`, `img`, `link` types have no action buttons yet.
-- Form consent: only Contact Form 7 is implemented; Gravity Forms, WPForms,
-  Elementor Forms and a generic WordPress-hook integration are stubbed as
-  "coming soon" in the Form Integrations page.
-- Form consent appearance is functional-only CSS; no admin colour controls yet.
-- T&C module: Block (Gutenberg) Checkout is supported via `WPOG_WooCommerce_Blocks_Integration` using the WC 8.6+ Additional Checkout Fields API. When WC < 8.6 is detected, an admin notice prompts the admin to upgrade.
-- T&C module: account registration consent (R1), the My Account "Privacy &
-  Consents" tab (R3) and the WP Privacy API exporter/eraser (R5) are implemented
-  for WooCommerce. A generic (non-WooCommerce) registration/account front-end
-  (`integration = 'generic'`) is still not wired.
-- Legal Doc Generator: the spec proposed a React/`admin-app` SPA; the shipped
-  implementation is vanilla JS (matching the plugin's existing conventions and
-  `wp-i18n` dependency). The `serviceTransferMap`/`SERVICE_DETAILS` catalog can be
-  extended as new third-party services are added.
+- **Same page for everybody.** No output that depends on the visitor's cookie. What differs is decided in the browser or in an uncached answer.
+- **Proofs are never edited.** A withdrawal is a new row. Only two things touch old rows: erasure of a person, which blanks IP, browser and account, and the retention period.
+- **What was shown is signed.** A form sends the signed version and language of its texts, so the proof holds the text that was really on the page.
+- **A consent can never be mandatory** and no box is pre-ticked. A privacy policy is information (`notice`), not something to accept.
+- **An address in a form proves nothing.** Only somebody who is logged in and has verified the address (`WPOG_Account::is_verified()`) is put back on a list directly. Everybody else gets the confirmation e-mail of the host plugin, at most three a day; where the host cannot send one, nobody is added. The register says `unconfirmed` until the click, then a `given` row with the same text follows.
+- **What a request says about itself is not trusted.** Whether it is a draft, a page of a form, a payment or an update is decided the way the host decides it, never from a field alone.
+- **An accepted form always has its proof.** Limits refuse a form before it is accepted.
+- **IP addresses are always shortened** before they are stored. The person in a proof is an HMAC of the e-mail address.
+- **No request to third parties** from the visitor's browser or from the server, except the cookie list, downloaded when an administrator starts a scan, and the check against robots, if the owner switches it on.
+- **The withdrawal form is public, so its sender is a stranger** unless a signed link or the account of the order says otherwise (`WPOG_Withdrawal::is_proven()`). A statement of a stranger is stored and acknowledged within limits, but does not change the status of the order or the quantities left, and the page never tells whether the order exists. Statements without an order have a list of their own (`WPOG_Requests::LOOSE`) and are deleted after the retention period, counted from the day they arrived.
+- **The personal link of an order proves who is writing**, so a page prints it only for the logged-in customer or with the key of the order in the address (`WPOG_Withdrawal_Form::holds()`); the public order tracking page has the plain form. An order takes statements only while something is left, at most thirty a day, one at a time (`WPOG_Withdrawal::store()`).
+- **The customer keeps the texts of the order.** The first e-mail about an order (`WPOG_WooCommerce_Order_Documents::EMAILS`) has one HTML file for the terms and one for the information on withdrawal, made from the stored version, never from the present text. The version is the one whose hash is in the proof of the order; without a proof, the one published last before the order. If the accepted page is not a document of the plugin, or a stored copy does not match its hash, nothing is attached and the message does not mention it. Later messages do not repeat the files, unless a newer version was accepted when paying or the owner sends the order again. Renewals carry none. The files are in a folder of the system's temporary directory with a random name, deleted when the message has left, at the end of the request and once a day. A failure is written in the WooCommerce log and never stops the message.
+- **Every word of a document can be rewritten by the owner.** A text reaches a document only through `WPOG_Facts::t()`, `p()`, `h()`, `pick()` or, when it is not a pair of literals, `phrase()`. `documents-test.php` finds any word that does not. A rewritten sentence belongs to one document and one language and is stored under the built-in text: when that text changes, the sentence stops applying, and the editor and the check `own_texts` say so. An empty text removes the sentence; titles cannot be empty. Texts set by law are written while `WPOG_Facts::$law` is on, so that the editor warns.
+- **What a stranger reads after a withdrawal is always the same.** `WPOG_Withdrawal::next_text()` speaks of products or services only when the sender is proven.
+- **Complaints about data (`WPOG_Requests::COMPLAINT`) exist only for owners in the United Kingdom**, and there they are not a setting. The thirty days are for the acknowledgement, which leaves by itself when the person confirms the address; they are not longer at a weekend and cannot be extended.
+- **A check never says that something is wrong when it cannot know.** `WPOG_Order_Button::CLEAR` lists whole texts per language; any other wording is to be read by a person.
+- **An account owns an address only after it proved it** (`WPOG_Account::is_verified()`, `owner_of()`). Before that it sees no history of the address and changes no consent.
+- **What a stranger typed goes into an e-mail only through `WPOG_Request_Mail::harmless()`** and has a maximum length.
+- **The check against robots is required where it is on.** A form goes on without it only when the server itself finds that the service does not answer or refuses the keys, never because a browser says so. The keys count only after the administrator has tried them. WordPress runs some of its checks twice, so `WPOG_Captcha::check()` keeps its answer for the rest of the request. The service is contacted when a person starts to use the form and has allowed it.
+- **What an owner types for a connected service ends up inside a script.** `WPOG_Connections::check()` accepts only values that match the whole pattern of the field and contain none of the characters of `UNSAFE`, also when they come from the database or from an import.
+- **Code that waits is printed only if the page will be rewritten.** Snippets, connections and adverts ask `WPOG_Blocker::holds()` first. If the rewriting fails, `without_own()` takes that code out of the page.
+- **An advert belongs to the connected account.** Authors can write `[wpog_ad]`, so `WPOG_Ads` refuses an Ad Manager path whose network code is not the connected one (`WPOG_Ads::network()`).
+- **Snippets of the owner depend on `general.advanced`**, off on a new site. While it is off they stay in the database, are not printed (`WPOG_Scripts::running()`) and cannot be changed. Only who has `unfiltered_html` can change the setting: `WPOG_REST` drops it from settings and imports and keeps it on a reset. `WPOG_Migrate::keep_scripts()` turns it on once, on sites that had snippets before 2.0.2 of the database. Connections, adverts and custom CSS do not depend on it.
+- **A connection that is paused or removed becomes undecided** (`WPOG_Services::forget()`, only for services whose source is `connection`; those the owner listed by hand stay), never "switched off": if the site loads the service in another way, it must still wait.
+- **The plugin must not slow the site down.** Options read on every page exist and are autoloaded (`WPOG_Core::install()` creates the empty ones). In the page nothing looks at the whole document again when something is added: `consent.js` and `gate.js` read only the new nodes. Lists and exports of the registers continue from the last row (`before`), never with a growing `OFFSET`; old rows are deleted in pieces.
+- Escape late, prepare SQL, check capability and nonce, limit public routes with `WPOG_REST::throttle()`.
+- PHP 7.4 syntax, tabs, `ABSPATH` guard in every file, comments only where the reason is not obvious.
+- Accessibility: WCAG 2.2 AA, keyboard, visible focus, reduced motion.
+- **The owner is responsible, and the plugin says so.** `Responsibility` (`src/admin/ui`) appears in the overview, on the documents page, before publishing and at the end of the setup, where it must be ticked. Never write that the plugin guarantees compliance. `README.md` and `readme.txt` have the same note.
+- Texts are short and plain, in the interface as in the documents.
+
+### How to add
+
+- **An integration:** `includes/integrations/adapters/class-wpog-<name>.php` with a class that extends `WPOG_Integration` (`WPOG_Adapter` for forms, `WPOG_Audience` for newsletters). Implement `key()`, `name()`, `available()` and `register()`; `forms()`, `lists()` with `standing()`, `add()`, `ask()` and `unsubscribe()` (`WPOG_Adapter::subscribe()` chooses between adding and asking; call `confirmed()` when the host reports the click), `group()` and `note()` when they apply. The file is found by itself. A box is placed with `key` or `key:*` for all forms, `key:12` for one.
+- **A service:** one `$add( … )` in `includes/services/library.php`; the head of the file explains the fields. From another plugin: `wpog_services_library`. `shares` names services that use the same addresses: the addresses count for the one that is active. Set `verified` only after a check against the vendor's own documentation.
+- **A connection** (a service that needs only an ID): the service must be in the library. Add its slug to a file in `includes/services/connections/` with `group`, `fields`, `code`, `place`, `link` to the help page of the provider and, when the owner must know something, `note`. Each field has `label`, `example`, `pattern` and `find`, which takes the value from a pasted snippet. For a field with `options`, `find` is a list `{ option: expression }`, so that a pasted snippet also sets the region. `case` is `lower`, or `host` to change only the name of the server. The delimiter of the expressions is `~`. The code must be the one the provider documents, without `<noscript>`, comments, `document.write` or `document.currentScript`, because it runs later. `connections-test.php` and `connect.spec.js` check every entry. From another plugin: `wpog_connections_catalogue`.
+- **A check:** an id in `WPOG_Checks::CHECKS` and a method `check_<id>()`; `fix_<id>()` if it can be fixed automatically. From another plugin: `wpog_checks`.
+- **A setting:** a field in `WPOG_Schema`, or through `wpog_schema`. Nothing else is needed to save and sanitise it.
+- **A text for visitors:** an entry in `includes/i18n/texts.php` (or the `wpog_texts_catalog` filter) with section, label, English and Italian. The owner can then change it in the settings.
+- **A text of the documents:** Italian and English next to each other, `$f->t( 'Italiano', 'English' )`. Rewording one takes away the version of the owners who had changed it, so do it only when needed. A list whose items end with a semicolon goes through `WPOG_Facts::sentence()`.
+- **A rule of one country:** in `WPOG_National`, never a condition on the country inside a document. Without a verified source leave the general text: the country is then missing from the constants and a check asks the owner to confirm.
+- **A question about the business:** `WPOG_Setup::questions()`. The step `more` is for rare cases: the guided setup skips it, the documents page shows it under “Special cases”.
+- **A text of the admin interface:** `__( 'English', 'opengdpr' )`.
+- After any of the last three: `npm run i18n`.
+
+---
+
+## 12. Build and tests
+
+```
+npm ci               # versions of package-lock.json, so that builds are identical
+npm run build        # src/admin to assets/admin, consent.min.* and gate.min.js
+npm run watch
+npm run i18n         # needs GNU gettext and the test site
+npm run test:e2e     # all browser tests; add a file name for one of them
+./build.sh           # dist/opengdpr.zip
+```
+
+Test site (Docker project `wpog-test`):
+
+```
+tests/env/setup.sh   # WordPress, WooCommerce and the plugins to integrate
+tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both checkouts
+```
+
+- Site: http://localhost:8093, user `admin`, password `admin`. Another port: `WPOG_PORT`.
+- E-mails: http://localhost:8095 (`WPOG_MAIL_PORT`). None leaves the machine.
+- The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
+
+```
+# PHP: blocker, captcha, checks, connections, consents, core, documents, forms, frontend, instructions, language, order-documents, requests, scanner, services, setup, woocommerce
+docker compose -f tests/env/docker-compose.yml exec -T cli \
+  wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
+```
+
+`tests/env/php.sh` runs them all. The suites can run at the same time, except `order-documents` with `documents` and `setup`: those two delete every document version that appeared while they ran.
+
+`tests/php/helpers.php` has the assertions; `tests/php/sandbox.php` keeps options in memory, so a test leaves the site as it was.
+
+Browser tests are in `tests/e2e/` (banner, blocker, captcha, checkout, connect, documents, forms, requests) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active, so also on GitHub: the plugin directory has closed its page (December 2026). Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
+
+### On GitHub
+
+`checks.yml` runs on pull requests, on `master` and by hand. Each group of browser tests has a new site of its own. The same scripts work on this computer:
+
+| Script | What it checks |
+|---|---|
+| `tools/version.mjs [tag]` | One version in the plugin header, `WPOG_VERSION`, the stable tag and the changelog of `readme.txt`. Prints the notes of the release |
+| `tests/env/syntax.sh` | Syntax of the PHP files; the workflow runs it with the oldest and the newest PHP |
+| `tests/env/php.sh` | All the PHP suites |
+| `tests/env/translations.sh` | Every language is complete and its files are up to date |
+| `tests/env/plugin-check.sh` | Plugin Check of WordPress on `dist/opengdpr.zip` |
+
+The host plugins are installed in their latest version, so the checks can fail after a change of theirs.
+
+`release.yml` starts with a tag `v1.2.3`: it runs all the checks and publishes in the releases the very ZIP that passed them. To release: change the version in the three places, write the changelog, merge into `master`, then `git tag v1.2.3` and `git push origin v1.2.3`. It does not send anything to the plugin directory of WordPress. The actions are pinned to a commit; the comment beside it names the version.
+
+---
+
+## 13. Languages
+
+- English and Italian texts for visitors are written side by side in the code.
+- `WPOG_Language` looks for other languages in `languages/visitors/<language>.php`, as `{ English text: translation }`. Regional variants use the file of their language; without a translation the text appears in English.
+- The language follows WordPress, or WPML and Polylang on sites with several languages.
+- The admin interface uses the usual WordPress files, `languages/opengdpr-<locale>.po`, `.mo` and `.json`.
+- `languages/opengdpr-<locale>.l10n.php` holds the same texts as the `.mo`. WordPress prefers it because PHP keeps it in memory: the `.mo` would be read again on every request. The i18n tool writes both.
+- `tools/i18n.mjs` (`npm run i18n`) collects the texts and updates every language in its list `LANGUAGES`: Italian, German, French, Spanish, Dutch, Polish, Portuguese. All are complete.
+- `npm run i18n -- check de` lists what is missing or wrong in a language. `export de` writes a work file to `dist/i18n/`, `import FILE` reads it back. Do not write in the built files by hand.
+- `tools/visitor-texts.php` finds the visitors' texts in the code. `tools/fixed-wording.json` holds the words set by EU law, which are not translated freely.
+- `includes/documents/withdrawal-instructions.php` holds the model instructions on withdrawal in the eight languages, word for word from EUR-Lex, and the two sentences that differ in the Italian Codice del consumo. It is a text of the law, slips included: it stays out of `languages/visitors/` and `i18n.mjs`, and nobody rewords or translates it in the code. Only the owner of a site can change it, for that site. When the law changes, take the new text from EUR-Lex and Normattiva and update the hashes in `instructions-test.php`. Other languages show it in English.
+- A new language needs an entry in `LANGUAGES`, and its plural rule in `WPOG_Language::plural()` if it is not the usual one.
+
+---
+
+## 14. Known limits
+
+- The check against robots is not added to the block checkout or to forms of other plugins, which have their own. If a reCAPTCHA key is deleted at Google, no token arrives and the server cannot tell why: people see the contact address.
+- Elementor Pro and Gravity Forms are written against their public interfaces and not yet tested on the paid products. The paid ARForms is written against the hook names of the free one and not yet tested either.
+- Without ajax, ARForms empties the fields to `0` when the server refuses a form. Ajax is its default.
+- The law behind the documents, the deadlines and the wording is that of Italy and the EU. Public holidays are complete only for Italy; other countries use `wpog_public_holidays`.
+- The documents of an order are files that exist only while the e-mail is sent. A plugin that keeps messages in a queue and sends them in a later request must copy the attachments, or they are missing. Orders of a point of sale have no attachments.
+- A complaint of the United Kingdom is acknowledged after the person has opened the link in the first e-mail. Those never confirmed stay in the register for thirty days: the owner has to look at them.
+- The rules in `WPOG_National` were read in official sources in December 2026 and not checked by lawyers of each country. The extension of the guarantee after a repair (Directive (EU) 2024/1799) is written in full only for Italy; elsewhere the text says that the law may extend the period. Codes of conduct and the cancellation button for subscriptions of German law are not provided.
+- One profile, one country and one set of documents per site, also when the site has several languages.
+- FluentCRM can only ask people who receive nothing yet, so a subscriber who is not on a list is not added to it by a form. Mailchimp does not tell the site who confirmed: the proof stays `unconfirmed`. It also asks once per audience, so a box connected to several audiences sends several messages. Newsletter asks unsubscribed people only when its own setting for them allows it.
+- `[wpog_consents]` cannot notice a form sent without its hidden field. Code that handles the form should call `wpog_consents_errors()`.
+- `gate.js` cannot stop: `location` of a frame changed by a script, an address that a script computes and passes to `import()`, imports inside external module files, requests made by a worker other than the scripts it imports by name, `@import` inside a CSS file of the site, WebRTC and service workers. In Safari, images in a document made with `DOMParser` load when they are copied into the page. In Chrome, a background set through `element.style` loads if the script forces a layout in the same step.
+- WordPress reads the `<title>` and the `<style>` of a drawing as plain text, browsers do not: an element hidden there is left to `gate.js`, which can come too late (a script in Firefox).
+- What was blocked in a closed shadow root written in HTML (`<template shadowrootmode="closed">`) does not come back after the choice.
+- The addresses in `<a ping>` are not held back.
+- An own module that imports a blocked name fails, and runs only on the next page view after the choice.
+- Cookies set by the server with an HTTP header cannot be held back by rewriting the page. Neither can what a browser extension or another domain does.
+- WooCommerce does not know when a parcel was delivered. Without a date, the withdrawal period starts from the completed order plus a margin.
+- Most services in the library have commonly observed cookie durations; `verified` marks those checked with the vendor.
+- Connected services measure page views and what the provider's code finds by itself. Purchases and other events of the shop are not sent.
+- The codes of connected services were read in the documentation of the providers and run in tests with invented IDs, not with real accounts. For Mouseflow, Brevo Conversations, ActiveCampaign, GetResponse, X, Quora, Reddit, Outbrain, Amazon Ads, AdRoll and Teads the full code is not in a public page: it follows the provider's public script, its template for tag managers, or common use.
+- The banner has no IAB TCF signal and no certification by Google. In the EEA, the United Kingdom and Switzerland, Google AdSense and Ad Manager therefore show at most non-personalised or limited adverts; Teads, The Trade Desk and Outbrain also ask for that signal. The page says so next to each service.
+- The transfer data (`dpf`) are a snapshot of the date in `dpf_checked`.

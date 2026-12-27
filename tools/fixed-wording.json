@@ -1,0 +1,26 @@
+{
+	"Order with obligation to pay": {
+		"de": "Zahlungspflichtig bestellen",
+		"fr": "Commande avec obligation de paiement",
+		"es": "Pedido con obligación de pago",
+		"nl": "Bestelling met betalingsverplichting",
+		"pl": "Zamówienie z obowiązkiem zapłaty",
+		"pt": "Encomenda com obrigação de pagar"
+	},
+	"Withdraw from contract here": {
+		"de": "Vertrag widerrufen",
+		"fr": "Renoncer au contrat ici",
+		"es": "Desistir del contrato aquí",
+		"nl": "Hier de overeenkomst herroepen",
+		"pl": "Odstąp od umowy tutaj",
+		"pt": "Retrate-se do contrato aqui"
+	},
+	"Confirm withdrawal": {
+		"de": "Widerruf bestätigen",
+		"fr": "Confirmer la rétractation",
+		"es": "Confirmar desistimiento",
+		"nl": "Herroeping bevestigen",
+		"pl": "Potwierdź odstąpienie od umowy",
+		"pt": "Confirmar retratação"
+	}
+}

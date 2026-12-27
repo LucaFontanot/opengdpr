@@ -1,0 +1,51 @@
+.og-ed { display: grid; grid-template-columns: 92px 372px minmax(0, 1fr); height: calc(100vh - 32px); background: var(--paper); }
+.og-ed__rail { display: flex; flex-direction: column; gap: 2px; padding: 14px 5px; overflow-y: auto; background: var(--petrol-deep); scrollbar-width: none; }
+.og-ed__rail button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: center; padding: 10px 1px; overflow-wrap: anywhere; hyphens: auto; border: 0; border-radius: 8px; background: none; color: #c3dcd4; font: inherit; font-size: 12px; font-weight: 550; line-height: 1.2; cursor: pointer; }
+.og-ed__rail button:hover { color: #fff; background: rgb(255 255 255 / .08); }
+.og-ed__rail button[aria-current] { background: var(--paper); color: var(--petrol-deep); }
+.og-app .og-ed__rail button:focus-visible { outline-color: var(--mark); outline-offset: -2px; }
+.og-ed__panel { padding: 24px 24px 110px; overflow-y: auto; border-right: 1px solid var(--line); }
+.og-ed__panel h1 { margin-bottom: 20px; font-size: 25px; }
+.og-ed__group { display: grid; gap: 17px; padding: 22px 0; border-top: 1px solid var(--line); }
+.og-ed__group:first-of-type { padding-top: 0; border-top: 0; }
+.og-ed__label { font-weight: 600; }
+.og-ed__logo { max-width: 90px; max-height: 40px; }
+.og-code { font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 13px !important; }
+.og-ed__view { display: flex; flex-direction: column; min-width: 0; background: var(--page); }
+.og-ed__bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 12px 18px; }
+.og-ed__bar .og-choice legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.og-stage { position: relative; flex: 1; min-height: 0; margin: 0 18px 18px; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.og-stage--phone { align-self: center; width: 390px; max-width: calc(100% - 36px); border-radius: 26px; box-shadow: 0 0 0 8px var(--ink); margin-top: 10px; margin-bottom: 26px; }
+.og-stage--tablet { align-self: center; width: 768px; max-width: calc(100% - 36px); }
+.og-stage iframe { display: block; border: 0; transform-origin: 0 0; }
+.og-stage__wait { position: absolute; inset: 0; padding: 40px; background: #fff; }
+
+.og-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.og-preset { display: grid; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 550; text-align: left; cursor: pointer; }
+.og-preset__stage { display: grid; place-items: center; height: 104px; padding: 12px; border-radius: 9px; background: var(--tint); }
+.og-preset:hover .og-preset__stage { background: #d2e0da; }
+.og-preset.is-on .og-preset__stage { box-shadow: 0 0 0 2.5px var(--petrol); }
+.og-preset__banner { display: grid; gap: 6px; width: 100%; padding: 10px 12px; }
+.og-preset__banner b { font-size: 14px; line-height: 1; }
+.og-preset__banner i { width: 90%; height: 3px; border-radius: 2px; opacity: .55; }
+.og-preset__banner span { display: flex; gap: 5px; margin-top: 2px; }
+.og-preset__banner em { flex: 1; height: 15px; }
+
+@media (max-width: 1240px) { .og-ed { grid-template-columns: 84px 330px minmax(0, 1fr); } }
+@media (max-width: 960px) {
+	.og-ed { grid-template: auto 46vh 1fr / 1fr; height: calc(100dvh - 46px); }
+	.og-ed__rail { flex-direction: row; order: 0; padding: 6px; }
+	.og-ed__rail button { flex: 0 0 82px; }
+	.og-ed__view { order: 1; }
+	.og-ed__panel { order: 2; border-right: 0; }
+	.og-ed__bar { padding: 8px 10px; }
+	.og-stage { margin: 0 10px 10px; }
+}
+
+/* Beside the preview, never over the banner it shows. */
+.og-ed { position: relative; }
+.og-ed .og-savebar { position: absolute; right: auto; bottom: 14px; left: 104px; width: 340px; padding: 9px; justify-content: flex-end; }
+.og-ed .og-savebar span { display: none; }
+@media (max-width: 1240px) { .og-ed .og-savebar { left: 92px; width: 306px; } }
+@media (max-width: 960px) { .og-ed .og-savebar { right: 12px; left: 12px; width: auto; } }
