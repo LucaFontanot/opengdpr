@@ -73,7 +73,7 @@ class WPOG_Request_Dates {
 	/** A date as people write it in the given language; with the time zone when a time is asked. */
 	public static function format( $utc, $locale = '', $time = false ) {
 		$date   = self::local( $utc );
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		$day    = 'it' === WPOG_Language::code( $locale ) ? $date->format( 'd/m/Y' ) : WPOG_Language::date( $date, $locale );
 		return $day . ( $time ? $date->format( ', H:i:s (T)' ) : '' );
 	}

@@ -88,7 +88,7 @@ class WPOG_Captcha {
 	}
 
 	private static function text( $key ) {
-		$locale = determine_locale();
+		$locale = WPOG_Languages::current();
 		return WPOG_Request_Mail::text( $key, $locale, array( 'service' => WPOG_Services::name( self::get( 'provider' ), $locale ) ) );
 	}
 
@@ -165,7 +165,7 @@ class WPOG_Captcha {
 
 	/** Two letters, except where the services have texts for each country. */
 	private static function language() {
-		$parts = explode( '_', determine_locale() );
+		$parts = explode( '_', WPOG_Languages::current() );
 		return $parts[0] . ( isset( $parts[1] ) && in_array( $parts[0], array( 'pt', 'zh' ), true ) ? '-' . $parts[1] : '' );
 	}
 

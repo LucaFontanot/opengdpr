@@ -273,6 +273,12 @@
 	/* ---------- Drawing ---------- */
 
 	const host = D.createElement( 'wpog-ui' );
+	// Our texts are already in the language of the page: a translator must not change them.
+	if ( C.keep ) {
+		host.translate = false;
+		host.className = 'notranslate';
+		[ 'data-no-translation', 'data-no-dynamic-translation', 'data-wg-notranslate' ].forEach( ( a ) => host.setAttribute( a, 'true' ) );
+	}
 	const root = host.attachShadow( { mode: 'open' } );
 	const custom = h( 'style', { id: 'custom', nonce: GATE && GATE.nonce } );
 	let banner, prefs, launcher, live;

@@ -528,7 +528,7 @@ return array(
 		),
 		'code'   => static function ( $v ) {
 			$side = isset( $v['side'] ) && 'left' === $v['side'] ? 'left' : 'right';
-			$lang = strtolower( substr( get_locale(), 0, 2 ) );
+			$lang = strtolower( substr( WPOG_Languages::current(), 0, 2 ) );
 			$lang = in_array( $lang, array( 'en', 'it', 'de', 'fr', 'es', 'nl', 'pl', 'pt' ), true ) ? $lang : 'en';
 			return '<script>(function(){var s=document.createElement("script"),e=!document.body?document.querySelector("head"):document.body;s.src="https://acsbapp.com/apps/app/dist/js/app.js";s.async=true;s.onload=function(){acsbJS.init({statementLink:"",feedbackLink:"",footerHtml:"",hideMobile:false,hideTrigger:false,disableBgProcess:false,language:"' . $lang . '",position:"' . $side . '",leadColor:"#146FF8",triggerColor:"#146FF8",triggerRadius:"50%",triggerPositionX:"' . $side . '",triggerPositionY:"bottom",triggerIcon:"people",triggerSize:"medium",triggerOffsetX:20,triggerOffsetY:20,mobile:{triggerSize:"small",triggerPositionX:"' . $side . '",triggerPositionY:"bottom",triggerOffsetX:10,triggerOffsetY:10,triggerRadius:"50%"}});};e.appendChild(s);})();</script>';
 		},
@@ -682,7 +682,7 @@ return array(
 			),
 		),
 		'code'   => static function ( $v ) {
-			$lang = strtolower( preg_replace( '/[^A-Za-z].*$/', '', get_locale() ) );
+			$lang = strtolower( preg_replace( '/[^A-Za-z].*$/', '', WPOG_Languages::current() ) );
 			return '<script async type="application/javascript" src="https://news.google.com/swg/js/v1/swg-basic.js"></script>'
 				. '<script>(self.SWG_BASIC=self.SWG_BASIC||[]).push(basicSubscriptions=>{basicSubscriptions.init({type:"NewsArticle",isPartOfType:["Product"],isPartOfProductId:"' . $v['id'] . '",clientOptions:{theme:"light",lang:"' . $lang . '"}});});</script>';
 		},

@@ -219,7 +219,7 @@ class WPOG_Requests {
 			'statement'   => '',
 			'data'        => array(),
 			'token'       => '',
-			'locale'      => determine_locale(),
+			'locale'      => WPOG_Languages::current(),
 			'received_at' => current_time( 'mysql', true ),
 		);
 		$row = array(
@@ -901,7 +901,7 @@ class WPOG_Requests {
 		if ( $error ) {
 			return new WP_Error( 'wpog_bad_request', $error, array( 'status' => 400 ) );
 		}
-		$locale = in_array( $text( 'locale' ), WPOG_Texts::locales(), true ) ? $text( 'locale' ) : get_locale();
+		$locale = in_array( $text( 'locale' ), WPOG_Texts::locales(), true ) ? $text( 'locale' ) : WPOG_Languages::owner();
 		$number = 'withdrawal' === $type ? $text( 'order_id' ) : '';
 		$order  = '' !== $number && function_exists( 'wc_get_order' ) ? WPOG_Withdrawal::by_number( $number, $email ) : null;
 		$row    = self::create( array(

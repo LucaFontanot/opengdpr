@@ -165,9 +165,15 @@ class WPOG_Facts {
 	/* ---------------------------------------------------------------- Site */
 
 	public static function site() {
-		if ( null !== self::$site ) {
-			return self::$site;
+		if ( null === self::$site ) {
+			// What a multilingual plugin does to the name or the address of the site must not change the documents.
+			self::$site = WPOG_Languages::in( WPOG_Languages::owner(), array( __CLASS__, 'read_site' ) );
 		}
+		return self::$site;
+	}
+
+	/** Not to be called directly: see site(). */
+	public static function read_site() {
 		$s = array(
 			'name'       => WPOG_Settings::site_name(),
 			'url'        => home_url( '/' ),
@@ -204,7 +210,6 @@ class WPOG_Facts {
 		if ( $s['shop'] ) {
 			$s = array_merge( $s, self::shop() );
 		}
-		self::$site = $s;
 		return $s;
 	}
 
@@ -230,7 +235,10 @@ class WPOG_Facts {
 		}
 		foreach ( WC()->payment_gateways()->payment_gateways() as $id => $g ) {
 			if ( 'yes' === $g->enabled ) {
-				$out['gateways'][ $id ] = wp_strip_all_tags( $g->get_title() ? $g->get_title() : $g->get_method_title() );
+				// The saved title: the one of the object is already in the language of the request.
+				$saved                  = (array) get_option( 'woocommerce_' . $id . '_settings', array() );
+				$title                  = ! empty( $saved['title'] ) && is_string( $saved['title'] ) ? $saved['title'] : ( $g->get_title() ? $g->get_title() : $g->get_method_title() );
+				$out['gateways'][ $id ] = wp_strip_all_tags( $title );
 			}
 		}
 		// { number, unit } from the shop's own privacy settings; empty number means never.

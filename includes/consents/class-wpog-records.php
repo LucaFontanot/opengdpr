@@ -203,8 +203,15 @@ class WPOG_Records {
 
 	/** @param array|null $earlier Row whose text and place are repeated instead of the present ones. */
 	private static function insert( $item, $action, $ctx, $submission, $earlier = null ) {
+		$locale = ! empty( $ctx['locale'] ) ? $ctx['locale'] : WPOG_Languages::current();
+		// The addresses belong to the text the person read.
+		return WPOG_Languages::in( $locale, function () use ( $item, $action, $ctx, $submission, $earlier, $locale ) {
+			return self::write( $item, $action, $ctx, $submission, $earlier, $locale );
+		} );
+	}
+
+	private static function write( $item, $action, $ctx, $submission, $earlier, $locale ) {
 		global $wpdb;
-		$locale = ! empty( $ctx['locale'] ) ? $ctx['locale'] : determine_locale();
 		$label  = WPOG_Consents::localized( $item, 'label', $locale );
 		$help   = WPOG_Consents::localized( $item, 'help', $locale );
 		// The explanation is part of what the person was told.

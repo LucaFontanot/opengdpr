@@ -86,7 +86,7 @@ class WPOG_Consents {
 
 	/** Text of a field ('label', 'help', 'error') in the visitor's language. */
 	public static function localized( $item, $field, $locale = null ) {
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		$map    = isset( $item[ $field ] ) ? (array) $item[ $field ] : array();
 		if ( ! empty( $map[ $locale ] ) ) {
 			return $map[ $locale ];
@@ -97,7 +97,7 @@ class WPOG_Consents {
 				return $text;
 			}
 		}
-		foreach ( array( 'en_US', get_locale() ) as $fallback ) {
+		foreach ( array( 'en_US', WPOG_Languages::owner() ) as $fallback ) {
 			if ( ! empty( $map[ $fallback ] ) ) {
 				return $map[ $fallback ];
 			}
@@ -114,7 +114,7 @@ class WPOG_Consents {
 	 * whose id is used again does not match.
 	 */
 	public static function token( $item, $locale = null ) {
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		$text   = wp_json_encode( array( $item['id'], (int) $item['version'], $item['kind'], $locale, self::localized( $item, 'label', $locale ), self::localized( $item, 'help', $locale ) ) );
 		return (int) $item['version'] . '.' . $locale . '.' . substr( hash_hmac( 'sha256', $text, wp_salt( 'auth' ) ), 0, 16 );
 	}

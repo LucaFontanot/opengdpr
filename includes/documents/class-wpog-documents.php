@@ -142,13 +142,13 @@ class WPOG_Documents {
 		if ( in_array( $type, self::LIVE, true ) ) {
 			return true;
 		}
-		$f = new WPOG_Facts( get_locale() );
+		$f = new WPOG_Facts( WPOG_Languages::owner() );
 		return $f->s['shop'] && ( 'terms' === $type || $f->to_consumers() );
 	}
 
 	/** The site language closest to a locale; snapshots exist only for the languages of the site. */
 	public static function locale( $locale = null ) {
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		$own    = WPOG_Texts::locales();
 		if ( in_array( $locale, $own, true ) ) {
 			return $locale;
@@ -197,9 +197,16 @@ class WPOG_Documents {
 	 */
 	public static function sections( $type, $locale = null ) {
 		$locale = self::locale( $locale );
-		if ( isset( self::$built[ $type ][ $locale ] ) ) {
-			return self::$built[ $type ][ $locale ];
+		if ( ! isset( self::$built[ $type ][ $locale ] ) ) {
+			// Links and dates follow the document, not the page or screen that asks for it.
+			self::$built[ $type ][ $locale ] = WPOG_Languages::in( $locale, function () use ( $type, $locale ) {
+				return self::build( $type, $locale );
+			} );
 		}
+		return self::$built[ $type ][ $locale ];
+	}
+
+	private static function build( $type, $locale ) {
 		$f      = WPOG_Facts::writing( $type, $locale );
 		$class  = 'WPOG_Document_' . ucfirst( $type );
 		$list   = call_user_func( array( $class, 'sections' ), $f );
@@ -231,9 +238,7 @@ class WPOG_Documents {
 			$out[]                   = $by_id[ $id ];
 		}
 		/** Lets extensions add or change sections: { id, title, body (safe HTML), required, enabled }. */
-		$out = apply_filters( 'wpog_document_sections', $out, $type, $locale );
-		self::$built[ $type ][ $locale ] = $out;
-		return $out;
+		return apply_filters( 'wpog_document_sections', $out, $type, $locale );
 	}
 
 	/** The owner's text for a section: exact locale, same language, then any. */
@@ -295,9 +300,9 @@ class WPOG_Documents {
 	}
 
 	/** Point a stored text to the pages where they are now. */
-	private static function relink( $html ) {
-		return preg_replace_callback( self::PAGE_LINK, function ( $m ) {
-			$url = WPOG_Settings::page_url( $m[2] );
+	private static function relink( $html, $locale ) {
+		return preg_replace_callback( self::PAGE_LINK, function ( $m ) use ( $locale ) {
+			$url = WPOG_Settings::page_url( $m[2], $locale );
 			return $url ? $m[1] . ' href="' . esc_url( $url ) . '">' . ( isset( $m[3] ) ? esc_html( $url ) : '' ) : $m[0];
 		}, $html );
 	}
@@ -318,7 +323,7 @@ class WPOG_Documents {
 				$latest = self::latest( $type, $locale );
 			}
 		} else {
-			$body = self::relink( $latest['html'] );
+			$body = self::relink( $latest['html'], $locale );
 		}
 		return self::wrap( $type, $locale, $body, $latest );
 	}
@@ -333,7 +338,7 @@ class WPOG_Documents {
 		if ( $scan && strtotime( $scan ) ) {
 			$meta[] = $f->t( 'Ultimo controllo dei cookie: {d}', 'Cookies last checked: {d}', array( 'd' => self::date( $scan, $f->lang ) ) );
 		}
-		return '<div class="wpog-doc wpog-doc--' . esc_attr( $type ) . '" lang="' . esc_attr( $f->lang ) . '">'
+		return '<div class="wpog-doc wpog-doc--' . esc_attr( $type ) . WPOG_Languages::mark_class( $locale ) . '" lang="' . esc_attr( $f->lang ) . '"' . WPOG_Languages::mark( $locale ) . '>'
 			. ( $meta ? '<p class="wpog-doc__version">' . implode( '. ', $meta ) . '.</p>' : '' ) . $body . '</div>';
 	}
 
@@ -423,7 +428,7 @@ class WPOG_Documents {
 
 	/** Services in use that need consent and were not in the last published cookie policy. */
 	public static function has_new_services() {
-		$locale = self::locale( get_locale() );
+		$locale = self::locale( WPOG_Languages::owner() );
 		$row    = self::latest( 'cookie', $locale, true );
 		$meta   = $row ? json_decode( $row['meta'], true ) : null;
 		return $meta && array_diff_assoc( self::optional_services( $locale ), $meta['services'] );
@@ -508,16 +513,17 @@ class WPOG_Documents {
 	/** Does a page show the document of this type? */
 	public static function contains( $post, $type ) {
 		$post = get_post( $post );
-		if ( ! $post ) {
-			return false;
-		}
+		return $post && self::shows( $post->post_content, $type );
+	}
+
+	private static function shows( $content, $type ) {
 		// The privacy type is the default, so the editor leaves the attribute out.
-		foreach ( self::flatten( parse_blocks( $post->post_content ) ) as $b ) {
+		foreach ( self::flatten( parse_blocks( $content ) ) as $b ) {
 			if ( 'wpog/document' === $b['blockName'] && $type === ( isset( $b['attrs']['type'] ) ? $b['attrs']['type'] : 'privacy' ) ) {
 				return true;
 			}
 		}
-		preg_match_all( '/' . get_shortcode_regex( array( 'wpog_document' ) ) . '/', $post->post_content, $found );
+		preg_match_all( '/' . get_shortcode_regex( array( 'wpog_document' ) ) . '/', $content, $found );
 		foreach ( $found[3] as $atts ) {
 			$atts = shortcode_parse_atts( $atts );
 			if ( $type === ( is_array( $atts ) && isset( $atts['type'] ) ? $atts['type'] : 'privacy' ) ) {
@@ -570,7 +576,7 @@ class WPOG_Documents {
 			return $page_id;
 		}
 
-		$locale   = self::locale( get_locale() );
+		$locale   = self::locale( WPOG_Languages::owner() );
 		$previous = self::latest( $type, $locale, true );
 		$same     = $previous && self::is_unchanged( $type );
 		$out      = array(
@@ -631,9 +637,36 @@ class WPOG_Documents {
 		$page_id = self::prepare_page( $type, $mode, $page_id );
 		if ( ! is_wp_error( $page_id ) ) {
 			self::link_page( $type, $page_id );
+			self::place_translations( $type, $page_id );
 			self::flush();
 		}
 		return $page_id;
+	}
+
+	/** The same page in the other languages of the site. What the owner has already written there stays. */
+	private static function place_translations( $type, $page_id ) {
+		foreach ( WPOG_Languages::all() as $code => $l ) {
+			if ( $l['locale'] !== WPOG_Languages::owner() ) {
+				WPOG_Languages::adapter()->publish_page( $page_id, $code, array( 'title' => self::title( $type, $l['locale'] ), 'content' => self::page_content( $type ) ) );
+			}
+		}
+	}
+
+	/** Where each language of the site shows the document: { locale, name, public, url, placed }. */
+	public static function translations( $type ) {
+		$id  = self::page_id( $type );
+		$out = array();
+		foreach ( WPOG_Languages::all() as $code => $l ) {
+			$url   = $id ? WPOG_Languages::adapter()->url( $id, $code ) : '';
+			$out[] = array(
+				'locale' => $l['locale'],
+				'name'   => WPOG_Languages::name( $l['locale'] ),
+				'public' => (bool) $l['public'],
+				'url'    => $url,
+				'placed' => '' !== $url && self::shows( WPOG_Languages::adapter()->content( $id, $code ), $type ),
+			);
+		}
+		return $out;
 	}
 
 	private static function prepare_page( $type, $mode, $page_id ) {
@@ -662,7 +695,7 @@ class WPOG_Documents {
 		return wp_insert_post( wp_slash( array(
 			'post_type'      => 'page',
 			'post_status'    => 'publish',
-			'post_title'     => self::title( $type, get_locale() ),
+			'post_title'     => self::title( $type, WPOG_Languages::owner() ),
 			'post_content'   => self::page_content( $type ),
 			'comment_status' => 'closed',
 			'ping_status'    => 'closed',
@@ -700,7 +733,7 @@ class WPOG_Documents {
 	public static function describe( $type ) {
 		$id      = self::page_id( $type );
 		$placed  = self::is_placed( $type );
-		$locale  = self::locale( get_locale() );
+		$locale  = self::locale( WPOG_Languages::owner() );
 		$row     = self::latest( $type, $locale );
 		$last    = self::latest( $type, $locale, true );
 		$changed = $last && self::differs( $type, $locale, $last );
@@ -730,6 +763,7 @@ class WPOG_Documents {
 			'missing'      => ( new WPOG_Facts( $locale ) )->missing( $type ),
 			'preview_url'  => rest_url( WPOG_REST::NS . '/documents/' . $type . '/preview' ),
 			'shortcode'    => '[wpog_document type="' . $type . '"]',
+			'translations' => self::translations( $type ),
 		);
 	}
 

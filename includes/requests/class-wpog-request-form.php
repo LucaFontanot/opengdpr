@@ -29,7 +29,7 @@ class WPOG_Request_Form {
 		add_action( 'template_redirect', array( __CLASS__, 'handle' ), 5 );
 		add_action( 'parse_query', array( __CLASS__, 'virtual_query' ) );
 		add_filter( 'posts_pre_query', array( __CLASS__, 'virtual_post' ), 10, 2 );
-		add_filter( 'wpog_page_url', array( __CLASS__, 'page_url' ), 10, 2 );
+		add_filter( 'wpog_page_url', array( __CLASS__, 'page_url' ), 10, 3 );
 	}
 
 	/* ---------- shortcodes and blocks ---------- */
@@ -89,12 +89,16 @@ class WPOG_Request_Form {
 	}
 
 	/** Page set by the owner when it really contains the form, otherwise the built-in address. */
-	public static function url( $which ) {
+	public static function url( $which, $locale = null ) {
 		$id = (int) WPOG_Settings::get( 'general', $which . '_page_id', 0 );
 		if ( $id && self::contains_form( $id, $which ) ) {
-			return WPOG_Settings::page_url( $which );
+			$code = WPOG_Languages::code( $locale ? $locale : WPOG_Languages::current() );
+			$page = '' === $code ? $id : WPOG_Languages::adapter()->page( $id, $code );
+			if ( $page === $id || self::contains_form( $page, $which ) ) {
+				return WPOG_Settings::page_url( $which, $locale );
+			}
 		}
-		return add_query_arg( 'wpog_view', $which, home_url( '/' ) );
+		return add_query_arg( 'wpog_view', $which, WPOG_Languages::home( $locale ) );
 	}
 
 	private static function contains_form( $id, $which ) {
@@ -121,9 +125,9 @@ class WPOG_Request_Form {
 		return $out;
 	}
 
-	public static function page_url( $url, $which ) {
+	public static function page_url( $url, $which, $locale = null ) {
 		return '' === $url && in_array( $which, array( 'requests', 'withdrawal' ), true ) && self::enabled( $which )
-			? add_query_arg( 'wpog_view', $which, home_url( '/' ) )
+			? add_query_arg( 'wpog_view', $which, WPOG_Languages::home( $locale ) )
 			: $url;
 	}
 
@@ -299,7 +303,7 @@ class WPOG_Request_Form {
 			$errors = array_filter( array( 'captcha' => WPOG_Captcha::check( 'requests' ) ) );
 		}
 		if ( ! $errors && ! WPOG_REST::throttle( 'request', 10 ) ) {
-			$errors['form'] = WPOG_Request_Mail::text( 'rq_err_many', determine_locale() );
+			$errors['form'] = WPOG_Request_Mail::text( 'rq_err_many', WPOG_Languages::current() );
 		}
 		if ( $errors ) {
 			self::$state = array( 'view' => 'form', 'errors' => $errors, 'values' => $v, 'row' => null );
@@ -357,16 +361,16 @@ class WPOG_Request_Form {
 		$out = '';
 		switch ( $s['view'] ) {
 			case 'sent':
-				$out = self::notice( 'info', WPOG_Texts::get( 'rq_sent_title' ), WPOG_Request_Mail::text( 'rq_sent_text', determine_locale() ) );
+				$out = self::notice( 'info', WPOG_Texts::get( 'rq_sent_title' ), WPOG_Request_Mail::text( 'rq_sent_text', WPOG_Languages::current() ) );
 				break;
 			case 'verify':
 				$out = '<h2>' . esc_html( WPOG_Texts::get( 'rq_verify_title' ) ) . '</h2><p>'
-					. esc_html( WPOG_Request_Mail::text( 'rq_verify_text', determine_locale(), array( 'type' => WPOG_Texts::get( 'rq_type_' . $s['row']['type'] ) ) ) ) . '</p>'
+					. esc_html( WPOG_Request_Mail::text( 'rq_verify_text', WPOG_Languages::current(), array( 'type' => WPOG_Texts::get( 'rq_type_' . $s['row']['type'] ) ) ) ) . '</p>'
 					. '<form method="post" action="' . esc_url( self::here( 'requests' ) ) . '#wpog-requests"><input type="hidden" name="wpog_action" value="verify"><input type="hidden" name="wpog_token" value="' . esc_attr( $s['token'] ) . '">'
 					. '<button type="submit" class="wpog-rq__button">' . esc_html( WPOG_Texts::get( 'rq_verify_button' ) ) . '</button></form>';
 				break;
 			case 'done':
-				$out = self::notice( 'ok', WPOG_Texts::get( 'rq_done_title' ), WPOG_Request_Mail::text( WPOG_Requests::COMPLAINT === $s['row']['type'] ? 'rq_done_complaint' : 'rq_done_text', determine_locale(), array(
+				$out = self::notice( 'ok', WPOG_Texts::get( 'rq_done_title' ), WPOG_Request_Mail::text( WPOG_Requests::COMPLAINT === $s['row']['type'] ? 'rq_done_complaint' : 'rq_done_text', WPOG_Languages::current(), array(
 					'due' => WPOG_Request_Dates::format( $s['row']['due_at'] ),
 					'ref' => $s['row']['reference'],
 				) ) );
@@ -374,7 +378,7 @@ class WPOG_Request_Form {
 			default:
 				$out = self::form( $s );
 		}
-		return '<div class="wpog-rq" id="wpog-requests">' . $out . '</div>';
+		return '<div class="wpog-rq' . WPOG_Languages::mark_class() . '" id="wpog-requests"' . WPOG_Languages::mark() . '>' . $out . '</div>';
 	}
 
 	private static function form( $s ) {

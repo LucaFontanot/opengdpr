@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-27T16:29:34+00:00\n"
+"POT-Creation-Date: 2026-12-27T18:20:19+00:00\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -7079,6 +7079,18 @@ msgstr "nur, was die Website zum Funktionieren braucht"
 msgctxt "cookie categories"
 msgid "Refused"
 msgstr "Abgelehnt"
+
+#: src/admin/pages/records.jsx
+#, fuzzy
+#| msgid "Site allowed"
+msgid "Services allowed"
+msgstr "Website erlaubt"
+
+#: src/admin/pages/records.jsx
+#, fuzzy
+#| msgid "services in use"
+msgid "Services refused"
+msgstr "verwendete Dienste"
 
 #: src/admin/pages/records.jsx
 msgid "Version of the question"

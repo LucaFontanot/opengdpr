@@ -227,14 +227,14 @@ class WPOG_Migrate {
 			}
 		}
 		if ( $new ) {
-			WPOG_Texts::save( get_locale(), $new );
+			WPOG_Texts::save( WPOG_Languages::owner(), $new );
 		}
 	}
 
 	private static function consents( $old ) {
 		$fc     = array_merge( array( 'enabled' => 1, 'checkbox_main_enabled' => 1, 'checkbox_main_required' => 1, 'checkbox_marketing_enabled' => 0, 'cf7_enabled' => 1, 'cf7_form_ids' => array(), 'wpforms_enabled' => 1, 'wpforms_form_ids' => array() ), $old['form_consent'] );
 		$tc     = array_merge( array( 'enabled' => 1, 'woocommerce_enabled' => 1, 'require_terms_acceptance' => 1, 'require_privacy_acceptance' => 1, 'show_marketing_consent' => 0, 'require_age_verification' => 0, 'minimum_age' => 18, 'wc_registration_consent' => 1 ), $old['terms_consent'] );
-		$locale = get_locale();
+		$locale = WPOG_Languages::owner();
 		$text   = function ( $key ) use ( $old, $locale ) {
 			return empty( $old['translations'][ $key ] ) ? array() : array( $locale => WPOG_Label::from_html( $old['translations'][ $key ] ) );
 		};

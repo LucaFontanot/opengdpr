@@ -74,24 +74,19 @@ class WPOG_Settings {
 		return array() !== $a && array_keys( $a ) !== range( 0, count( $a ) - 1 );
 	}
 
-	/** Address of a legal page: 'privacy', 'cookie', 'terms', 'withdrawal' or 'requests'. */
-	public static function page_url( $which ) {
-		$id = (int) self::get( 'general', $which . '_page_id', 0 );
-		if ( $id ) {
-			// Multilingual plugins (WPML, Polylang) resolve the translated page.
-			$id = (int) apply_filters( 'wpml_object_id', $id, 'page', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of WPML.
-			if ( function_exists( 'pll_get_post' ) ) {
-				$translated = pll_get_post( $id );
-				$id         = $translated ? $translated : $id;
-			}
-			if ( 'publish' === get_post_status( $id ) ) {
-				return (string) get_permalink( $id );
-			}
+	/** Address of a legal page: 'privacy', 'cookie', 'terms', 'withdrawal' or 'requests'. In the language being written, or in another one. */
+	public static function page_url( $which, $locale = null ) {
+		$locale = $locale ? $locale : WPOG_Languages::current();
+		$id     = (int) self::get( 'general', $which . '_page_id', 0 );
+		$url    = $id ? WPOG_Languages::page_url( $id, $locale ) : '';
+		if ( '' !== $url ) {
+			return $url;
 		}
 		$url = (string) self::get( 'general', $which . '_url', '' );
 		if ( '' === $url && 'privacy' === $which ) {
-			$url = get_privacy_policy_url();
+			$id  = (int) get_option( 'wp_page_for_privacy_policy' );
+			$url = $id ? WPOG_Languages::page_url( $id, $locale ) : '';
 		}
-		return (string) apply_filters( 'wpog_page_url', $url, $which );
+		return (string) apply_filters( 'wpog_page_url', $url, $which, $locale );
 	}
 }

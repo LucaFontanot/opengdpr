@@ -55,7 +55,7 @@ class WPOG_Checks {
 	/** { score, items }. */
 	public static function run() {
 		WPOG_Documents::flush();
-		self::$facts    = new WPOG_Facts( get_locale() );
+		self::$facts    = new WPOG_Facts( WPOG_Languages::owner() );
 		self::$findings = null;
 		$items          = array();
 		foreach ( self::CHECKS as $area => $ids ) {
@@ -96,7 +96,7 @@ class WPOG_Checks {
 		if ( ! $known || ! is_callable( $method ) ) {
 			return new WP_Error( 'wpog_no_fix', __( 'This one has to be done by hand.', 'opengdpr' ), array( 'status' => 400 ) );
 		}
-		self::$facts = new WPOG_Facts( get_locale() );
+		self::$facts = new WPOG_Facts( WPOG_Languages::owner() );
 		$result      = call_user_func( $method );
 		return is_wp_error( $result ) ? $result : self::run();
 	}
@@ -600,7 +600,7 @@ class WPOG_Checks {
 			__( 'The last button must make clear that ordering means paying, for example “Buy now” or “Order with obligation to pay”. Otherwise the customer is not bound by the order. We do not recognise this wording: if it is clear in your language, leave it.', 'opengdpr' ),
 			self::law( 'Art. 51(2) Codice del consumo', 'Art. 8(2) Directive 2011/83/EU', 'Consumer Contracts Regulations 2013, regulation 14' ),
 			/* translators: %s: button text */
-			self::auto( sprintf( __( 'Change it to “%s”', 'opengdpr' ), WPOG_Texts::get( 'order_button', get_locale() ) ) )
+			self::auto( sprintf( __( 'Change it to “%s”', 'opengdpr' ), WPOG_Texts::get( 'order_button', WPOG_Languages::owner() ) ) )
 		);
 	}
 

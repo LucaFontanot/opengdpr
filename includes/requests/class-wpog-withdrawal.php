@@ -284,7 +284,7 @@ class WPOG_Withdrawal {
 		// One at a time, or two statements could take the same piece.
 		$lock = 'withdraw_' . $in['order']->get_id();
 		if ( ! WPOG_Migrate::lock( $lock, 10 ) ) {
-			return new WP_Error( 'wpog_busy', WPOG_Request_Mail::text( 'rq_err_many', determine_locale() ) );
+			return new WP_Error( 'wpog_busy', WPOG_Request_Mail::text( 'rq_err_many', WPOG_Languages::current() ) );
 		}
 		$row = WPOG_Requests::find( 'token', hash( 'sha256', $in['uuid'] ) );
 		if ( $row ) {
@@ -294,7 +294,7 @@ class WPOG_Withdrawal {
 			if ( ! $lines ) {
 				$row = new WP_Error( 'wpog_items', WPOG_Texts::get( 'wd_err_items' ) );
 			} elseif ( ! WPOG_Request_Mail::quota( 'wd_order', (string) $in['order']->get_id(), self::PER_ORDER ) ) {
-				$row = new WP_Error( 'wpog_many', WPOG_Request_Mail::text( 'rq_err_many', determine_locale() ) );
+				$row = new WP_Error( 'wpog_many', WPOG_Request_Mail::text( 'rq_err_many', WPOG_Languages::current() ) );
 			} else {
 				$row = self::write( $in, $in['order'], $lines );
 			}
@@ -307,7 +307,7 @@ class WPOG_Withdrawal {
 		foreach ( array( 'name' => WPOG_Withdrawal_Form::MAX_NAME, 'number' => WPOG_Withdrawal_Form::MAX_NUMBER, 'items_text' => WPOG_Withdrawal_Form::MAX_ITEMS ) as $key => $max ) {
 			$in[ $key ] = mb_substr( $in[ $key ], 0, $max );
 		}
-		$locale = determine_locale();
+		$locale = WPOG_Languages::current();
 		$now    = current_time( 'mysql', true );
 		$row    = WPOG_Requests::create( array(
 			'type'        => 'withdrawal',

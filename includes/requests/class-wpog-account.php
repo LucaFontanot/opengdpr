@@ -112,7 +112,7 @@ class WPOG_Account {
 		if ( ! WPOG_Request_Mail::quota( 'address', $user->user_email, 5 ) ) {
 			return false;
 		}
-		$l    = determine_locale();
+		$l    = WPOG_Languages::current();
 		$link = add_query_arg( 'wpog_confirm', self::address_token( $user, time() + DAY_IN_SECONDS ), $url );
 		return WPOG_Request_Mail::send( $user->user_email, WPOG_Request_Mail::text( 'em_address_s', $l ), array(
 			array( 'p', WPOG_Request_Mail::text( 'em_hello_plain', $l ) ),
@@ -170,7 +170,7 @@ class WPOG_Account {
 		foreach ( $state as $id => $row ) {
 			if ( 'consent' === $row['kind'] && 'given' === $row['action'] ) {
 				$text  = self::without_urls( $row['text'] );
-				$item  = WPOG_Consents::sanitize( array( 'id' => $id, 'kind' => 'consent', 'purpose' => $row['purpose'], 'label' => array( determine_locale() => $text ) ) );
+				$item  = WPOG_Consents::sanitize( array( 'id' => $id, 'kind' => 'consent', 'purpose' => $row['purpose'], 'label' => array( WPOG_Languages::current() => $text ) ) );
 				$out[] = self::consent_entry( array( 'version' => (int) $row['item_version'] ) + $item, $row, $text );
 			}
 		}
@@ -273,12 +273,12 @@ class WPOG_Account {
 
 	private static function state_text( $item, $given, $utc ) {
 		if ( 'objection' === $item['kind'] ) {
-			return $given ? WPOG_Request_Mail::text( 'ac_on_since', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $utc ) ) ) : WPOG_Texts::get( 'ac_off' );
+			return $given ? WPOG_Request_Mail::text( 'ac_on_since', WPOG_Languages::current(), array( 'date' => WPOG_Request_Dates::format( $utc ) ) ) : WPOG_Texts::get( 'ac_off' );
 		}
 		if ( ! $utc ) {
 			return WPOG_Texts::get( 'ac_not_given' );
 		}
-		return WPOG_Request_Mail::text( $given ? 'ac_given_on' : 'ac_withdrawn_on', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $utc ) ) );
+		return WPOG_Request_Mail::text( $given ? 'ac_given_on' : 'ac_withdrawn_on', WPOG_Languages::current(), array( 'date' => WPOG_Request_Dates::format( $utc ) ) );
 	}
 
 	public static function routes() {
@@ -390,7 +390,7 @@ class WPOG_Account {
 		$user    = wp_get_current_user();
 		if ( ! $user->exists() ) {
 			$login = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : wp_login_url( $url );
-			return '<div class="wpog-rq" id="wpog-account"><p class="wpog-rq__intro">' . esc_html( WPOG_Texts::get( 'ac_login' ) ) . '</p><p class="wpog-rq__actions"><a class="wpog-rq__button" href="' . esc_url( $login ) . '">' . esc_html( WPOG_Texts::get( 'ac_login_link' ) ) . '</a>' . self::other_link() . '</p>' . $cookies . '</div>';
+			return '<div class="wpog-rq' . WPOG_Languages::mark_class() . '" id="wpog-account"' . WPOG_Languages::mark() . '><p class="wpog-rq__intro">' . esc_html( WPOG_Texts::get( 'ac_login' ) ) . '</p><p class="wpog-rq__actions"><a class="wpog-rq__button" href="' . esc_url( $login ) . '">' . esc_html( WPOG_Texts::get( 'ac_login_link' ) ) . '</a>' . self::other_link() . '</p>' . $cookies . '</div>';
 		}
 		$requests = WPOG_Requests::for_person( self::proved_email( $user ), $user->ID );
 		$out      = '<p class="wpog-rq__intro">' . esc_html( WPOG_Texts::get( 'ac_intro' ) ) . '</p>' . self::message() . self::address_html( $user, $url ) . self::consents_html( $user, $url ) . $cookies . self::data_html( $user, $url );
@@ -412,7 +412,7 @@ class WPOG_Account {
 			case 'sent':
 				return WPOG_Request_Form::notice( 'ok', WPOG_Texts::get( 'rq_done_title' ) );
 			case 'check':
-				return WPOG_Request_Form::notice( 'info', WPOG_Texts::get( 'rq_sent_title' ), WPOG_Request_Mail::text( 'rq_sent_text', determine_locale() ) );
+				return WPOG_Request_Form::notice( 'info', WPOG_Texts::get( 'rq_sent_title' ), WPOG_Request_Mail::text( 'rq_sent_text', WPOG_Languages::current() ) );
 			case 'link':
 				return WPOG_Request_Form::notice( 'info', WPOG_Texts::get( 'rq_sent_title' ), WPOG_Texts::get( 'ac_address_sent' ) );
 			case 'confirmed':
@@ -431,7 +431,7 @@ class WPOG_Account {
 		if ( self::is_verified( $user ) ) {
 			return '';
 		}
-		return '<div class="wpog-rq__notice is-info"><p>' . esc_html( WPOG_Request_Mail::text( 'ac_address', determine_locale(), array( 'address' => $user->user_email ) ) ) . '</p>'
+		return '<div class="wpog-rq__notice is-info"><p>' . esc_html( WPOG_Request_Mail::text( 'ac_address', WPOG_Languages::current(), array( 'address' => $user->user_email ) ) ) . '</p>'
 			. self::open_form( 'account_address', $url ) . '<button type="submit" class="wpog-rq__button is-quiet">' . esc_html( WPOG_Texts::get( 'ac_address_btn' ) ) . '</button></form></div>';
 	}
 
@@ -469,15 +469,15 @@ class WPOG_Account {
 			$out .= '<details class="wpog-rq__more"><summary>' . esc_html( WPOG_Texts::get( 'rq_type_erasure' ) ) . '</summary><p>' . esc_html( WPOG_Texts::get( 'rq_type_erasure_d' ) . ' ' . WPOG_Texts::get( 'ac_erase_warning' ) ) . '</p>'
 				. self::open_form( 'account_request', $url ) . '<input type="hidden" name="wpog_type" value="erasure"><button type="submit" class="wpog-rq__button is-danger">' . esc_html( WPOG_Texts::get( 'ac_erase_confirm' ) ) . '</button></form></details>';
 		}
-		return $out ? self::section( WPOG_Texts::get( 'ac_data' ), $out, self::is_verified( $user ) ? WPOG_Texts::get( 'ac_data_help' ) : WPOG_Request_Mail::text( 'ac_data_mail', determine_locale(), array( 'address' => $user->user_email ) ) ) : '';
+		return $out ? self::section( WPOG_Texts::get( 'ac_data' ), $out, self::is_verified( $user ) ? WPOG_Texts::get( 'ac_data_help' ) : WPOG_Request_Mail::text( 'ac_data_mail', WPOG_Languages::current(), array( 'address' => $user->user_email ) ) ) : '';
 	}
 
 	private static function requests_html( $requests ) {
 		$out = '';
 		foreach ( array_slice( $requests, 0, 20 ) as $row ) {
 			$open  = in_array( $row['status'], WPOG_Requests::OPEN, true );
-			$title = WPOG_Texts::get( 'rq_type_' . $row['type'] ) . ( empty( $row['data']['number'] ) ? '' : ' – ' . WPOG_Request_Mail::text( 'ac_order', determine_locale(), array( 'number' => $row['data']['number'] ) ) );
-			$due   = $open && ! in_array( $row['type'], array( 'withdrawal', WPOG_Requests::COMPLAINT ), true ) ? ' · ' . WPOG_Request_Mail::text( 'ac_due', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $row['due_at'] ) ) ) : '';
+			$title = WPOG_Texts::get( 'rq_type_' . $row['type'] ) . ( empty( $row['data']['number'] ) ? '' : ' – ' . WPOG_Request_Mail::text( 'ac_order', WPOG_Languages::current(), array( 'number' => $row['data']['number'] ) ) );
+			$due   = $open && ! in_array( $row['type'], array( 'withdrawal', WPOG_Requests::COMPLAINT ), true ) ? ' · ' . WPOG_Request_Mail::text( 'ac_due', WPOG_Languages::current(), array( 'date' => WPOG_Request_Dates::format( $row['due_at'] ) ) ) : '';
 			$out  .= '<li><span class="wpog-rq__name">' . esc_html( $title ) . '<small>' . esc_html( WPOG_Request_Dates::format( $row['received_at'] ) . ' · ' . $row['reference'] . $due ) . '</small></span><span class="wpog-rq__badge is-' . esc_attr( $row['status'] ) . '">' . esc_html( WPOG_Texts::get( 'st_' . $row['status'] ) ) . '</span></li>';
 		}
 		return '<ul class="wpog-rq__list">' . $out . '</ul>';

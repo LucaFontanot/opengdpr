@@ -16,7 +16,7 @@ class WPOG_WooCommerce_Shop {
 	const COLUMN   = 'wpog_consents';
 
 	public static function init() {
-		add_filter( 'wpog_page_url', array( __CLASS__, 'page_url' ), 10, 2 );
+		add_filter( 'wpog_page_url', array( __CLASS__, 'page_url' ), 10, 3 );
 		add_filter( 'wpog_texts_catalog', array( __CLASS__, 'texts' ) );
 		add_action( 'woocommerce_email_after_order_table', array( __CLASS__, 'email' ), 15, 3 );
 		WPOG_WooCommerce_Order_Documents::init();
@@ -34,10 +34,10 @@ class WPOG_WooCommerce_Shop {
 	}
 
 	/** Use WooCommerce's terms page until one is chosen in this plugin. */
-	public static function page_url( $url, $which ) {
+	public static function page_url( $url, $which, $locale = null ) {
 		if ( '' === $url && 'terms' === $which ) {
 			$id = wc_terms_and_conditions_page_id();
-			return $id > 0 && 'publish' === get_post_status( $id ) ? (string) get_permalink( $id ) : '';
+			return $id > 0 ? WPOG_Languages::page_url( $id, $locale ) : '';
 		}
 		return $url;
 	}

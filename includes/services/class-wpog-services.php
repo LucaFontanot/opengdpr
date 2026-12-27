@@ -195,7 +195,7 @@ class WPOG_Services {
 			return (string) $text;
 		}
 		$text   = array_filter( $text, 'strlen' );
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		if ( isset( $text[ $locale ] ) ) {
 			return $text[ $locale ];
 		}
@@ -214,7 +214,7 @@ class WPOG_Services {
 	private static function per_locale( $text ) {
 		$locales = WPOG_Texts::locales();
 		if ( ! is_array( $text ) ) {
-			$text = array( get_locale() => (string) $text );
+			$text = array( WPOG_Languages::owner() => (string) $text );
 		}
 		$out = array();
 		foreach ( $locales as $locale ) {
@@ -255,7 +255,7 @@ class WPOG_Services {
 
 	/** Durations are stored in English ("2 years"); free text passes through. */
 	public static function duration( $text, $locale = null ) {
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		if ( 'session' === $text ) {
 			return WPOG_Language::pick( 'sessione', 'session', $locale );
 		}

@@ -110,7 +110,7 @@
 			throw new Error( 'document' );
 		}
 		const page = new DOMParser().parseFromString( await r.text(), 'text/html' );
-		const found = [ '.wpog-document', '.wp-block-post-content', '.entry-content', 'article', 'main' ]
+		const found = [ '.wpog-doc', '.wp-block-post-content', '.entry-content', 'article', 'main' ]
 			.map( ( s ) => page.querySelector( s ) ).find( ( e ) => e && e.textContent.trim() );
 		if ( ! found ) {
 			throw new Error( 'document' );

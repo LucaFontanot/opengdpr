@@ -118,10 +118,12 @@ wpog_eq( array( 'it_IT', 'en_US' ), array_slice( array_keys( WPOG_Presets::get( 
 $site = function () {
 	return 'de_AT';
 };
-add_filter( 'locale', $site );
+add_filter( 'pre_option_WPLANG', $site );
+WPOG_Languages::flush();
 wpog_eq( 'DE-Newsletter {company}', WPOG_Presets::get( 'marketing_forms' )['label']['de_AT'], 'a box in the language of the site' );
 wpog_ok( ! isset( WPOG_Presets::get( 'privacy_forms' )['label']['de_AT'] ), 'no copy of the English text under another language' );
-remove_filter( 'locale', $site );
+remove_filter( 'pre_option_WPLANG', $site );
+WPOG_Languages::flush();
 
 /* Administrator: files of the language for regional variants */
 $read_in( 'it_CH' );

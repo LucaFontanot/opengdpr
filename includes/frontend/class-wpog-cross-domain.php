@@ -124,16 +124,12 @@ class WPOG_Cross_Domain {
 			self::$script = '/* OpenGDPR: this domain is not in the list of allowed domains. */';
 			return new WP_REST_Response( null, 403 );
 		}
-		$locale   = is_string( $r['lang'] ) && in_array( $r['lang'], WPOG_Texts::locales(), true ) ? $r['lang'] : get_locale();
-		$switched = switch_to_locale( $locale );
-		self::$script = self::build();
-		if ( $switched ) {
-			restore_previous_locale();
-		}
+		$locale = WPOG_Languages::known( $r['lang'] );
+		self::$script = WPOG_Languages::in( $locale ? $locale : WPOG_Languages::owner(), array( __CLASS__, 'build' ) );
 		return new WP_REST_Response( null, 200 );
 	}
 
-	private static function build() {
+	public static function build() {
 		$config             = WPOG_Public::config();
 		$config['endpoint'] = rest_url( self::NS . self::ROUTE . '/log' );
 		// Page rules of this site mean nothing on another one.

@@ -110,13 +110,13 @@ class WPOG_Withdrawal_Form {
 		}
 		$reason = WPOG_Withdrawal::reason( $product->get_id() );
 		if ( $reason ) {
-			echo '<p class="wpog-withdraw-note"><small>' . esc_html( WPOG_Request_Mail::text( 'wd_product_note', determine_locale(), array( 'reason' => WPOG_Texts::get( 'wx_' . $reason ) ) ) ) . '</small></p>';
+			echo '<p class="wpog-withdraw-note"><small>' . esc_html( WPOG_Request_Mail::text( 'wd_product_note', WPOG_Languages::current(), array( 'reason' => WPOG_Texts::get( 'wx_' . $reason ) ) ) ) . '</small></p>';
 		}
 	}
 
 	private static function period_text( $order ) {
 		$end    = WPOG_Withdrawal::deadline( $order );
-		$locale = determine_locale();
+		$locale = WPOG_Languages::current();
 		if ( '' === $end ) {
 			return WPOG_Request_Mail::text( 'wd_open', $locale, array( 'days' => WPOG_Withdrawal::days() ) );
 		}
@@ -252,7 +252,7 @@ class WPOG_Withdrawal_Form {
 			}
 			// The register has room for every customer, not for everything a robot can send.
 			if ( ! $order && ! WPOG_REST::throttle( 'withdrawal', 60 ) ) {
-				$back( WPOG_Request_Mail::text( 'rq_err_many', determine_locale() ) );
+				$back( WPOG_Request_Mail::text( 'rq_err_many', WPOG_Languages::current() ) );
 				return;
 			}
 			$own = $order && get_current_user_id() && $order->get_customer_id() === get_current_user_id();
@@ -315,7 +315,7 @@ class WPOG_Withdrawal_Form {
 		} else {
 			$out = self::start( $s );
 		}
-		return '<div class="wpog-rq" id="wpog-withdrawal">' . $out . '</div>';
+		return '<div class="wpog-rq' . WPOG_Languages::mark_class() . '" id="wpog-withdrawal"' . WPOG_Languages::mark() . '>' . $out . '</div>';
 	}
 
 	private static function open_form( $action, $class = '' ) {
@@ -353,7 +353,7 @@ class WPOG_Withdrawal_Form {
 
 	private static function order_title( $order ) {
 		$created = $order->get_date_created();
-		return WPOG_Request_Mail::text( 'wd_order_line', determine_locale(), array(
+		return WPOG_Request_Mail::text( 'wd_order_line', WPOG_Languages::current(), array(
 			'number' => $order->get_order_number(),
 			'date'   => $created ? WPOG_Request_Dates::format( gmdate( 'Y-m-d H:i:s', $created->getTimestamp() ) ) : '',
 		) );
@@ -414,7 +414,7 @@ class WPOG_Withdrawal_Form {
 		$out = '';
 		foreach ( $items as $id => $item ) {
 			$uid  = wp_unique_id( 'wpog-i-' );
-			$note = $item['reason'] ? '<small>' . esc_html( WPOG_Request_Mail::text( 'wd_product_note', determine_locale(), array( 'reason' => WPOG_Texts::get( 'wx_' . $item['reason'] ) ) ) ) . '</small>' : '';
+			$note = $item['reason'] ? '<small>' . esc_html( WPOG_Request_Mail::text( 'wd_product_note', WPOG_Languages::current(), array( 'reason' => WPOG_Texts::get( 'wx_' . $item['reason'] ) ) ) ) . '</small>' : '';
 			if ( $item['blocked'] || ! $item['left'] ) {
 				if ( $item['blocked'] ) {
 					$out .= '<li class="is-off"><span class="wpog-rq__name">' . esc_html( $item['name'] ) . $note . '</span></li>';
@@ -470,7 +470,7 @@ class WPOG_Withdrawal_Form {
 	private static function receipt_html( $row ) {
 		// Whether a message left depends on the order, and a stranger must not learn that it exists.
 		$failed = WPOG_Withdrawal::is_proven( $row ) && array_intersect( array( 'mail_failed', 'mail_later' ), $row['data']['flags'] );
-		$text   = WPOG_Request_Mail::text( $failed ? 'wd_receipt_nomail' : 'wd_receipt_text', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $row['received_at'], '', true ) ) );
+		$text   = WPOG_Request_Mail::text( $failed ? 'wd_receipt_nomail' : 'wd_receipt_text', WPOG_Languages::current(), array( 'date' => WPOG_Request_Dates::format( $row['received_at'], '', true ) ) );
 		return WPOG_Request_Form::notice( $failed ? 'info' : 'ok', WPOG_Texts::get( 'wd_receipt_title' ), $text )
 			. '<div class="wpog-rq__receipt"><p><strong>' . esc_html( WPOG_Texts::get( 'wd_ref' ) . ': ' . $row['reference'] ) . '</strong></p><p>' . nl2br( esc_html( $row['statement'] ) ) . '</p></div>'
 			. '<p>' . esc_html( WPOG_Texts::get( WPOG_Withdrawal::next_text( $row ) ) ) . '</p>'

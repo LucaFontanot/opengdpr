@@ -43,11 +43,7 @@ class WPOG_Request_Mail {
 
 	/** Language of the site owner. On translated sites get_locale() is the visitor's. */
 	public static function owner_locale() {
-		$locale = get_option( 'WPLANG' );
-		if ( false === $locale ) {
-			return get_locale();
-		}
-		return $locale ? $locale : 'en_US';
+		return WPOG_Languages::owner();
 	}
 
 	/** Address shown to visitors; the site name when there is none, never the administrator's login address. */

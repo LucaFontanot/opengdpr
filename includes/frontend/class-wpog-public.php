@@ -106,7 +106,7 @@ class WPOG_Public {
 	public static function config( $preview = false ) {
 		$g      = WPOG_Settings::get( 'general' );
 		$design = WPOG_Settings::get( 'design' );
-		$locale = determine_locale();
+		$locale = WPOG_Languages::current();
 		$p      = WPOG_Settings::get( 'profile' );
 
 		$texts = array();
@@ -144,6 +144,7 @@ class WPOG_Public {
 			'css'        => self::css_url(),
 			'customCss'  => WPOG_Design::custom_css(),
 			'lang'       => str_replace( '_', '-', $locale ),
+			'keep'       => '' !== WPOG_Languages::mark( $locale ),
 			'and'        => WPOG_Language::pick( ' e ', ' and ', $locale ),
 			'auto'       => ! self::is_excluded( $g['excluded_pages'] ),
 			'legal'      => ! $preview && self::is_legal_page(),
@@ -229,7 +230,7 @@ class WPOG_Public {
 		$path = '/' . trim( (string) $path, '/' );
 		foreach ( (array) $list as $rule ) {
 			if ( ctype_digit( (string) $rule ) ) {
-				if ( is_singular() && (int) $rule === get_queried_object_id() ) {
+				if ( is_singular() && in_array( (int) $rule, self::page_ids(), true ) ) {
 					return true;
 				}
 				continue;
@@ -248,7 +249,13 @@ class WPOG_Public {
 		foreach ( WPOG_Label::TARGETS as $target ) {
 			$ids[] = (int) WPOG_Settings::get( 'general', $target . '_page_id' );
 		}
-		return is_singular() && in_array( get_queried_object_id(), array_filter( $ids ), true );
+		return is_singular() && (bool) array_intersect( self::page_ids(), array_filter( $ids ) );
+	}
+
+	/** The page being shown and the one it translates: the settings know only the second. */
+	private static function page_ids() {
+		$id = get_queried_object_id();
+		return array( $id, (int) WPOG_Languages::adapter()->original( $id ) );
 	}
 
 	/** Data for forms.js: the only documents it may open in a window. */
@@ -286,7 +293,7 @@ class WPOG_Public {
 	/** [wpog_cookie_table category=""] lists the cookies of the active services. */
 	public static function table_shortcode( $atts ) {
 		$atts = shortcode_atts( array( 'category' => '' ), $atts, 'wpog_cookie_table' );
-		$services = self::services( determine_locale() );
+		$services = self::services( WPOG_Languages::current() );
 		$cats     = in_array( $atts['category'], WPOG_Schema::CATEGORIES, true ) ? array( $atts['category'] ) : self::categories( $services );
 		wp_enqueue_style( 'wpog-forms', self::asset( 'forms.css' ), array(), WPOG_VERSION );
 

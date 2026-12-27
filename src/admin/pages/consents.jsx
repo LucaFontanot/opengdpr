@@ -127,7 +127,7 @@ function Newsletter( { item, integrations, onChange } ) {
 /* Editor */
 
 function ItemEditor( { initial, data, isNew, onSave, onClose, onDelete } ) {
-	const [ locale, setLocale ] = useState( data.locales[ data.locales.length - 1 ] );
+	const [ locale, setLocale ] = useState( data.locales[ 0 ] );
 	const [ asking, setAsking ] = useState( false );
 	const { draft: item, setDraft, dirty, saving, save, discard } = useDraft( initial, onSave );
 	const set = ( path, v ) => setDraft( setIn( item, path, v ) );

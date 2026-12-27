@@ -45,12 +45,14 @@ class WPOG_Consent_Renderer {
 	public static function wrap( $html, $source ) {
 		$design = WPOG_Settings::get( 'design' );
 		return sprintf(
-			'<div class="wpog-consents wpog-consents--%1$s wpog-consents--box-%2$s" data-wpog-source="%3$s" data-wpog-time="%5$d">%4$s</div>',
+			'<div class="wpog-consents wpog-consents--%1$s wpog-consents--box-%2$s%6$s"%7$s data-wpog-source="%3$s" data-wpog-time="%5$d">%4$s</div>',
 			esc_attr( $design['checkbox']['style'] ),
 			esc_attr( $design['checkbox']['box'] ),
 			esc_attr( $source ),
 			$html,
-			time()
+			time(),
+			WPOG_Languages::mark_class(),
+			WPOG_Languages::mark()
 		);
 	}
 

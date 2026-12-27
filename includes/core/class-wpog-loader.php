@@ -15,6 +15,8 @@ class WPOG_Loader {
 		'core/class-wpog-settings',
 		'core/class-wpog-language',
 		'core/class-wpog-texts',
+		'multilingual/class-wpog-multilingual',
+		'multilingual/class-wpog-languages',
 		'core/class-wpog-migrate',
 		'rest/class-wpog-rest',
 		'consents/class-wpog-label',
@@ -55,6 +57,9 @@ class WPOG_Loader {
 	public static function load() {
 		foreach ( self::FILES as $file ) {
 			require_once WPOG_PLUGIN_DIR . 'includes/' . $file . '.php';
+		}
+		foreach ( WPOG_Languages::ORDER as $key ) {
+			require_once WPOG_PLUGIN_DIR . 'includes/multilingual/adapters/class-wpog-multilingual-' . $key . '.php';
 		}
 		foreach ( self::integration_files() as $path ) {
 			require_once $path;

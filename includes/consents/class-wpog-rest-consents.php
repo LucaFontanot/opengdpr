@@ -58,14 +58,16 @@ class WPOG_REST_Consents {
 		if ( ! WPOG_REST::throttle( 'boxes', 300 ) ) {
 			return new WP_Error( 'wpog_slow_down', '', array( 'status' => 429 ) );
 		}
-		$locale = is_string( $r['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Za-z0-9]+)*$/', $r['locale'] ) ? $r['locale'] : null;
+		$locale = WPOG_Languages::valid( $r['locale'] );
 		$ids    = array_slice( explode( ',', is_string( $r['items'] ) ? $r['items'] : '' ), 0, 50 );
 		$out    = array();
 		foreach ( WPOG_Consents::all() as $item ) {
 			if ( $item['active'] && $item['locations'] && in_array( $item['id'], $ids, true ) ) {
 				$out[ $item['id'] ] = array(
 					'token' => WPOG_Consents::token( $item, $locale ),
-					'html'  => WPOG_Consent_Renderer::item_html( $item, false, $locale ),
+					'html'  => WPOG_Languages::in( $locale, function () use ( $item, $locale ) {
+						return WPOG_Consent_Renderer::item_html( $item, false, $locale );
+					} ),
 				);
 			}
 		}

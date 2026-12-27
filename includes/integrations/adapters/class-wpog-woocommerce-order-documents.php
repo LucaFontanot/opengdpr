@@ -125,11 +125,7 @@ class WPOG_WooCommerce_Order_Documents {
 
 	/** Language of the order on sites with several languages, otherwise the one of the message. */
 	private static function order_locale( WC_Order $order ) {
-		$lang = (string) $order->get_meta( 'wpml_language' );
-		if ( '' === $lang && function_exists( 'pll_get_post_language' ) ) {
-			$lang = (string) pll_get_post_language( $order->get_id(), 'locale' );
-		}
-		return '' !== $lang ? $lang : determine_locale();
+		return WPOG_Languages::order_locale( $order );
 	}
 
 	/* ---------- When ---------- */

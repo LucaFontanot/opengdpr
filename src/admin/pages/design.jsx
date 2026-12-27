@@ -333,7 +333,7 @@ function Editor( { settings, textsData } ) {
 	const [ panel, setPanel ] = useState( 'presets' );
 	const [ view, setView ] = useState( 'banner' );
 	const [ device, setDevice ] = useState( 'desktop' );
-	const [ locale, setLocale ] = useState( textsData.locales[ textsData.locales.length - 1 ] );
+	const [ locale, setLocale ] = useState( textsData.locales[ 0 ] );
 	const { draft, setDraft, dirty, saving, save, discard } = useDraft( { design: settings.values.design, texts: textsData.values }, async ( next, base ) => {
 		const design = await post( '/settings/design', next.design );
 		const texts = JSON.stringify( next.texts ) === JSON.stringify( base.texts ) ? next.texts : ( await post( '/texts', next.texts ) ).values;

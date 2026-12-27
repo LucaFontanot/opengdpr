@@ -275,7 +275,7 @@ class WPOG_Setup {
 		$wp   = __( 'WordPress settings', 'opengdpr' );
 		$set( 'company', WPOG_Settings::site_name(), $wp, false );
 		$set( 'email', sanitize_email( get_option( 'admin_email' ) ), $wp, false );
-		$locale = get_locale();
+		$locale = WPOG_Languages::owner();
 		$region = strtoupper( substr( $locale, 3, 2 ) );
 		$known  = array( 'it' => 'IT', 'de' => 'DE', 'fr' => 'FR', 'es' => 'ES', 'nl' => 'NL', 'pl' => 'PL', 'pt' => 'PT', 'el' => 'GR', 'fi' => 'FI' );
 		$guess  = 'en' === substr( $locale, 0, 2 ) ? ( 'GB' === $region ? 'GB' : '' ) : ( $region ? $region : ( isset( $known[ $locale ] ) ? $known[ $locale ] : '' ) );
@@ -403,7 +403,7 @@ class WPOG_Setup {
 			return array( 'profile' => $profile, 'site' => $facts['site'] );
 		};
 		add_filter( 'wpog_document_facts', $use, 99 );
-		$f = new WPOG_Facts( get_locale() );
+		$f = new WPOG_Facts( WPOG_Languages::owner() );
 		remove_filter( 'wpog_document_facts', $use, 99 );
 
 		$situations = array_values( array_filter( array( 'special_data', 'profiling', 'automated', 'ai_features', 'has_dpo' ), function ( $k ) use ( $profile ) {
@@ -496,7 +496,7 @@ class WPOG_Setup {
 				),
 				'pages'        => (object) $pages,
 				'woocommerce'  => $site['shop'] ? array( 'currency' => $site['currency'], 'gateways' => array_values( $site['gateways'] ), 'ships_to' => $site['ships_to'], 'guest_checkout' => $site['guest'], 'reviews' => $site['reviews'] ) : null,
-				'language'     => get_locale(),
+				'language'     => WPOG_Languages::owner(),
 				'languages'    => WPOG_Texts::locales(),
 				'hosting'      => isset( $read['hosting_name'] ) ? $read['hosting_name']['value'] : '',
 			),
@@ -546,7 +546,7 @@ class WPOG_Setup {
 		update_option( self::OFFERED, $offered, false );
 
 		WPOG_Documents::flush();
-		$f = new WPOG_Facts( get_locale() );
+		$f = new WPOG_Facts( WPOG_Languages::owner() );
 		if ( ! isset( $choices['consents'] ) || $choices['consents'] ) {
 			$done['items'] = self::add_items( $f );
 		}

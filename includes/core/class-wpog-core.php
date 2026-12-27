@@ -14,6 +14,7 @@ class WPOG_Core {
 
 	const MODULES = array(
 		'WPOG_Language',
+		'WPOG_Languages',
 		'WPOG_REST',
 		'WPOG_Migrate',
 		'WPOG_Services',
@@ -109,7 +110,7 @@ class WPOG_Core {
 			WPOG_Migrate::keep_scripts();
 		}
 		// An option that does not exist costs a query on every page.
-		foreach ( array( 'wpog_design', 'wpog_texts', 'wpog_requests', 'wpog_captcha', 'wpog_scripts', 'wpog_custom_services', 'wpog_connections', 'wpog_connections_twice' ) as $option ) {
+		foreach ( array( 'wpog_design', 'wpog_texts', 'wpog_requests', 'wpog_captcha', 'wpog_scripts', 'wpog_custom_services', 'wpog_connections', 'wpog_connections_twice', 'wpog_languages' ) as $option ) {
 			add_option( $option, array() );
 		}
 		update_option( 'wpog_db_version', WPOG_Settings::DB_VERSION );

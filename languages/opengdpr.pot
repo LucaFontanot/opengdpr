@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T16:29:34+00:00\n"
+"POT-Creation-Date: 2026-12-27T18:20:19+00:00\n"
 "Project-Id-Version: OpenGDPR 2.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
 "X-Domain: opengdpr\n"
@@ -6364,6 +6364,14 @@ msgstr ""
 #: src/admin/pages/records.jsx
 msgctxt "cookie categories"
 msgid "Refused"
+msgstr ""
+
+#: src/admin/pages/records.jsx
+msgid "Services allowed"
+msgstr ""
+
+#: src/admin/pages/records.jsx
+msgid "Services refused"
 msgstr ""
 
 #: src/admin/pages/records.jsx

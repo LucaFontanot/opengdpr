@@ -43,6 +43,7 @@ opengdpr.php       Header, constants, WooCommerce compatibility (HPOS, block che
 uninstall.php         Deletes the data only if the owner asked for it in the settings
 includes/
   core/               Boot, loader, settings, schema, texts, language, upgrade from 1.x
+  multilingual/       Languages of the site; one file per multilingual plugin in adapters/
   rest/               Route helpers, throttling, settings, texts, pages, export and import
   services/           Library of services, the site's own choices, cookie database, adverts
     connections/      Services that need only an ID: what to ask and the provider's code
@@ -89,6 +90,7 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_Schema` | Type, default and limits of every setting. Defaults, sanitising and the admin controls all come from it |
 | `WPOG_Settings` | Reads and saves the setting groups; addresses of the legal pages; names of the site and of pages as plain text |
 | `WPOG_Texts` | Texts for visitors: the owner's version, then the built-in one |
+| `WPOG_Languages`, `WPOG_Multilingual` | Languages of the site, whichever plugin manages them; contract of an adapter, and the answer for a site with one language |
 | `WPOG_Language` | Language of the visitors' texts, regional variants, plurals, dates |
 | `WPOG_Migrate` | From 1.x to 2.0, in steps; database lock; keeps the data when the old plugin is deleted |
 | `WPOG_REST` | `admin()` and `open()` to register routes, `throttle()`, routes for settings, texts, pages, export and import |
@@ -129,6 +131,10 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_Admin` | Menu "OpenGDPR", page shell, `window.wpogAdmin` |
 
 Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (Connect services), `wpog-codes` (Buttons & codes), `wpog-consents`, `wpog-documents`, `wpog-requests`, `wpog-records`, `wpog-settings`, and `wpog-setup`, which is not in the menu. The pages are in `src/admin/pages/`, shared parts in `src/admin/ui/`.
+
+### Multilingual plugins
+
+`opentranslate` OpenTranslate, `polylang` Polylang, `wpml` WPML, `translatepress` TranslatePress, `weglot` Weglot, `qtranslate` qTranslate-XT, `gtranslate` GTranslate, in this order when more than one is active (`WPOG_Languages::ORDER`). The class is `WPOG_Multilingual_` plus the key.
 
 ### Integrations
 
@@ -171,6 +177,7 @@ Left by 1.x: `wpog_form_consent_log` and `wpog_terms_consent_log` are copied to 
 | `wpog_consents`, `wpog_consents_history` | Consent boxes; versions replaced in the last 90 days, for forms still open or cached |
 | `wpog_services`, `wpog_custom_services`, `wpog_scripts` | Choices about services, the owner's services, custom snippets. The snippets run only while `general.advanced` is on |
 | `wpog_connections`, `wpog_connections_twice` | Connected services `{ slug: { active, values } }`; pages where one of them was met a second time |
+| `wpog_languages` | Last list of languages given by the multilingual plugin, for the moments when it cannot answer yet |
 | `wpog_cross_domains` | Other sites that may load the banner |
 | `wpog_documents` | For each document: order, hidden sections, own sections and texts added to a section (`custom`), rewritten sentences (`phrases`, `{ locale: { built-in text: the owner's } }`) |
 | `wpog_captcha_secret`, `wpog_captcha_state` | Secret key of the check against robots, never sent to a browser, shown or exported; mark of the keys that were tried, last failure |
@@ -294,7 +301,7 @@ Filters:
 
 | Area | Filters |
 |---|---|
-| Settings and texts | `wpog_schema`, `wpog_texts_catalog`, `wpog_visitor_texts`, `wpog_page_url`, `wpog_design_presets`, `wpog_menu_badge` |
+| Settings and texts | `wpog_multilingual_adapter`, `wpog_schema`, `wpog_texts_catalog`, `wpog_visitor_texts`, `wpog_page_url`, `wpog_design_presets`, `wpog_menu_badge` |
 | Services and blocking | `wpog_services_library`, `wpog_connections_catalogue`, `wpog_own_hosts`, `wpog_blocker_runs`, `wpog_block_dependent`, `wpog_gate_script`, `wpog_public_config`, `wpog_used_categories`, `wpog_scan_urls` |
 | Consents | `wpog_consent_must_confirm`, `wpog_consents_for_location`, `wpog_integrations`, `wpog_custom_forms` |
 | Documents | `wpog_document_sections`, `wpog_document_facts`, `wpog_document_fingerprint`, `wpog_dpf_valid` |
@@ -349,6 +356,9 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 ## 11. Rules for changes
 
 - **Same page for everybody.** No output that depends on the visitor's cookie. What differs is decided in the browser or in an uncached answer.
+- **Languages are asked only to `WPOG_Languages`.** `current()` is the visitor's, `owner()` that of who runs the site. `get_locale()` and `determine_locale()` can be either on a translated site: only the screens for administrators use them. A language never says which country's law applies.
+- **A document does not depend on the page that asks for it.** It is built inside `WPOG_Languages::in()`, and `WPOG_Facts::site()` reads the site in the language of the owner. Otherwise every visit in another language would write a new version (`multilingual-test.php`).
+- **What another plugin would translate once more is marked** with `WPOG_Languages::mark()`: the text shown must be the text in the proof.
 - **Proofs are never edited.** A withdrawal is a new row. Only two things touch old rows: erasure of a person, which blanks IP, browser and account, and the retention period.
 - **What was shown is signed.** A form sends the signed version and language of its texts, so the proof holds the text that was really on the page.
 - **A consent can never be mandatory** and no box is pre-ticked. A privacy policy is information (`notice`), not something to accept.
@@ -382,6 +392,7 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 ### How to add
 
 - **An integration:** `includes/integrations/adapters/class-wpog-<name>.php` with a class that extends `WPOG_Integration` (`WPOG_Adapter` for forms, `WPOG_Audience` for newsletters). Implement `key()`, `name()`, `available()` and `register()`; `forms()`, `lists()` with `standing()`, `add()`, `ask()` and `unsubscribe()` (`WPOG_Adapter::subscribe()` chooses between adding and asking; call `confirmed()` when the host reports the click), `group()` and `note()` when they apply. The file is found by itself. A box is placed with `key` or `key:*` for all forms, `key:12` for one.
+- **A multilingual plugin:** a class that extends `WPOG_Multilingual` in `includes/multilingual/adapters/` and its key in `WPOG_Languages::ORDER`. `publish_page()` never replaces what the owner wrote. From another plugin: `wpog_multilingual_adapter`.
 - **A service:** one `$add( … )` in `includes/services/library.php`; the head of the file explains the fields. From another plugin: `wpog_services_library`. `shares` names services that use the same addresses: the addresses count for the one that is active. Set `verified` only after a check against the vendor's own documentation.
 - **The cookie list:** `npm run cookies` before a release. `includes/services/cookies.json` is built, do not edit it by hand: the entries of the Open Cookie Database are copied as they are, those with an id `local-…` only add names it does not have and are kept from one build to the next. `npm run cookies -- open.json more.json` adds another list; an entry that says only the service has no category and no description. Sites load the new file when `WPOG_VERSION` changes. `includes/services/cookies-license.txt` is the licence of the Open Cookie Database and must stay beside it.
 - **A connection** (a service that needs only an ID): the service must be in the library. Add its slug to a file in `includes/services/connections/` with `group`, `fields`, `code`, `place`, `link` to the help page of the provider and, when the owner must know something, `note`. Each field has `label`, `example`, `pattern` and `find`, which takes the value from a pasted snippet. For a field with `options`, `find` is a list `{ option: expression }`, so that a pasted snippet also sets the region. `case` is `lower`, or `host` to change only the name of the server. The delimiter of the expressions is `~`. The code must be the one the provider documents, without `<noscript>`, comments, `document.write` or `document.currentScript`, because it runs later. `connections-test.php` and `connect.spec.js` check every entry. From another plugin: `wpog_connections_catalogue`.
@@ -420,7 +431,7 @@ tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both ch
 - The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
 
 ```
-# PHP: blocker, captcha, checks, connections, consents, cookies, core, documents, forms, frontend, instructions, language, order-documents, requests, scanner, services, setup, woocommerce
+# PHP: blocker, captcha, checks, connections, consents, cookies, core, documents, forms, frontend, instructions, language, multilingual, order-documents, requests, scanner, services, setup, woocommerce
 docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```
@@ -453,7 +464,7 @@ The host plugins are installed in their latest version, so the checks can fail a
 
 - English and Italian texts for visitors are written side by side in the code.
 - `WPOG_Language` looks for other languages in `languages/visitors/<language>.php`, as `{ English text: translation }`. Regional variants use the file of their language; without a translation the text appears in English.
-- The language follows WordPress, or WPML and Polylang on sites with several languages.
+- The language follows WordPress or the multilingual plugin of the site (`WPOG_Languages`). Publishing a document also puts it on the page of every other language.
 - The admin interface uses the usual WordPress files, `languages/opengdpr-<locale>.po`, `.mo` and `.json`.
 - `languages/opengdpr-<locale>.l10n.php` holds the same texts as the `.mo`. WordPress prefers it because PHP keeps it in memory: the `.mo` would be read again on every request. The i18n tool writes both.
 - `tools/i18n.mjs` (`npm run i18n`) collects the texts and updates every language in its list `LANGUAGES`: Italian, German, French, Spanish, Dutch, Polish, Portuguese. All are complete.
@@ -473,6 +484,7 @@ The host plugins are installed in their latest version, so the checks can fail a
 - The documents of an order are files that exist only while the e-mail is sent. A plugin that keeps messages in a queue and sends them in a later request must copy the attachments, or they are missing. Orders of a point of sale have no attachments.
 - A complaint of the United Kingdom is acknowledged after the person has opened the link in the first e-mail. Those never confirmed stay in the register for thirty days: the owner has to look at them.
 - The rules in `WPOG_National` were read in official sources in December 2026 and not checked by lawyers of each country. The extension of the guarantee after a repair (Directive (EU) 2024/1799) is written in full only for Italy; elsewhere the text says that the law may extend the period. Codes of conduct and the cancellation button for subscriptions of German law are not provided.
+- The adapters for OpenTranslate 2.1 and Polylang were tried on the real plugins. Those for WPML, Weglot, TranslatePress, qTranslate-XT and GTranslate are written against their public functions and not yet tried. With the free GTranslate the browser translates and the server never learns the language.
 - One profile, one country and one set of documents per site, also when the site has several languages.
 - FluentCRM can only ask people who receive nothing yet, so a subscriber who is not on a list is not added to it by a form. Mailchimp does not tell the site who confirmed: the proof stays `unconfirmed`. It also asks once per audience, so a box connected to several audiences sends several messages. Newsletter asks unsubscribed people only when its own setting for them allows it.
 - `[wpog_consents]` cannot notice a form sent without its hidden field. Code that handles the form should call `wpog_consents_errors()`.

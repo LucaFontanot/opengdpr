@@ -103,9 +103,9 @@ class WPOG_WooCommerce_Blocks {
 
 	public static function script_data() {
 		return array(
-			'items'   => self::script_items( determine_locale() ),
+			'items'   => self::script_items( WPOG_Languages::current() ),
 			'box'     => WPOG_Settings::get( 'design' )['checkbox']['box'],
-			'locale'  => determine_locale(),
+			'locale'  => WPOG_Languages::current(),
 			'native'  => ! self::replaces_native(),
 			'account' => ! is_user_logged_in() && WC()->checkout()->is_registration_required(),
 		);
@@ -203,14 +203,20 @@ class WPOG_WooCommerce_Blocks {
 		$account  = ! $existing && ! is_user_logged_in() && ( ! empty( $request['create_account'] ) || WC()->checkout()->is_registration_required() );
 		$items    = $existing ? WPOG_WooCommerce_Shop::pay_items( $order ) : WPOG_Consents::for_location( WPOG_WooCommerce_Shop::CHECKOUT, '', $ctx );
 
+		// The page says its language: this answer comes from an address that may have none.
+		$locale = WPOG_Languages::valid( isset( $sent['locale'] ) ? $sent['locale'] : null );
+		$locale = $locale ? $locale : WPOG_Languages::current();
+
 		self::$accepted = array(
 			'items'   => $items,
 			'account' => $account ? WPOG_WooCommerce_Shop::register_items( $ctx ) : array(),
 			'values'  => $values,
-			'locale'  => ! empty( $sent['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Za-z0-9]+)*$/', $sent['locale'] ) ? $sent['locale'] : determine_locale(),
+			'locale'  => $locale,
 		);
 
-		$errors = WPOG_Consent_Renderer::errors( array_merge( $items, self::$accepted['account'] ), $values );
+		$errors = WPOG_Languages::in( $locale, function () use ( $items, $values ) {
+			return WPOG_Consent_Renderer::errors( array_merge( $items, self::$accepted['account'] ), $values );
+		} );
 		if ( ! $errors ) {
 			// A payment button on a product or cart page never showed the items.
 			if ( ! $asked ) {
@@ -218,12 +224,14 @@ class WPOG_WooCommerce_Blocks {
 			}
 			return;
 		}
-		$message = $asked ? implode( ' ', $errors ) : WPOG_Texts::get( 'shop_confirm_at_checkout' );
+		$message = $asked ? implode( ' ', $errors ) : WPOG_Texts::get( 'shop_confirm_at_checkout', $locale );
 		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the message is escaped; the rest is data for a JSON answer.
 		throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'wpog_consent_required', esc_html( $message ), 400, array(
 			'items' => array_keys( $errors ),
 			// Lets the page replace texts that changed since it was opened.
-			'texts' => self::script_items( self::$accepted['locale'] ),
+			'texts' => WPOG_Languages::in( $locale, function () use ( $locale ) {
+				return self::script_items( $locale );
+			} ),
 		) );
 		// phpcs:enable
 	}

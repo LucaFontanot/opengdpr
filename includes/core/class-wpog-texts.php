@@ -22,7 +22,7 @@ class WPOG_Texts {
 	}
 
 	public static function get( $key, $locale = null ) {
-		$locale = $locale ? $locale : determine_locale();
+		$locale = $locale ? $locale : WPOG_Languages::current();
 		$lang   = WPOG_Language::code( $locale );
 		$saved  = get_option( self::OPTION, array() );
 		if ( ! empty( $saved[ $locale ][ $key ] ) ) {
@@ -66,17 +66,8 @@ class WPOG_Texts {
 		do_action( 'wpog_settings_updated', 'texts', $saved );
 	}
 
-	/** Site languages: WPML, Polylang, or the WordPress locale. */
+	/** Locales of the site, the default one first. */
 	public static function locales() {
-		$out = array();
-		if ( function_exists( 'pll_languages_list' ) ) {
-			$out = (array) pll_languages_list( array( 'fields' => 'locale' ) );
-		} elseif ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
-			foreach ( (array) apply_filters( 'wpml_active_languages', null ) as $l ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of WPML.
-				$out[] = $l['default_locale'];
-			}
-		}
-		$out[] = get_locale();
-		return array_values( array_unique( array_filter( $out ) ) );
+		return WPOG_Languages::locales();
 	}
 }

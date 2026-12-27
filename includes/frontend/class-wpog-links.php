@@ -166,7 +166,7 @@ class WPOG_Links {
 	public static function payload() {
 		$links = array();
 		foreach ( self::names() as $to => $name ) {
-			$links[] = array( 'to' => $to, 'name' => $name, 'text' => self::text( $to, get_locale() ), 'url' => self::url( $to ) );
+			$links[] = array( 'to' => $to, 'name' => $name, 'text' => self::text( $to, WPOG_Languages::owner() ), 'url' => self::url( $to ) );
 		}
 		$menus = array();
 		foreach ( current_user_can( 'edit_theme_options' ) ? wp_get_nav_menus() : array() as $menu ) {
@@ -201,7 +201,7 @@ class WPOG_Links {
 		$label = is_string( $r['label'] ) ? sanitize_text_field( $r['label'] ) : '';
 		$done  = wp_update_nav_menu_item( $menu->term_id, 0, array(
 			'menu-item-type'   => 'custom',
-			'menu-item-title'  => wp_slash( $label ? $label : self::text( $to, get_locale() ) ),
+			'menu-item-title'  => wp_slash( $label ? $label : self::text( $to, WPOG_Languages::owner() ) ),
 			'menu-item-url'    => $url,
 			'menu-item-status' => 'publish',
 		) );
