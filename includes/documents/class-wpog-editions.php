@@ -245,14 +245,22 @@ class WPOG_Editions {
 			'list'  => $data,
 		);
 		$name = '' === $now ? $t( 'edition_general' ) : $t( 'edition_for', array( '{country}' => self::name( $now, $locale ) ) );
+		$json = WPOG_Public::json( $what );
+		$key  = 'e' . substr( md5( $json ), 0, 12 );
+		self::register();
 		wp_enqueue_script( 'wpog-editions' );
-		return '<div class="wpog-doc__edition' . WPOG_Languages::mark_class( $locale ) . '" lang="' . esc_attr( WPOG_Language::used( $locale ) ) . '" data-wpog-editions="' . esc_attr( wp_json_encode( $what ) ) . '"' . WPOG_Languages::mark( $locale ) . '>'
+		wp_add_inline_script( 'wpog-editions', '(window.WPOG_EDITIONS=window.WPOG_EDITIONS||{}).' . $key . '=' . $json . ';', 'before' );
+		return '<div class="wpog-doc__edition' . WPOG_Languages::mark_class( $locale ) . '" lang="' . esc_attr( WPOG_Language::used( $locale ) ) . '" data-wpog-editions="' . esc_attr( $key ) . '"' . WPOG_Languages::mark( $locale ) . '>'
 			. '<p role="status">' . esc_html( $name ) . '</p><details><summary>' . esc_html( $t( 'edition_choose' ) ) . '</summary><ul>' . implode( '', $items ) . '</ul></details></div>';
+	}
+
+	/** Not in a hook: block themes build the page before the scripts are registered, and data for an unknown script are lost. */
+	private static function register() {
+		wp_register_script( 'wpog-editions', WPOG_PLUGIN_URL . 'assets/public/editions.js', array(), WPOG_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 	}
 
 	/** In the checkout the links to the documents follow the country of the order. */
 	public static function enqueue() {
-		wp_register_script( 'wpog-editions', WPOG_PLUGIN_URL . 'assets/public/editions.js', array(), WPOG_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! self::all() ) {
 			return;
 		}
@@ -264,6 +272,7 @@ class WPOG_Editions {
 			}
 		}
 		if ( $links ) {
+			self::register();
 			wp_enqueue_script( 'wpog-editions' );
 			wp_add_inline_script( 'wpog-editions', 'window.WPOG_EDITION_LINKS=' . WPOG_Public::json( $links ) . ';', 'before' );
 		}

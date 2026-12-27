@@ -392,8 +392,32 @@ $h  = $call( 'minimal', $in );
 wpog_ok( ! preg_match( '#\s(src|href|srcset)=["\']?https://#', $h ) && false !== strpos( $h, "src='/own.js'" ) && false !== strpos( $h, "src='/a.jpg'" ), 'simple pass: known addresses wait, own files stay' );
 wpog_ok( 1 === substr_count( $h, 'id="wpog-gate"' ) && strpos( $h, 'id="wpog-gate"' ) < strpos( $h, '<title>' ), 'simple pass: with the gate' );
 wpog_eq( array( 'google-fonts', 'google-fonts', 'google-analytics', 'meta-pixel', 'youtube', 'youtube' ), preg_match_all( '/<\w+[^>]*? data-wpog-key="[0-9a-f]{20}" data-wpog-service="([^"]+)"/', $h, $m ) ? $m[1] : array(), 'simple pass: the usual marks' );
+// Texts of strangers inside attributes: what was a value stays a value.
+$yt = 'https://www.youtube.com/embed/a';
+foreach ( array(
+	'an address in a title, across its end'   => "<img title='x src=\"$yt ' alt=\" onerror=alert(1) x=\"\" src=\"$yt\">",
+	'a tag in a title'                        => "<div title=\"<img src=$yt onerror=alert(1) x=\">x</div>",
+	'a tag in a title, with the other quotes' => "<div title='<iframe src=\"$yt\" onload=alert(1) >'>x</div>",
+	'entities written twice'                  => "<iframe srcdoc=\"&lt;iframe src=$yt title=&amp;quot;onload=alert(1)&amp;quot;>\" src=\"$yt?a=&amp;quot; onload=alert(1)\"></iframe>",
+	'marks written by hand'                   => "<iframe src=\"$yt\" data-wpog-rest='{\"onload\":\"alert(1)\"}' data-wpog-type=\"x\"></iframe>",
+	'a comment and a field'                   => "<!-- <img src=$yt> --><textarea><img src=$yt onerror=alert(1)></textarea><p title=\"-->\">x</p>",
+) as $what => $piece ) {
+	$names = function ( $html ) {
+		$list = array();
+		$tags = new WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag() ) {
+			$list[] = $tags->get_tag() . ' ' . implode( ' ', array_filter( (array) $tags->get_attribute_names_with_prefix( 'on' ) ) );
+		}
+		return $list;
+	};
+	$done = $call( 'minimal', "<p>$piece</p>" );
+	$tags = new WP_HTML_Tag_Processor( $done );
+	$rest = $tags->next_tag( 'iframe' ) ? (string) $tags->get_attribute( 'data-wpog-rest' ) : '';
+	wpog_eq( $names( "<p>$piece</p>" ), $names( $done ), "simple pass, $what: no new tag and no new event" );
+	wpog_ok( '' === $rest || ( is_array( json_decode( $rest, true ) ) && false === strpos( $rest, '"onload"' ) ), "simple pass, $what: the marks are ours" );
+}
 $t = microtime( true );
-foreach ( array( '<iframe a="', "<img '", '<script ' . str_repeat( 'src=', 9 ), '<!DOCTYPE html><', '<style>' ) as $piece ) {
+foreach ( array( '<iframe a="', "<img '", '<script ' . str_repeat( 'src=', 9 ), '<!DOCTYPE html><', '<style>', '<textarea>', '<!--', '<a b=', '</a "' ) as $piece ) {
 	try {
 		$call( 'minimal', '<html>' . str_repeat( $piece, 40000 ) );
 	} catch ( RuntimeException $e ) {

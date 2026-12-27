@@ -23,7 +23,9 @@ test.beforeAll( () => {
 		$old = get_user_by( 'login', 'countries-e2e' );
 		if ( $old ) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( $old->ID ); }
 		$user = wp_insert_user( array( 'user_login' => 'countries-e2e', 'user_pass' => '${ PASSWORD }', 'user_email' => 'countries@e2e.test', 'role' => 'administrator' ) );
-		$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Countries e2e', 'post_content' => '<!-- wp:wpog/document {"type":"cookie"} /-->' ) );
+		// What an author could write by hand: it must stay without effect.
+		$bad = esc_attr( wp_json_encode( array( 'mode' => 'offer', 'where' => rest_url( 'wpog/v2/where' ), 'now' => '', 'lang' => 'it_IT', 'own' => array( 'it_IT' ), 'found' => 'x', 'read' => 'read', 'list' => array( 'DE' => array( 'offer' => 'x', 'urls' => array( 'it_IT' => 'javascript:void(window.hit=1)' ) ) ) ) ) );
+		$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Countries e2e', 'post_content' => wp_slash( '<!-- wp:html --><div id="bad" data-wpog-editions="' . $bad . '"><p>x</p></div><div data-wpog-editions="constructor"><p>x</p></div><!-- /wp:html --><!-- wp:wpog/document {"type":"cookie"} /-->' ) ) );
 		update_option( 'wpog_editions', array() );
 		update_option( 'wpog_geo', array() );
 		WPOG_Settings::update( 'general', array( 'cookie_page_id' => $id ) );
@@ -94,6 +96,10 @@ test( 'a version for a country, from the panel to the visitor', async ( { page, 
 	await expect( german.locator( '.wpog-doc__edition p span' ) ).not.toBeEmpty();
 	expect( german.url() ).not.toContain( '#' );
 	expect( await german.evaluate( () => [ window.name, ...Object.keys( sessionStorage ), ...Object.keys( localStorage ) ].filter( ( k ) => /wpog|country|DE/i.test( k ) ) ) ).toEqual( [] );
+
+	const choice = await visit( 'DE', { locale: 'it-IT' } );
+	await expect( choice.locator( '#bad' ) ).toHaveCount( 1 );
+	await expect( choice.locator( '[data-wpog-editions] a[href^="javascript"]' ) ).toHaveCount( 0 );
 
 	// A browser in German gets the text in German.
 	const speaks = await visit( 'DE', { locale: 'de-DE' } );

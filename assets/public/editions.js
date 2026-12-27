@@ -11,7 +11,13 @@
 	/* The version for the country of the visitor */
 
 	function box( root ) {
-		var set = JSON.parse( root.getAttribute( 'data-wpog-editions' ) );
+		// Authors can write this attribute, so it is only the name of data printed by the server.
+		var all = W.WPOG_EDITIONS || {};
+		var key = root.getAttribute( 'data-wpog-editions' );
+		if ( ! Object.prototype.hasOwnProperty.call( all, key ) ) {
+			return;
+		}
+		var set = all[ key ];
 		var asked = new URLSearchParams( location.search ).has( 'wpog_country' );
 		if ( asked && FOUND === location.hash ) {
 			// This script came here by itself a moment ago: say so.

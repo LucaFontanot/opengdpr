@@ -376,41 +376,73 @@ class WPOG_Blocker {
 			}
 			$out = '';
 			foreach ( array( 'data-wpog-key' => self::$key, 'data-wpog-service' => $slug, 'data-wpog-category' => $category ) + $more as $name => $value ) {
-				$out .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+				// Not esc_attr(), which leaves entities as they are: the browser would read another text.
+				$out .= ' ' . $name . '="' . htmlspecialchars( (string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' ) . '"';
 			}
 			self::$found[ $slug ] = true;
 			return $out;
 		};
 		$out    = '';
-		$at     = 0;
+		$at     = 0; // What comes before is already in $out.
+		$from   = 0; // Where the reading goes on.
 		$length = strlen( $html );
-		while ( preg_match( '#<(script|style|iframe|frame|embed|object|img|image|use|link|video|audio|source|track|input)(?=[\s/>])#i', $html, $m, PREG_OFFSET_CAPTURE, $at ) ) {
-			// Quotes count only after an equals sign, as in browsers.
-			if ( ! preg_match( '#\G((?:=\s*+(?:"[^"]*+"|\'[^\']*+\')|[^>])*+)>#', $html, $inner, PREG_OFFSET_CAPTURE, $m[0][1] + strlen( $m[0][0] ) ) ) {
+		// The page is read from its start, tag by tag, attribute by attribute, as browsers do.
+		// A search for names anywhere would also find them inside the value of another attribute.
+		$space = '[\t\n\f\r ]';
+		$pair  = '(=?[^\t\n\f\r />=]*+)(?:' . $space . '*+=' . $space . '*+("[^"]*+"|\'[^\']*+\'|[^\t\n\f\r >"\'][^\t\n\f\r >]*+|(?=>))|(?!' . $space . '*+=))';
+		while ( preg_match( '~<(?:(!--)|([!?]|/(?![a-z]))|(/?[a-z][^\t\n\f\r />]*+))~i', $html, $m, PREG_OFFSET_CAPTURE, $from ) ) {
+			$start = $m[0][1];
+			$from  = $start + strlen( $m[0][0] );
+			if ( ! isset( $m[3] ) ) {
+				$comment = '' !== $m[1][0];
+				if ( ! preg_match( $comment ? '~\G(?:-?>|.*?--!?>)~s' : '~\G[^>]*+>~', $html, $end, 0, $from ) ) {
+					break;
+				}
+				$from += strlen( $end[0] );
+				continue;
+			}
+			if ( ! preg_match( '~\G((?:[\t\n\f\r /]++|(?=[^>])' . $pair . ')*+)>~', $html, $inner, 0, $from ) ) {
 				break; // Never closed: browsers show nothing of what follows.
 			}
-			$m[0][0] .= $inner[0][0];
-			$m[2]     = $inner[1];
-			$name  = strtolower( $m[1][0] );
-			$end   = $m[0][1] + strlen( $m[0][0] );
-			$out  .= substr( $html, $at, $m[0][1] - $at );
+			$from += strlen( $inner[0] );
+			$name  = strtolower( $m[3][0] );
 			$text  = '';
-			if ( 'script' === $name || 'style' === $name ) {
-				$close = stripos( $html, '</' . $name, $end );
+			if ( in_array( $name, array( 'script', 'style', 'textarea', 'title', 'xmp', 'noembed', 'noframes', 'iframe' ), true ) ) {
+				$close = stripos( $html, '</' . $name, $from );
 				$close = false === $close ? $length : $close;
-				$text  = substr( $html, $end, $close - $end );
-				$end   = $close;
+				$text  = substr( $html, $from, $close - $from );
+				$from  = $close;
 			}
-			$at    = $end;
+			if ( ! in_array( $name, array( 'script', 'style', 'iframe', 'frame', 'embed', 'object', 'img', 'image', 'use', 'link', 'video', 'audio', 'source', 'track', 'input' ), true ) ) {
+				continue;
+			}
 			$slug  = null;
 			$rest  = array();
 			$url   = null;
-			$attrs = preg_replace_callback( '/(?<=[\s"\'\/])(src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-litespeed-src|href|xlink:href|imagesrcset|data|poster|srcdoc)\s*+=\s*+("[^"]*+"|\'[^\']*+\'|[^\s>"\']++)/i', function ( $a ) use ( $ask, $name, &$slug, &$rest, &$url ) {
-				$key   = strtolower( $a[1] );
-				$value = html_entity_decode( trim( $a[2], '"\'' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-				$found = $ask( preg_match( '/set$|doc$/', $key ) ? 'rough_service' : 'service_at', $value, in_array( $name, array( 'script', 'iframe' ), true ) );
+			$attrs = '';
+			$has   = array( 'type' => '', 'rel' => '', 'id' => '' );
+			preg_match_all( '~(?=[^\t\n\f\r />])' . $pair . '~', $inner[1], $pairs, PREG_SET_ORDER );
+			$seen = array();
+			foreach ( $pairs as $a ) {
+				$key = strtolower( $a[1] );
+				// The first of two attributes with the same name counts. Marks in the content are not ours.
+				if ( isset( $seen[ $key ] ) || 0 === strpos( $key, 'data-wpog-' ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+				$value        = isset( $a[2] ) ? $a[2] : '';
+				if ( '' !== $value && false !== strpos( '"\'', $value[0] ) ) {
+					$value = substr( $value, 1, -1 );
+				}
+				$value = html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				if ( isset( $has[ $key ] ) ) {
+					$has[ $key ] = trim( $value );
+				}
+				$found = preg_match( '/^(?:src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-litespeed-src|href|xlink:href|imagesrcset|data|poster|srcdoc)$/', $key )
+					? $ask( preg_match( '/set$|doc$/', $key ) ? 'rough_service' : 'service_at', $value, in_array( $name, array( 'script', 'iframe' ), true ) ) : null;
 				if ( ! $found ) {
-					return $a[0];
+					$attrs .= ' ' . $a[0];
+					continue;
 				}
 				$slug = $found;
 				if ( in_array( $name, array( 'script', 'iframe', 'img', 'link' ), true ) && preg_match( '/src$|^href$/', $key ) ) {
@@ -418,20 +450,19 @@ class WPOG_Blocker {
 				} else {
 					$rest[ $key ] = $value;
 				}
-				return '';
-			}, $m[2][0] );
-			if ( 'link' === $name && ! preg_match( '/stylesheet|preload|prefetch|preconnect|icon|manifest/i', $m[2][0] ) ) {
+			}
+			if ( 'link' === $name && ! preg_match( '/stylesheet|preload|prefetch|preconnect|icon|manifest/i', $has['rel'] ) ) {
 				$slug = null;
 			}
-			$type = preg_match( '/(?<=[\s"\'])type\s*+=\s*+["\']?([^"\'\s>]++)/i', $m[2][0], $t ) ? $t[1] : '';
-			if ( ! $slug && '' !== $text && ( 'style' === $name || self::is_code( $type ) ) && ! preg_match( '/\sid=["\']wpog-/', $m[2][0] ) ) {
+			$type = $has['type'];
+			if ( ! $slug && '' !== $text && ( 'style' === $name || ( 'script' === $name && self::is_code( $type ) ) ) && 0 !== strpos( $has['id'], 'wpog-' ) ) {
 				$slug = 'style' === $name ? $ask( 'rough_service', $text, false ) : $ask( 'code_service', $text, false );
 			}
 			if ( ! $slug ) {
-				$out .= $m[0][0] . $text;
-				continue;
+				continue; // Copied as it is with the next piece.
 			}
-			// The first of two attributes with the same name counts.
+			$out .= substr( $html, $at, $start - $at );
+			$at   = $from;
 			if ( 'style' === $name ) {
 				$out .= '<style type="text/plain"' . $marks( $slug, array( 'data-wpog-css' => $text ) ) . '>';
 				continue;
@@ -445,7 +476,7 @@ class WPOG_Blocker {
 			} elseif ( $rest ) {
 				$more['data-wpog-rest'] = wp_json_encode( $rest, JSON_UNESCAPED_SLASHES );
 			}
-			$out .= '<' . $m[1][0] . ( 'script' === $name ? ' type="text/plain"' : '' ) . $marks( $slug, $more ) . $attrs . '>' . $text;
+			$out .= '<' . $name . ( 'script' === $name ? ' type="text/plain"' : '' ) . $marks( $slug, $more ) . $attrs . '>' . $text;
 		}
 		if ( preg_last_error() ) {
 			throw new \RuntimeException( 'The page is too long for the simple pass.' );

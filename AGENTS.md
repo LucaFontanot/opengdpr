@@ -369,7 +369,7 @@ Scheduled: `wpog_scan_step` (next ten pages of the weekly look), `wpog_daily_eve
 | `WPOG_GATE` | Inline, first script of the page: configuration, matching, restoring of blocked elements |
 | `WPOG_OPTOUT` | `open()`, `set( true or false )`, `opted()`, `denies()`: opt-out for the USA |
 | `__gpp`, `__tcfapi` | Interfaces defined by the advertising industry, only when switched on |
-| `WPOG_ADVERTISING`, `WPOG_GPP_CONFIG`, `WPOG_TCF`, `WPOG_LAYER`, `WPOG_OPTOUT_BLOCK`, `WPOG_CONFIG`, `WPOG_PREVIEW`, `WPOG_DOCS`, `WPOG_BOXES`, `WPOG_CAPTCHA`, `WPOG_DOCUMENT_BLOCK`, `WPOG_EDITION_LINKS`, `WPOG_LINK_BLOCK`, `WPOG_PROBE`, `wpogCheckoutBlock`, `wpogAdmin` | Data for one script each. Internal |
+| `WPOG_ADVERTISING`, `WPOG_GPP_CONFIG`, `WPOG_TCF`, `WPOG_LAYER`, `WPOG_OPTOUT_BLOCK`, `WPOG_CONFIG`, `WPOG_PREVIEW`, `WPOG_DOCS`, `WPOG_BOXES`, `WPOG_CAPTCHA`, `WPOG_DOCUMENT_BLOCK`, `WPOG_EDITIONS`, `WPOG_EDITION_LINKS`, `WPOG_LINK_BLOCK`, `WPOG_PROBE`, `wpogCheckoutBlock`, `wpogAdmin` | Data for one script each. Internal |
 
 Events: `wpog:consent` on `document` after every choice (`detail` is the content of the cookie); `wpog_consent_update` in the `dataLayer` of Google tags; `wp_consent_type_defined` for the WP Consent API. Between frames of the admin interface: messages `wpog:design`, `wpog:ready`, `wpog-scan` and `wpog-first`.
 
@@ -412,6 +412,9 @@ Not touched: the admin area, feeds, REST, embeds, the customizer and page builde
 - **A module does not read settings inside `init()`**: that closes the list of fields before the other modules have added theirs. Wait for the `init` of WordPress.
 - **Evidence of the scan.** A cookie name of one to three characters proves no service, except `_ga`. What was in the browser before the scan is `aside`. Only two complete scans can say that something is gone.
 - **A cookie held back on the server never changes the body of the page.**
+- **`assets/public/optout-icon.svg` is the official icon of California** for "Your Privacy Choices": it is not redrawn or recoloured. Without the file the option is hidden.
+- **`WPOG_Blocker::minimal()` reads attributes in order**, never by searching names in the text of a tag, and writes values with `htmlspecialchars()`.
+- **A script never takes addresses, code or settings from an attribute of the page.** Authors can write `data-*`: the attribute holds at most a name, the data are printed by the server in a script.
 - **Same page for everybody.** No output that depends on the visitor's cookie. What differs is decided in the browser or in an uncached answer.
 - **Languages are asked only to `WPOG_Languages`.** `current()` is the visitor's, `owner()` that of who runs the site. `get_locale()` and `determine_locale()` can be either on a translated site: only the screens for administrators use them. A language never says which country's law applies.
 - **A document does not depend on the page that asks for it.** It is built inside `WPOG_Languages::in()`, and `WPOG_Facts::site()` reads the site in the language of the owner. Otherwise every visit in another language would write a new version (`multilingual-test.php`).
@@ -580,6 +583,5 @@ The host plugins are installed in their latest version, so the checks can fail a
 - The codes of connected services were read in the documentation of the providers and run in tests with invented IDs, not with real accounts. For Mouseflow, Brevo Conversations, ActiveCampaign, GetResponse, X, Quora, Reddit, Outbrain, Amazon Ads, AdRoll and Teads the full code is not in a public page: it follows the provider's public script, its template for tag managers, or common use.
 - The signal of IAB Europe needs the owner's own registration as a platform: the plugin has none, and no certification by Google. Without it, in the EEA, the United Kingdom and Switzerland, Google AdSense and Ad Manager show at most non-personalised or limited adverts; Teads, The Trade Desk and Outbrain also ask for that signal. Google Additional Consent and publisher restrictions are not provided.
 - The signal for US exchanges covers sixteen states, not `usnat`, Maryland, Indiana, Kentucky and Rhode Island. No advertising signal or purchase was tried with a real account.
-- "Your Privacy Choices" needs the official icon in `assets/public/optout-icon.svg`, which is not included. Without the file the option is hidden.
 - A visitor whose browser sends the signal does not see the banner when the opt-out is on, so statistics stay off until they open the preferences.
 - The transfer data (`dpf`) are a snapshot of the date in `dpf_checked`.
