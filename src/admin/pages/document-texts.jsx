@@ -12,7 +12,7 @@ const fieldsIn = ( text ) => [ ...new Set( [ ...text.matchAll( FIELD ) ].map( ( 
 // A sentence as visitors read it: no tags, no addresses, the fields filled in.
 const readable = ( text, vars ) => text.replace( LINK, '$1' ).replace( /<[^>]+>/g, '' ).replace( FIELD, ( all, name ) => vars[ name ] || all );
 
-export function Texts( { type, locale, data, focus, onPick, onSaved } ) {
+export function Texts( { type, country = '', locale, data, focus, onPick, onSaved } ) {
 	const { groups, texts, unused } = data.phrases;
 	const current = ( list ) => Object.fromEntries( Object.entries( list ).map( ( [ id, t ] ) => [ id, t.own ?? t.text ] ) );
 	const [ search, setSearch ] = useState( '' );
@@ -20,7 +20,7 @@ export function Texts( { type, locale, data, focus, onPick, onSaved } ) {
 	const [ busy, setBusy ] = useState( false );
 	const box = useRef();
 	const send = async ( body ) => {
-		const next = await post( `/documents/${ type }/texts`, { locale, ...body } );
+		const next = await post( `/documents/${ type }/texts`, { locale, country, ...body } );
 		onSaved( next );
 		return next;
 	};

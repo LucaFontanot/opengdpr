@@ -4,7 +4,7 @@ Tags: gdpr, cookie consent, privacy policy, consent, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ After that, the overview shows what is in order, what is missing and why it matt
 
 * Banner and preferences in your colours, with a live preview and ready-made designs. Accept and reject have the same weight.
 * Scripts, videos, maps, fonts and pixels of known services wait until the visitor agrees. Videos and maps show a notice in their place, of the same size.
-* A library of more than 160 services, with their cookies and privacy pages. You can add your own.
+* A library of almost 600 services, with their cookies and privacy pages. You can add your own.
 * A scan finds the services and cookies your site uses.
 * Works with page caches: every visitor receives the same page, and the browser applies the choice.
 * Google Consent Mode v2, WP Consent API and Global Privacy Control.
@@ -39,6 +39,16 @@ Analytics, pixels, adverts, chats, newsletters and other tools: choose yours, ty
 = Buttons and codes =
 
 One page of the menu holds everything you can place in your site: buttons and links for the cookie preferences and the legal pages, documents, forms and places for adverts. Copy the code, add a link to a menu, or show all the links at the bottom of every page with one switch.
+
+= Advertising =
+
+* A connected service hears the visitor's choice in its own way, also when consent is withdrawn.
+* Purchases of WooCommerce can be told to the services you choose, only for visitors who allow them and without personal data.
+* Google adverts: normal, not personalised or limited.
+* For visitors from the United States: a link to say no to the sale and sharing of personal information. The signal of the browser (Global Privacy Control) counts as a no.
+* The signal of IAB Europe (TCF), if you have a registration of your own as a consent platform.
+
+Purchases, the link for the United States and the signal of IAB Europe are off until you switch them on.
 
 = Forms, newsletters and accounts =
 
@@ -61,6 +71,8 @@ Works with Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formi
 
 Privacy policy, cookie policy, terms of sale and withdrawal page, written from your data and from the services your site really uses. The privacy and cookie policies follow your settings. Every published version is kept.
 
+You can add versions for single countries, each in the languages you want: they add the rights, the deadlines and the authority of the people who live there, in Europe and in more than thirty other countries, with the states of the USA. The plugin works out the country from the address of the visitor, on your own site and without asking anybody. People can always choose another version.
+
 These are model texts. Have a professional check them before you rely on them.
 
 = Requests from visitors =
@@ -69,7 +81,7 @@ A form for access, correction, deletion and the other rights. The plugin confirm
 
 = What it does not do =
 
-No plugin can make a website compliant by itself. This one helps you with a large part of the work, and tells you what remains to be done by hand. The texts and deadlines follow Italian and EU law; elsewhere, check what differs.
+No plugin can make a website compliant by itself. This one helps you with a large part of the work, and tells you what remains to be done by hand. The texts and deadlines follow Italian and EU law. The versions for other countries add what we read in their laws; have them checked by a professional of the country.
 
 = Your responsibility =
 
@@ -122,13 +134,13 @@ A small button stays on the page. In **OpenGDPR > Buttons & codes** you make a b
 
 = How do I add Google Analytics or a pixel? =
 
-Open **OpenGDPR > Connect services**, choose the service and type your ID. Remove the old code from your theme or from the other plugin first, or visits count twice. The plugin counts page views; it does not send purchases or other events of a shop.
+Open **OpenGDPR > Connect services**, choose the service and type your ID. Remove the old code from your theme or from the other plugin first, or visits count twice. The plugin counts page views. Purchases are sent only to the services you choose in **OpenGDPR > Advertising**.
 
 If your service is not in the list and you know code, turn on **OpenGDPR > Settings > Advanced**. Then you can paste the code of the provider in **Cookies & services > Your scripts**.
 
 = Can I use it with Google AdSense or Ad Manager? =
 
-Yes, with a limit. In the European Economic Area, the United Kingdom and Switzerland, Google shows personalised adverts only with a banner that Google has certified. This one is not, so Google may show non-personalised or limited adverts, which usually earn less.
+Yes, with a limit. In the European Economic Area, the United Kingdom and Switzerland, Google shows personalised adverts only with a banner that Google has certified. This one is not, so Google may show non-personalised or limited adverts, which usually earn less. If you have a registration of your own with IAB Europe, you can switch on its signal in **OpenGDPR > Advertising**; the certification by Google remains a matter between you and Google.
 
 = Can I change the texts? =
 
@@ -177,13 +189,13 @@ The plugin contacts no other service. The services in its library are used only 
 
 What the plugin stores, always in the database of your site:
 
-* **Cookie choices:** a random number, the date, the choice, the version of the policy, the shortened IP address and the browser. Deleted after 365 days, unless you change the period.
+* **Cookie choices:** a random number, the date, the choice, the version of the policy, the page, the shortened IP address, the country worked out from it and the browser. Deleted after 365 days, unless you change the period.
 * **Proofs of consent:** the text shown, the choice, the date, the page or order, the shortened IP address, the browser, the account if there is one, and a code calculated from the e-mail address instead of the address itself. The content of the form is not stored. Deleted after five years, unless you change the period.
 * **Requests and withdrawals:** what the person wrote, name, e-mail address, and the steps taken. Deleted five years after they are closed, unless you change the period.
 
 The shortened IP address lacks the last part, so it does not point to one connection.
 
-In the browser of the visitor there is one cookie, `wpog_consent`, which remembers the choice for 190 days by default.
+In the browser of the visitor there is one cookie, `wpog_consent`, which remembers the choice for 184 days, six months, by default.
 
 The plugin takes part in the export and erase tools of WordPress, and suggests a text for your privacy policy.
 
@@ -191,12 +203,30 @@ The plugin takes part in the export and erase tools of WordPress, and suggests a
 
 * **Schibsted Grotesk**, the typeface of the admin pages. Copyright 2023 The Schibsted-Grotesk Project Authors, SIL Open Font License 1.1. The files and the licence are in `assets/admin/fonts/`. Visitors never load it.
 * **Open Cookie Database**, Apache License 2.0, https://github.com/jkwakman/Open-Cookie-Database. A copy without the field `domain`, in another layout and completed with entries from other lists, is in `includes/services/cookies.json`; the licence is beside it.
+* **IP Geolocation by DB-IP**, https://db-ip.com, Creative Commons Attribution 4.0. The lists of networks in `includes/geo/` are made from DB-IP Lite: only the country, and for the USA and Canada the state, in another layout. The licence is beside them. The search takes place on your site.
 
 No other library is included. The admin pages use the React that comes with WordPress.
 
 `assets/admin/app.js` and `assets/admin/style.css` are built from `src/admin`; `consent.min.js` and `consent.min.css` from the files of the same name beside them. Sources and build instructions: https://github.com/LucaFontanot/opengdpr
 
 == Changelog ==
+
+= 2.1.0 =
+
+* New: versions of the documents for single countries and languages, chosen by the country of the visitor, with the rights, deadlines and authorities of that country.
+* New: list of networks per country inside the plugin. No address is sent to anybody.
+* New: works with the languages of OpenTranslate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT and GTranslate.
+* New: almost 600 services in the library.
+* New: page "Advertising": signals to the providers, purchases, opt-out for the United States, kind of Google adverts, signal of IAB Europe.
+* New: the register of cookie choices shows each service, the page and the country.
+* New: legal wording of the order and withdrawal buttons in all the languages of the EU.
+* New: trial of a first visit: what your site sends before a choice and after a refusal.
+* New: the scan shows for how long each cookie stays and who writes it; a weekly look tells you what is new.
+* New: copy of every notice shown, and a ZIP with the proofs for an authority.
+* New: caches of the common cache plugins and hosts are emptied after a change; test and report in Site Health; commands for WP-CLI.
+* Better: what needs consent stays blocked also if the page cannot be rewritten, and in AMP pages. Refused cookies are deleted at every visit.
+* Better: the notice and the proof get through when files are refused or the connection fails.
+* Changed: a choice is remembered for six calendar months (184 days) on new sites.
 
 = 2.0.0 =
 

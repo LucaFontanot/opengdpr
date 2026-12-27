@@ -77,7 +77,10 @@ return array(
 			t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
 			y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
 			})(window, document, "clarity", "script", "{id}");
-			window.clarity('consentv2', { ad_Storage: "denied", analytics_Storage: "granted" });
+			(function(g){
+			var c=g&&g.choice();
+			window.clarity('consentv2', { ad_Storage: c&&c.categories&&c.categories.marketing===true?"granted":"denied", analytics_Storage: "granted" });
+			})(window.WPOG_GATE);
 			</script>
 			CODE,
 		'place'  => 'head',

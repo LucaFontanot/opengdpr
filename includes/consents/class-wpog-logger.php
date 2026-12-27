@@ -11,6 +11,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPOG_Logger {
 
+    /**
+     * What describes a choice beyond the choice itself: { column: { type, value when unknown } }.
+     * A new column is one line here: the table, the list and the export follow. Its value
+     * comes with the choice (WPOG_Consent::context()) or from the filter in log().
+     */
+    const CONTEXT = array(
+        'given_at' => array( 'DATETIME DEFAULT NULL', null ), // UTC. created_at is when the choice arrived.
+        'method'   => array( "VARCHAR(20) NOT NULL DEFAULT ''", '' ),
+        'notice'   => array( "BIGINT UNSIGNED NOT NULL DEFAULT 0", 0 ), // Id in the table of WPOG_Notices.
+        'page'     => array( "VARCHAR(190) NOT NULL DEFAULT ''", '' ),
+        'site'     => array( "VARCHAR(190) NOT NULL DEFAULT ''", '' ), // Another site of the owner, see WPOG_Cross_Domain.
+        'gpc'      => array( "TINYINT(1) NOT NULL DEFAULT 0", 0 ),
+        'late'     => array( "TINYINT(1) NOT NULL DEFAULT 0", 0 ),
+        'country'  => array( "VARCHAR(2) NOT NULL DEFAULT ''", '' ),
+        'region'   => array( "VARCHAR(6) NOT NULL DEFAULT ''", '' ), // US-CA.
+    );
+
     public static function table_name() {
         global $wpdb;
         return $wpdb->prefix . 'wpog_consent_log';
@@ -20,6 +37,10 @@ class WPOG_Logger {
         global $wpdb;
         $table           = self::table_name();
         $charset_collate = $wpdb->get_charset_collate();
+        $context         = '';
+        foreach ( self::CONTEXT as $column => $about ) {
+            $context .= $column . ' ' . $about[0] . ",\n            ";
+        }
 
         $sql = "CREATE TABLE {$table} (
             id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -34,10 +55,11 @@ class WPOG_Logger {
             services TEXT,
             action VARCHAR(20) NOT NULL,
             policy_version VARCHAR(20),
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            {$context}created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             KEY consent_id (consent_id),
             KEY consent_date (consent_date),
-            KEY action (action)
+            KEY action (action),
+            KEY notice (notice)
         ) {$charset_collate};";
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -97,7 +119,22 @@ class WPOG_Logger {
         return 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ? inet_ntop( substr( $packed, 12 ) ) : bin2hex( substr( $packed, 0, 8 ) );
     }
 
-    public static function log( $data ) {
+    /** "Firefox 128, Windows": enough to describe a device, too little to recognise it. */
+    public static function browser( $ua ) {
+        // The names are those of the browsers themselves, as in the rows of before.
+        $name = preg_match( '#(Edg|OPR|SamsungBrowser|Firefox|FxiOS|CriOS|Chrome)[a-zA-Z]*/(\d+)#', $ua, $m ) ? $m : array( '', '', '' );
+        if ( 'Chrome' === $name[1] && preg_match( '#(Edg|OPR|SamsungBrowser)[a-zA-Z]*/(\d+)#', $ua, $m ) ) {
+            $name = $m;
+        }
+        if ( ! $name[1] && preg_match( '#Version/(\d+).*Safari/#', $ua, $m ) ) {
+            $name = array( '', 'Safari', $m[1] );
+        }
+        $system = preg_match( '/iPhone|iPad|Android|Windows|Mac OS|CrOS|Linux(?!.*Android)/', $ua, $m ) ? $m[0] : '';
+        return implode( ', ', array_filter( array( trim( $name[1] . ' ' . $name[2] ), $system ) ) );
+    }
+
+    /** @param array $context Values for the columns of CONTEXT. */
+    public static function log( $data, $context = array() ) {
         global $wpdb;
 
         if ( ! WPOG_Settings::get( 'general', 'log_enabled' ) ) {
@@ -107,12 +144,12 @@ class WPOG_Logger {
         $ip = self::anonymize_ip( self::get_client_ip() );
 
         $ua = isset( $_SERVER['HTTP_USER_AGENT'] )
-            ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 255 )
+            ? self::browser( substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 1000 ) )
             : '';
 
         $row = array(
             'consent_id'     => substr( (string) ( $data['id'] ?? '' ), 0, 64 ),
-            'consent_date'   => current_time( 'mysql' ),
+            'consent_date'   => empty( $context['given_at'] ) ? current_time( 'mysql' ) : get_date_from_gmt( $context['given_at'] ),
             'ip_address'     => $ip,
             'user_agent'     => $ua,
             'necessary'      => 1,
@@ -124,6 +161,17 @@ class WPOG_Logger {
             'policy_version' => substr( (string) ( $data['version'] ?? '' ), 0, 20 ),
         );
 
+        // A proof that arrives late may come from another place than the choice.
+        if ( empty( $context['late'] ) && class_exists( 'WPOG_Geo' ) ) {
+            $context += array_intersect_key( WPOG_Geo::here(), array( 'country' => 1, 'region' => 1 ) );
+        }
+
+        /** More about a choice, for columns added to CONTEXT: { column: value }. */
+        $context = (array) apply_filters( 'wpog_consent_context', $context + array( 'given_at' => gmdate( 'Y-m-d H:i:s' ) ), $data );
+        foreach ( self::CONTEXT as $column => $about ) {
+            $row[ $column ] = isset( $context[ $column ] ) ? $context[ $column ] : $about[1];
+        }
+
         return $wpdb->insert( self::table_name(), $row );
     }
 
@@ -133,10 +181,16 @@ class WPOG_Logger {
         if ( $days <= 0 ) {
             return;
         }
+        // The dates are in the time of the site, which the clock of the database need not follow.
+        $limit = current_datetime()->modify( "-$days days" )->format( 'Y-m-d H:i:s' );
         // In pieces, so that visitors can go on writing while a long log is shortened.
         do {
-            $gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE consent_date < (NOW() - INTERVAL %d DAY) LIMIT 5000', self::table_name(), $days ) );
-        } while ( 5000 === $gone );
+            $ids = $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE consent_date < %s LIMIT 5000', self::table_name(), $limit ) );
+            if ( $ids ) {
+                $gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id IN (' . implode( ',', array_map( 'intval', $ids ) ) . ')', self::table_name() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- whole numbers.
+            }
+        } while ( 5000 === count( $ids ) && $gone );
+        WPOG_Notices::purge();
     }
 
     /** With 'before' (the last row of the page before) nothing is counted or skipped: for exports. */

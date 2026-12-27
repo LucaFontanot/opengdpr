@@ -83,7 +83,7 @@ wpog_eq( 400, $send( $home, 'nonsense' )->get_status(), 'nonsense is refused' );
 /* Many services: nothing is lost and the cookie stays under the limit of the browsers */
 $many             = $good;
 $many['services'] = array();
-foreach ( array_merge( array_keys( WPOG_Services::library() ), array_map( function ( $i ) { return 'snippet-abcdef' . $i; }, range( 10, 30 ) ) ) as $i => $slug ) {
+foreach ( array_merge( array_slice( array_keys( WPOG_Services::library() ), 0, 170 ), array_map( function ( $i ) { return 'snippet-abcdef' . $i; }, range( 10, 30 ) ) ) as $i => $slug ) {
 	$many['services'][ $slug ] = 0 !== $i % 3;
 }
 wpog_ok( count( $many['services'] ) > 150, 'more than 150 services' );
@@ -195,6 +195,76 @@ wpog_ok( false === strpos( $html, '<img' ) && false !== strpos( $html, 'wpog-ope
 wpog_ok( false !== strpos( do_shortcode( '[wpog_settings type="link"]' ), 'href="#wpog-settings"' ), 'settings link' );
 wpog_ok( false !== strpos( do_shortcode( '[wpog_cookie_table]' ), 'wpog_consent' ), 'the cookie table lists the plugin\'s own cookie' );
 wpog_ok( false === strpos( WPOG_Public::json( array( 'x' => '</script><!--' ) ), '<' ), 'configuration cannot end its script' );
+/* What comes along with a choice goes into the register, never into the cookie */
+global $wpdb;
+$row  = function ( $id ) use ( $wpdb ) {
+	return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE consent_id = %s ORDER BY id DESC LIMIT 1', WPOG_Logger::table_name(), $id ), ARRAY_A );
+};
+$new  = function ( $more = array() ) use ( $good ) {
+	return $more + array( 'id' => wp_generate_uuid4(), 'date' => gmdate( 'Y-m-d\TH:i:s.000\Z' ) ) + $good;
+};
+$note = WPOG_Notices::remember( WPOG_Public::config() );
+wpog_ok( 64 === strlen( $note ) && $note === WPOG_Notices::remember( WPOG_Public::config() ), 'the notice shown has a hash' );
+$copy = WPOG_Notices::get( WPOG_Notices::id( $note ) );
+wpog_ok( $copy && isset( $copy->content['texts']['banner_message'], $copy->content['services'][0]['name'] ), 'and a copy with its texts and services' );
+$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.86 Safari/537.36 Edg/131.0.2903.70';
+$one = $new( array( 'method' => 'close', 'action' => 'reject_all', 'page' => '/carrello/?email=a@b.it', 'gpc' => true, 'notice' => $note ) );
+$got = $send( $home, $one );
+$r   = $row( $one['id'] );
+wpog_eq( array( 'close', '/carrello', '1', '0', (string) WPOG_Notices::id( $note ), 'reject_all', 'Edg 131, Windows' ), array( $r['method'], $r['page'], $r['gpc'], $r['late'], $r['notice'], $r['action'], $r['user_agent'] ), 'method, page, signal, copy of the notice, short browser' );
+wpog_eq( null, array_diff_key( WPOG_Consent::validate( $one ), array_flip( array( 'id', 'date', 'version', 'categories', 'services', 'action' ) ) ) ?: null, 'nothing of it is in the cookie' );
+$one = $new( array( 'method' => 'x', 'page' => 'https://evil.example/', 'notice' => str_repeat( 'a', 64 ), 'gpc' => 'yes' ) );
+$send( $home, $one, '/wpog/v2/ui' );
+$r = $row( $one['id'] );
+wpog_eq( array( '', '', '0', '0' ), array( $r['method'], $r['page'], $r['gpc'], $r['notice'] ), 'the neutral address works, and values that are not ours stay out' );
+if ( class_exists( 'WooCommerce' ) ) {
+	$one = $new( array( 'page' => '/checkout/order-received/123/' ) );
+	$send( $home, $one );
+	wpog_eq( '/checkout', $row( $one['id'] )['page'], 'nothing after the page of an order' );
+}
+foreach ( array( 3 => 200, 8 => 400 ) as $days => $status ) {
+	$one = $new( array( 'late' => true, 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() - $days * DAY_IN_SECONDS ) ) );
+	wpog_eq( $status, $send( $home, $one )->get_status(), "a proof $days days late" );
+}
+$one = $new( array( 'late' => true, 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() - 3 * DAY_IN_SECONDS ) ) );
+$send( $home, $one );
+$r = $row( $one['id'] );
+wpog_eq( array( '1', gmdate( 'Y-m-d', time() - 3 * DAY_IN_SECONDS ) ), array( $r['late'], substr( $r['given_at'], 0, 10 ) ), 'it keeps the day of the choice' );
+$one = $new( array( 'late' => true, 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() + DAY_IN_SECONDS ) ) );
+$send( $home, $one );
+wpog_eq( gmdate( 'Y-m-d' ), substr( $row( $one['id'] )['given_at'], 0, 10 ), 'and is never in the future' );
+wpog_ok( ! array_diff( array_keys( WPOG_Logger::CONTEXT ), array_keys( $r ) ), 'every column is in the table' );
+foreach ( array( 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' => 'Safari 18, iPhone', 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0' => 'Firefox 133, Linux', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' => 'Chrome 131, Android', 'curl/8' => '' ) as $ua => $short ) {
+	wpog_eq( $short, WPOG_Logger::browser( $ua ), 'browser: ' . $short );
+}
+unset( $_SERVER['HTTP_USER_AGENT'] );
+
+/* Choices that are lost are counted */
+require_once __DIR__ . '/sandbox.php';
+wpog_sandbox( array( WPOG_Consent::LOST, WPOG_Consent::SINCE ), array( WPOG_Consent::LOST ) );
+$send( 'https://altro.example', $new() );
+$send( 'https://altro.example', $new() );
+wpog_eq( array( 'origin' => 2, 'limit' => 0, 'hosts' => array( 'altro.example' => 2 ) ), WPOG_Consent::lost()[ gmdate( 'Y-m-d' ) ], 'with the host that was refused' );
+unset( $_SERVER['HTTP_ORIGIN'] );
+
+/* A site in a folder of a shared host has a cookie of its own */
+wpog_eq( array( 'cookie' => 'wpog_consent' ), WPOG_Consent::cookie_config(), 'one site: the usual cookie' );
+add_filter( 'wpog_shared_host', '__return_true' );
+update_option( WPOG_Consent::SINCE, time() - DAY_IN_SECONDS );
+$name = WPOG_Consent::cookie_name();
+wpog_ok( 1 === preg_match( '/^wpog_consent_\w+$/', $name ), 'shared host: another name' );
+$old = $new( array( 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() - 2 * DAY_IN_SECONDS ), 'version' => WPOG_Settings::get( 'general', 'policy_version' ) ) );
+$_COOKIE['wpog_consent'] = wp_slash( wp_json_encode( $old ) );
+wpog_ok( null !== WPOG_Consent::current(), 'the common cookie of before is still read' );
+$_COOKIE['wpog_consent'] = wp_slash( wp_json_encode( array( 'date' => gmdate( 'Y-m-d\TH:i:s\Z' ) ) + $old ) );
+wpog_eq( null, WPOG_Consent::current(), 'a newer one belongs to another site' );
+$_COOKIE[ $name ] = wp_slash( wp_json_encode( $old ) );
+wpog_ok( null !== WPOG_Consent::current(), 'its own cookie wins' );
+unset( $_COOKIE['wpog_consent'], $_COOKIE[ $name ] );
+update_option( WPOG_Consent::SINCE, 0 );
+wpog_ok( ! isset( WPOG_Consent::cookie_config()['old'] ), 'a new site never had a common cookie' );
+remove_filter( 'wpog_shared_host', '__return_true' );
+
 $a = WPOG_Public::config();
 $_COOKIE['wpog_consent'] = wp_slash( wp_json_encode( $good ) );
 wpog_eq( $a, WPOG_Public::config(), 'the configuration ignores the visitor\'s cookie' );

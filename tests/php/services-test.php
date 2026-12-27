@@ -1,11 +1,9 @@
 <?php
 /** wp eval-file wp-content/plugins/opengdpr/tests/php/services-test.php */
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/sandbox.php';
 
-$keep = array( get_option( 'wpog_services', array() ), get_option( 'wpog_custom_services', array() ) );
-update_option( 'wpog_services', array() );
-update_option( 'wpog_custom_services', array() );
-WPOG_Services::flush();
+wpog_sandbox( array( 'wpog_services', 'wpog_custom_services' ), array( 'wpog_services', 'wpog_custom_services' ) );
 switch_to_locale( 'en_US' );
 
 // Library quality.
@@ -139,6 +137,7 @@ update_option( 'wpog_services', $saved );
 WPOG_Services::flush();
 wpog_eq( 1, $count(), 'also when it was saved earlier' );
 
-update_option( 'wpog_services', $keep[0] );
-update_option( 'wpog_custom_services', $keep[1] );
+// Paying is necessary, measuring is not.
+wpog_eq( array( 'paypal', 'paypal-marketing', 'paypal-marketing', 'paypal' ), array_map( array( 'WPOG_Services', 'match_url' ), array( 'https://www.paypal.com/sdk/js?client-id=x', 'https://www.paypal.com/tagmanager/pptm.js?id=x', 'https://www.paypalobjects.com/muse/noop.js', 'https://www.paypalobjects.com/api/checkout.js' ) ), 'PayPal: buttons and marketing are told apart' );
+wpog_ok( ! WPOG_Services::needs_consent( 'paypal' ) && WPOG_Services::needs_consent( 'paypal-marketing' ), 'and only the second waits' );
 wpog_done();

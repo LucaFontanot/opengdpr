@@ -85,6 +85,7 @@ class WPOG_Order_Button {
 	/** Does a text make clear that ordering means paying? False means only that we cannot tell. */
 	public static function is_clear( $text ) {
 		$text = trim( preg_replace( '/[\s\x{00A0}]+/u', ' ', html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES, 'UTF-8' ) ), " .!›»→" );
-		return (bool) preg_match( '/^(' . implode( '|', self::CLEAR ) . ')$/iu', $text );
+		$law  = array_map( 'preg_quote', WPOG_Language::labels()['Order with obligation to pay'] );
+		return (bool) preg_match( '/^(' . implode( '|', array_merge( self::CLEAR, $law ) ) . ')$/iu', $text );
 	}
 }

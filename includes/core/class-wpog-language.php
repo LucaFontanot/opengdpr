@@ -49,6 +49,15 @@ class WPOG_Language {
 		return self::$texts[ $lang ];
 	}
 
+	/** Buttons whose words are set by law, in every language of the EU: { English text: { language: text } }. */
+	public static function labels() {
+		static $labels = null;
+		if ( null === $labels ) {
+			$labels = require WPOG_PLUGIN_DIR . 'includes/i18n/labels.php';
+		}
+		return $labels;
+	}
+
 	/** Forget what was read, for example after the filter above was added. */
 	public static function flush() {
 		self::$texts = array();
@@ -58,7 +67,10 @@ class WPOG_Language {
 	public static function translate( $en, $locale ) {
 		$lang  = self::code( $locale );
 		$texts = 'en' === $lang ? array() : self::texts( $lang );
-		return ! empty( $texts[ $en ] ) && is_string( $texts[ $en ] ) ? $texts[ $en ] : $en;
+		if ( ! empty( $texts[ $en ] ) && is_string( $texts[ $en ] ) ) {
+			return $texts[ $en ];
+		}
+		return isset( self::labels()[ $en ][ $lang ] ) ? self::labels()[ $en ][ $lang ] : $en;
 	}
 
 	public static function pick( $it, $en, $locale ) {

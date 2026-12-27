@@ -222,6 +222,12 @@ class WPOG_Requests {
 			'locale'      => WPOG_Languages::current(),
 			'received_at' => current_time( 'mysql', true ),
 		);
+		// The version of the privacy policy for a country can promise a shorter time.
+		$place = in_array( $in['type'], self::RIGHTS, true ) && in_array( $in['channel'], array( 'web', 'account' ), true ) && class_exists( 'WPOG_Editions' ) && WPOG_Editions::published( 'privacy' ) ? WPOG_Geo::here() : array();
+		$place = $place ? WPOG_Editions::nearest( 'privacy', $place['country'], $place['region'] ) : '';
+		if ( $place ) {
+			$in['data'] = (array) $in['data'] + array( 'place' => $place );
+		}
 		$row = array(
 			'type'           => $in['type'],
 			'status'         => $in['status'],
@@ -240,7 +246,7 @@ class WPOG_Requests {
 			'token'          => $in['token'] ? $in['token'] : null,
 			'locale'         => $in['locale'],
 			'received_at'    => $in['received_at'],
-			'due_at'         => self::due( $in['type'], $in['received_at'] ),
+			'due_at'         => self::due( $in['type'], $in['received_at'], false, $place ),
 		);
 		// The unique keys decide, so parallel submissions cannot both be stored. The
 		// loop is for a clash of random references: improbable, not impossible.
@@ -286,18 +292,26 @@ class WPOG_Requests {
 
 	/**
 	 * One month for data rights (art. 12(3) GDPR), fourteen days to refund a withdrawal,
-	 * thirty days to acknowledge a complaint, which are not longer at a weekend.
+	 * thirty days to acknowledge a complaint, which are not longer at a weekend. The law of
+	 * the place where a person lives can only make the time shorter.
 	 */
-	public static function due( $type, $received_at, $extended = false ) {
+	public static function due( $type, $received_at, $extended = false, $place = '' ) {
 		if ( 'withdrawal' === $type ) {
 			$due = WPOG_Request_Dates::add_days( $received_at, 14 );
 		} elseif ( self::COMPLAINT === $type ) {
 			$due = gmdate( 'Y-m-d H:i:s', strtotime( $received_at . ' UTC' ) + 30 * DAY_IN_SECONDS );
 		} else {
 			$due = WPOG_Request_Dates::add_months( $received_at, $extended ? 3 : 1 );
+			$there = $place ? WPOG_World::due( $place, $received_at, $extended ) : '';
+			$due   = $there && $there < $due ? $there : $due;
 		}
 		/** UTC datetime by which a request must be answered. */
 		return apply_filters( 'wpog_request_due', $due, $type, $received_at, $extended );
+	}
+
+	/** Country or state whose version of the privacy policy the person was under; '' for the general one. */
+	private static function place( $row ) {
+		return isset( $row['data']['place'] ) && WPOG_Editions::is_code( $row['data']['place'] ) ? $row['data']['place'] : '';
 	}
 
 	public static function change( $id, $values ) {
@@ -532,7 +546,7 @@ class WPOG_Requests {
 					$values['token'] = null; // The person can ask the same again.
 				}
 				if ( 'extended' === $status ) {
-					$values += array( 'due_at' => self::due( $row['type'], $row['received_at'], true ), 'reminded' => 0 );
+					$values += array( 'due_at' => self::due( $row['type'], $row['received_at'], true, self::place( $row ) ), 'reminded' => 0 );
 				}
 				self::change( $id, $values );
 				self::log( $id, 'status', $status );
@@ -567,8 +581,8 @@ class WPOG_Requests {
 			if ( self::COMPLAINT === $row['type'] ) {
 				return __( 'The law does not allow more time for a complaint. Tell the person how far you are.', 'opengdpr' );
 			}
-			if ( self::due( $row['type'], $row['received_at'] ) < current_time( 'mysql', true ) ) {
-				return __( 'The first month has passed. You can only take more time if you tell the person within the first month.', 'opengdpr' );
+			if ( self::due( $row['type'], $row['received_at'], false, self::place( $row ) ) < current_time( 'mysql', true ) ) {
+				return __( 'The first deadline has passed. You can only take more time if you tell the person before it.', 'opengdpr' );
 			}
 		}
 		if ( in_array( $status, array( 'extended', 'refused' ), true ) && '' === $reply && $row['email'] ) {
@@ -590,6 +604,10 @@ class WPOG_Requests {
 		}
 		if ( 'refused' === $key || 'extended' === $key ) {
 			$blocks[] = 'withdrawal' === $row['type'] ? array( 'small', WPOG_Request_Mail::text( 'em_rights_consumer', $l ) ) : self::right_to_complain( $l );
+			$rules    = 'refused' === $key ? WPOG_World::rules( self::place( $row ) ) : array();
+			if ( ! empty( $rules['appeal'] ) ) {
+				$blocks[] = array( 'small', WPOG_Request_Mail::text( 'em_appeal', $l, array( 'days' => (string) $rules['appeal'] ) ) );
+			}
 		}
 		return WPOG_Request_Mail::send( $row['email'], WPOG_Request_Mail::text( 'em_' . $key . '_s', $l, $vars ), $blocks, $l, WPOG_Request_Mail::inbox() );
 	}
@@ -762,6 +780,7 @@ class WPOG_Requests {
 			'closed_at'    => WPOG_Request_Dates::iso( $row['closed_at'] ),
 			'days_left'    => $open ? WPOG_Request_Dates::days_left( $row['due_at'] ) : null,
 			'overdue'      => $open && $row['due_at'] < current_time( 'mysql', true ),
+			'place'        => self::place( $row ) ? WPOG_Editions::name( self::place( $row ), get_user_locale() ) : '',
 			'flags'        => isset( $row['data']['flags'] ) ? $row['data']['flags'] : array(),
 			'order'        => class_exists( 'WPOG_Withdrawal' ) ? WPOG_Withdrawal::order_link( $row ) : null,
 		);
@@ -781,7 +800,7 @@ class WPOG_Requests {
 			);
 		}
 		$next = self::NEXT[ $row['status'] ];
-		if ( in_array( $row['type'], array( 'withdrawal', self::COMPLAINT ), true ) || self::due( $row['type'], $row['received_at'] ) < current_time( 'mysql', true ) ) {
+		if ( in_array( $row['type'], array( 'withdrawal', self::COMPLAINT ), true ) || self::due( $row['type'], $row['received_at'], false, self::place( $row ) ) < current_time( 'mysql', true ) ) {
 			$next = array_values( array_diff( $next, array( 'extended' ) ) );
 		}
 		return $out + array(
@@ -795,6 +814,7 @@ class WPOG_Requests {
 			'user_id'        => (int) $row['user_id'],
 			'tool'           => $tool,
 			'next'           => $next,
+			'extend_to'      => in_array( 'extended', $next, true ) ? WPOG_Request_Dates::iso( self::due( $row['type'], $row['received_at'], true, self::place( $row ) ) ) : null,
 			'log'            => array_reverse( $log ),
 		);
 	}

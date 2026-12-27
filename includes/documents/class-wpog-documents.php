@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/class-wpog-national.php';
 require_once __DIR__ . '/class-wpog-facts.php';
 require_once __DIR__ . '/class-wpog-phrases.php';
+require_once __DIR__ . '/class-wpog-editions.php';
 require_once __DIR__ . '/class-wpog-document-privacy.php';
 require_once __DIR__ . '/class-wpog-document-cookie.php';
 require_once __DIR__ . '/class-wpog-document-terms.php';
@@ -31,7 +32,7 @@ class WPOG_Documents {
 	const TYPES  = array( 'privacy', 'cookie', 'terms', 'withdrawal' );
 	const LIVE   = array( 'privacy', 'cookie' );
 
-	/** @var array Built sections per type and locale, for this request. */
+	/** @var array Built sections per type, country and locale, for this request. */
 	private static $built = array();
 
 	/* ------------------------------------------------------------- Set-up */
@@ -44,9 +45,16 @@ class WPOG_Documents {
 	public static function install() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		// dbDelta() never changes an index: before 2.1.0 this one did not have the country.
+		$quiet = $wpdb->suppress_errors();
+		if ( $wpdb->get_results( $wpdb->prepare( "SHOW INDEX FROM %i WHERE Key_name = 'version'", self::table() ) ) && ! $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM %i WHERE Field = 'country'", self::table() ) ) ) {
+			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX version', self::table() ) );
+		}
+		$wpdb->suppress_errors( $quiet );
 		dbDelta( 'CREATE TABLE ' . self::table() . " (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			type varchar(20) NOT NULL DEFAULT '',
+			country varchar(5) NOT NULL DEFAULT '',
 			version varchar(20) NOT NULL DEFAULT '',
 			locale varchar(20) NOT NULL DEFAULT '',
 			html longtext NOT NULL,
@@ -57,7 +65,7 @@ class WPOG_Documents {
 			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
-			UNIQUE KEY version (type,locale,version),
+			UNIQUE KEY version (type,country,locale,version),
 			KEY hash (hash)
 		) " . $wpdb->get_charset_collate() . ';' );
 	}
@@ -66,7 +74,7 @@ class WPOG_Documents {
 		add_action( 'init', array( __CLASS__, 'register' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'admin_init', array( __CLASS__, 'policy_guide' ) );
-		add_filter( 'wpog_document_fingerprint', array( __CLASS__, 'fingerprint' ), 10, 3 );
+		add_filter( 'wpog_document_fingerprint', array( __CLASS__, 'fingerprint' ), 10, 4 );
 		add_action( 'wpog_import', array( __CLASS__, 'import' ) );
 		foreach ( array( 'wpog_settings_updated', 'wpog_consents_saved', 'wpog_services_updated' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'flush' ), 5, 0 );
@@ -75,6 +83,7 @@ class WPOG_Documents {
 
 	public static function flush() {
 		self::$built = array();
+		WPOG_Editions::flush();
 		WPOG_Facts::flush();
 	}
 
@@ -90,12 +99,21 @@ class WPOG_Documents {
 			'types'  => $titles,
 			'title'  => __( 'Legal document', 'opengdpr' ),
 			'choose' => __( 'Document', 'opengdpr' ),
+			'country'   => __( 'Country', 'opengdpr' ),
+			'help'      => __( 'Leave the first choice unless this page is only for one country.', 'opengdpr' ),
+			'countries' => array_merge( array( array( 'value' => '', 'label' => __( 'The one of the visitor', 'opengdpr' ) ) ), array_map( function ( $code ) {
+				return array( 'value' => $code, 'label' => WPOG_Editions::name( $code, get_user_locale() ) );
+			}, array_map( 'strval', array_keys( WPOG_Editions::all() ) ) ) ),
 		) );
 		register_block_type( 'wpog/document', array(
 			'api_version'           => 3,
 			'title'                 => __( 'Legal document', 'opengdpr' ),
 			'category'              => 'widgets',
-			'attributes'            => array( 'type' => array( 'type' => 'string', 'enum' => self::TYPES, 'default' => 'privacy' ) ),
+			'attributes'            => array(
+				'type'    => array( 'type' => 'string', 'enum' => self::TYPES, 'default' => 'privacy' ),
+				'country' => array( 'type' => 'string', 'default' => '' ),
+				'lang'    => array( 'type' => 'string', 'default' => '' ),
+			),
 			'supports'              => array( 'html' => false, 'align' => array( 'wide', 'full' ) ),
 			'editor_script_handles' => array( 'wpog-document-block' ),
 			'style_handles'         => array( 'wpog-documents' ),
@@ -106,12 +124,22 @@ class WPOG_Documents {
 	}
 
 	public static function shortcode( $atts ) {
-		$atts = shortcode_atts( array( 'type' => 'privacy' ), $atts, 'wpog_document' );
-		if ( ! in_array( $atts['type'], self::TYPES, true ) ) {
+		$atts = shortcode_atts( array( 'type' => 'privacy', 'country' => '', 'lang' => '' ), $atts, 'wpog_document' );
+		$type = $atts['type'];
+		if ( ! in_array( $type, self::TYPES, true ) ) {
 			return '';
 		}
 		wp_enqueue_style( 'wpog-documents' );
-		return self::admin_note( $atts['type'] ) . self::render( $atts['type'] );
+		$locale = WPOG_Languages::valid( $atts['lang'] );
+		if ( '' !== $atts['country'] ) {
+			// A page for one country only.
+			$code = strtoupper( $atts['country'] );
+			return self::admin_note( $type ) . self::render( $type, $locale, in_array( $code, WPOG_Editions::published( $type ), true ) ? $code : '' );
+		}
+		$asked  = WPOG_Editions::requested( $type );
+		$locale = $asked ? $asked['locale'] : self::locale( $locale );
+		$code   = $asked ? $asked['country'] : '';
+		return self::admin_note( $type ) . WPOG_Editions::chooser( $type, $code, $locale ) . self::render( $type, $locale, $code );
 	}
 
 	/** Titles for the administrator. */
@@ -166,12 +194,27 @@ class WPOG_Documents {
 
 	private static function stored( $type ) {
 		$all = get_option( self::OPTION, array() );
-		return array_merge( array( 'order' => array(), 'disabled' => array(), 'custom' => array(), 'phrases' => array() ), isset( $all[ $type ] ) && is_array( $all[ $type ] ) ? $all[ $type ] : array() );
+		return array_merge( array( 'order' => array(), 'disabled' => array(), 'custom' => array(), 'phrases' => array(), 'countries' => array() ), isset( $all[ $type ] ) && is_array( $all[ $type ] ) ? $all[ $type ] : array() );
+	}
+
+	/** The owner's changes as they count for a country: those of the general document, then its own. */
+	private static function changes( $type, $country ) {
+		$all = self::stored( $type );
+		$own = '' !== $country && isset( $all['countries'][ $country ] ) ? $all['countries'][ $country ] : array();
+		foreach ( array( 'order', 'disabled' ) as $key ) {
+			if ( isset( $own[ $key ] ) ) {
+				$all[ $key ] = $own[ $key ];
+			}
+		}
+		foreach ( array( 'custom', 'phrases' ) as $key ) {
+			$all[ $key ] = isset( $own[ $key ] ) ? array_replace_recursive( $all[ $key ], $own[ $key ] ) : $all[ $key ];
+		}
+		return $all;
 	}
 
 	/** { built-in text: the owner's } of a document in a language, or in another variant of the same language. */
-	public static function phrases( $type, $locale ) {
-		$all = self::stored( $type )['phrases'];
+	public static function phrases( $type, $locale, $country = '' ) {
+		$all = self::changes( $type, $country )['phrases'];
 		foreach ( isset( $all[ $locale ] ) ? array( $locale ) : array_keys( $all ) as $l ) {
 			if ( WPOG_Language::code( $l ) === WPOG_Language::code( $locale ) ) {
 				return $all[ $l ];
@@ -182,9 +225,11 @@ class WPOG_Documents {
 
 	/** Has the owner written sentences that no longer replace anything, in one of the languages of the site? */
 	public static function has_unused_texts( $type ) {
-		foreach ( WPOG_Texts::locales() as $locale ) {
-			if ( self::phrases( $type, $locale ) && self::preview( $type, $locale )['phrases']['unused'] ) {
-				return true;
+		foreach ( WPOG_Editions::codes( $type ) as $country ) {
+			foreach ( WPOG_Editions::locales( $country ) as $locale ) {
+				if ( self::phrases( $type, $locale, $country ) && self::preview( $type, $locale, $country )['phrases']['unused'] ) {
+					return true;
+				}
 			}
 		}
 		return false;
@@ -195,26 +240,26 @@ class WPOG_Documents {
 	 *
 	 * @return array List of { id, title, body, required, enabled, custom, own }.
 	 */
-	public static function sections( $type, $locale = null ) {
+	public static function sections( $type, $locale = null, $country = '' ) {
 		$locale = self::locale( $locale );
-		if ( ! isset( self::$built[ $type ][ $locale ] ) ) {
+		if ( ! isset( self::$built[ $type ][ $country ][ $locale ] ) ) {
 			// Links and dates follow the document, not the page or screen that asks for it.
-			self::$built[ $type ][ $locale ] = WPOG_Languages::in( $locale, function () use ( $type, $locale ) {
-				return self::build( $type, $locale );
+			self::$built[ $type ][ $country ][ $locale ] = WPOG_Languages::in( $locale, function () use ( $type, $locale, $country ) {
+				return self::build( $type, $locale, $country );
 			} );
 		}
-		return self::$built[ $type ][ $locale ];
+		return self::$built[ $type ][ $country ][ $locale ];
 	}
 
-	private static function build( $type, $locale ) {
-		$f      = WPOG_Facts::writing( $type, $locale );
+	private static function build( $type, $locale, $country ) {
+		$f      = WPOG_Facts::writing( $type, $locale, $country );
 		$class  = 'WPOG_Document_' . ucfirst( $type );
-		$list   = call_user_func( array( $class, 'sections' ), $f );
+		$list   = WPOG_Document_Reader::add( $type, call_user_func( array( $class, 'sections' ), $f ), $f );
 		$extra  = isset( $f->p[ 'extra_' . $type ] ) ? trim( $f->p[ 'extra_' . $type ] ) : '';
 		if ( $extra ) {
 			$list[] = array( 'id' => 'extra', 'title' => $f->t( 'Altre informazioni', 'Further information' ), 'body' => self::format( $extra ), 'required' => '' );
 		}
-		$saved = self::stored( $type );
+		$saved = self::changes( $type, $country );
 		$by_id = array();
 		foreach ( $list as $s ) {
 			$note           = self::custom_text( $saved, $s['id'], $locale );
@@ -237,8 +282,8 @@ class WPOG_Documents {
 			$by_id[ $id ]['enabled'] = ! in_array( $id, $saved['disabled'], true );
 			$out[]                   = $by_id[ $id ];
 		}
-		/** Lets extensions add or change sections: { id, title, body (safe HTML), required, enabled }. */
-		return apply_filters( 'wpog_document_sections', $out, $type, $locale );
+		/** Lets extensions add or change sections: { id, title, body (safe HTML), required, enabled }. $country is '' in the general document. */
+		return apply_filters( 'wpog_document_sections', $out, $type, $locale, $country );
 	}
 
 	/** The owner's text for a section: exact locale, same language, then any. */
@@ -276,10 +321,10 @@ class WPOG_Documents {
 	}
 
 	/** Body of a document, without version line and notices. This is what gets hashed. */
-	private static function body( $type, $locale ) {
+	private static function body( $type, $locale, $country = '' ) {
 		$toc  = array();
 		$html = '';
-		foreach ( self::sections( $type, $locale ) as $s ) {
+		foreach ( self::sections( $type, $locale, $country ) as $s ) {
 			if ( ! $s['enabled'] || '' === $s['body'] ) {
 				continue;
 			}
@@ -287,7 +332,7 @@ class WPOG_Documents {
 			$toc[] = '<a href="#' . esc_attr( $id ) . '">' . $s['title'] . '</a>';
 			$html .= '<section class="wpog-doc__section" aria-labelledby="' . esc_attr( $id ) . '"><h2 id="' . esc_attr( $id ) . '" tabindex="-1">' . $s['title'] . '</h2>' . $s['body'] . '</section>';
 		}
-		$f = WPOG_Facts::writing( $type, $locale );
+		$f = WPOG_Facts::writing( $type, $locale, $country );
 		return '<nav class="wpog-doc__toc" aria-label="' . esc_attr( wp_strip_all_tags( $f->t( 'Indice del documento', 'Table of contents' ) ) ) . '"><p class="wpog-doc__toc-title">' . $f->t( 'In questa pagina', 'On this page' ) . '</p>' . WPOG_Facts::ul( $toc, 'ol' ) . '</nav>' . $html;
 	}
 
@@ -309,27 +354,27 @@ class WPOG_Documents {
 
 	/** Does a document read differently from one of its snapshots? */
 	private static function differs( $type, $locale, $row ) {
-		return self::words( $row['html'] ) !== self::words( self::body( $type, self::locale( $locale ) ) );
+		return self::words( $row['html'] ) !== self::words( self::body( $type, self::locale( $locale ), $row['country'] ) );
 	}
 
-	/** Public HTML in the visitor's language. */
-	public static function render( $type, $locale = null ) {
+	/** Public HTML in the visitor's language. $country is '' for the general document. */
+	public static function render( $type, $locale = null, $country = '' ) {
 		$locale = self::locale( $locale );
-		$latest = self::latest( $type, $locale );
+		$latest = self::latest( $type, $locale, false, $country );
 		if ( in_array( $type, self::LIVE, true ) || ! $latest ) {
-			$body = self::body( $type, $locale );
+			$body = self::body( $type, $locale, $country );
 			if ( $latest && self::words( $body ) !== self::words( $latest['html'] ) ) {
-				self::snapshot_changes( $type );
-				$latest = self::latest( $type, $locale );
+				self::snapshot_changes( $type, $country );
+				$latest = self::latest( $type, $locale, false, $country );
 			}
 		} else {
 			$body = self::relink( $latest['html'], $locale );
 		}
-		return self::wrap( $type, $locale, $body, $latest );
+		return self::wrap( $type, $locale, $body, $latest, $country );
 	}
 
-	private static function wrap( $type, $locale, $body, $row ) {
-		$f    = WPOG_Facts::writing( $type, $locale );
+	private static function wrap( $type, $locale, $body, $row, $country = '' ) {
+		$f    = WPOG_Facts::writing( $type, $locale, $country );
 		$meta = array();
 		if ( $row ) {
 			$meta[] = $f->t( 'Versione {v}, in vigore dal {d}', 'Version {v}, in force since {d}', array( 'v' => $row['version'], 'd' => self::date( $row['created_at'], $f->lang ) ) );
@@ -366,20 +411,26 @@ class WPOG_Documents {
 	/* ----------------------------------------------------------- Versions */
 
 	/** Most recent snapshot, automatic ones included unless $published is true. */
-	public static function latest( $type, $locale, $published = false ) {
+	public static function latest( $type, $locale, $published = false, $country = '' ) {
 		global $wpdb;
-		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE type = %s AND locale = %s AND automatic <= %d ORDER BY id DESC LIMIT 1', self::table(), $type, self::locale( $locale ), $published ? 0 : 1 ), ARRAY_A );
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE type = %s AND country = %s AND locale = %s AND automatic <= %d ORDER BY id DESC LIMIT 1', self::table(), $type, $country, self::locale( $locale ), $published ? 0 : 1 ), ARRAY_A );
 	}
 
-	public static function current_version( $type, $locale = null ) {
-		$row = self::latest( $type, $locale );
+	/** Countries for which a version of the document was ever published. */
+	public static function published_countries( $type ) {
+		global $wpdb;
+		return $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT country FROM %i WHERE type = %s AND country <> '' AND automatic = 0", self::table(), $type ) );
+	}
+
+	public static function current_version( $type, $locale = null, $country = '' ) {
+		$row = self::latest( $type, $locale, false, $country );
 		return $row ? $row['version'] : '';
 	}
 
 	/** 1.0, then 1.1 for automatic updates and 2.0 for the next publication. */
-	private static function next_version( $type, $automatic ) {
+	private static function next_version( $type, $automatic, $country ) {
 		global $wpdb;
-		$last = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT version FROM %i WHERE type = %s ORDER BY id DESC LIMIT 1', self::table(), $type ) );
+		$last = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT version FROM %i WHERE type = %s AND country = %s ORDER BY id DESC LIMIT 1', self::table(), $type, $country ) );
 		if ( '' === $last ) {
 			return '1.0';
 		}
@@ -387,12 +438,12 @@ class WPOG_Documents {
 		return $automatic ? $major . '.' . ( $minor + 1 ) : ( $major + 1 ) . '.0';
 	}
 
-	private static function snapshot( $type, $version, $reason, $automatic ) {
+	private static function snapshot( $type, $version, $reason, $automatic, $country ) {
 		global $wpdb;
-		foreach ( WPOG_Texts::locales() as $locale ) {
-			$body     = self::body( $type, $locale );
+		foreach ( WPOG_Editions::locales( $country ) as $locale ) {
+			$body     = self::body( $type, $locale, $country );
 			$sections = array();
-			foreach ( self::sections( $type, $locale ) as $s ) {
+			foreach ( self::sections( $type, $locale, $country ) as $s ) {
 				if ( $s['enabled'] ) {
 					$sections[] = array( 'id' => $s['id'], 'title' => $s['title'], 'hash' => md5( self::words( $s['body'] ) ) );
 				}
@@ -401,6 +452,7 @@ class WPOG_Documents {
 			$quiet = $wpdb->suppress_errors();
 			$wpdb->insert( self::table(), array(
 				'type'       => $type,
+				'country'    => $country,
 				'version'    => $version,
 				'locale'     => $locale,
 				'html'       => $body,
@@ -416,8 +468,8 @@ class WPOG_Documents {
 	}
 
 	/** Keep a copy of a live document whose text changed since the last snapshot. */
-	private static function snapshot_changes( $type ) {
-		self::snapshot( $type, self::next_version( $type, true ), 'Automatic update: the site’s settings or services changed.', true );
+	private static function snapshot_changes( $type, $country = '' ) {
+		self::snapshot( $type, self::next_version( $type, true, $country ), 'Automatic update: the site’s settings or services changed.', true, $country );
 	}
 
 	/** { slug: category } of the services that need consent. */
@@ -454,16 +506,18 @@ class WPOG_Documents {
 
 	public static function versions( $type ) {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, version, locale, hash, meta, reason, automatic, user_id, created_at FROM %i WHERE type = %s ORDER BY id ASC', self::table(), $type ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, country, version, locale, hash, meta, reason, automatic, user_id, created_at FROM %i WHERE type = %s ORDER BY id ASC', self::table(), $type ), ARRAY_A );
 		$out  = array();
 		$prev = array();
 		foreach ( $rows as $r ) {
 			$meta  = json_decode( (string) $r['meta'], true );
 			$meta  = is_array( $meta ) ? $meta : array( 'sections' => array() );
 			$user  = $r['user_id'] ? get_userdata( $r['user_id'] ) : null;
-			$first = ! isset( $prev[ $r['locale'] ] );
+			$line  = $r['country'] . '|' . $r['locale'];
+			$first = ! isset( $prev[ $line ] );
 			$out[] = array(
 				'id'        => (int) $r['id'],
+				'country'   => $r['country'],
 				'version'   => $r['version'],
 				'locale'    => $r['locale'],
 				'date'      => mysql_to_rfc3339( $r['created_at'] ) . 'Z',
@@ -472,25 +526,26 @@ class WPOG_Documents {
 				'author'    => $user ? $user->display_name : '',
 				'hash'      => $r['hash'],
 				'first'     => $first,
-				'changes'   => $first ? null : self::diff( $prev[ $r['locale'] ], $meta ),
+				'changes'   => $first ? null : self::diff( $prev[ $line ], $meta ),
 			);
-			$prev[ $r['locale'] ] = $meta;
+			$prev[ $line ] = $meta;
 		}
 		return array_reverse( $out );
 	}
 
-	/** Filter: what exactly was shown when a consent was collected. */
-	public static function fingerprint( $data, $target, $locale ) {
+	/** Filter: what exactly was shown when a consent was collected. $place is where an order goes, if there is one. */
+	public static function fingerprint( $data, $target, $locale, $place = array() ) {
 		if ( ! in_array( $target, self::TYPES, true ) ) {
 			return $data;
 		}
-		$locale = self::locale( $locale );
-		if ( self::is_placed( $target ) && self::latest( $target, $locale ) ) {
-			if ( in_array( $target, self::LIVE, true ) && self::differs( $target, $locale, self::latest( $target, $locale ) ) ) {
-				self::snapshot_changes( $target );
+		$locale  = self::locale( $locale );
+		$country = self::is_placed( $target ) ? WPOG_Editions::for_proof( $target, $place ) : '';
+		if ( self::is_placed( $target ) && self::latest( $target, $locale, false, $country ) ) {
+			if ( in_array( $target, self::LIVE, true ) && self::differs( $target, $locale, self::latest( $target, $locale, false, $country ) ) ) {
+				self::snapshot_changes( $target, $country );
 			}
-			$row = self::latest( $target, $locale );
-			return $data + array( 'version' => $row['version'], 'hash' => $row['hash'] );
+			$row = self::latest( $target, $locale, false, $country );
+			return $data + array( 'version' => $row['version'], 'hash' => $row['hash'] ) + ( '' === $country ? array() : array( 'country' => $country ) );
 		}
 		$post = get_post( self::page_id( $target ) );
 		return $post ? $data + array( 'version' => $post->post_modified_gmt, 'hash' => hash( 'sha256', $post->post_content ) ) : $data;
@@ -563,7 +618,7 @@ class WPOG_Documents {
 	}
 
 	/**
-	 * Publish a document: put it on a page and store a new version.
+	 * Publish a document: put it on a page and store a new version, also of every edition that changed.
 	 *
 	 * @param array $args { mode: ''|'create'|'existing', page_id, reason }. Without a mode the
 	 *                    current page is used if it already shows the document, otherwise one is created.
@@ -578,7 +633,10 @@ class WPOG_Documents {
 
 		$locale   = self::locale( WPOG_Languages::owner() );
 		$previous = self::latest( $type, $locale, true );
-		$same     = $previous && self::is_unchanged( $type );
+		$changed  = array_filter( WPOG_Editions::codes( $type ), function ( $country ) use ( $type ) {
+			return ! self::is_unchanged( $type, $country );
+		} );
+		$same     = $previous && ! $changed;
 		$out      = array(
 			'type'           => $type,
 			'page_id'        => $page_id,
@@ -591,9 +649,12 @@ class WPOG_Documents {
 			'message'        => '',
 		);
 		if ( ! $same ) {
-			self::snapshot( $type, self::next_version( $type, false ), isset( $args['reason'] ) ? $args['reason'] : '', false );
+			foreach ( $changed as $country ) {
+				self::snapshot( $type, self::next_version( $type, false, $country ), isset( $args['reason'] ) ? $args['reason'] : '', false, $country );
+			}
+			WPOG_Editions::flush();
 			$row = self::latest( $type, $locale );
-			if ( $previous ) {
+			if ( $previous && $row['id'] !== $previous['id'] ) {
 				$old            = json_decode( $previous['meta'], true );
 				$new            = json_decode( $row['meta'], true );
 				$out['changes'] = self::diff( $old, $new );
@@ -618,9 +679,9 @@ class WPOG_Documents {
 		return $out;
 	}
 
-	private static function is_unchanged( $type ) {
-		foreach ( WPOG_Texts::locales() as $locale ) {
-			$row = self::latest( $type, $locale );
+	private static function is_unchanged( $type, $country = '' ) {
+		foreach ( WPOG_Editions::locales( $country ) as $locale ) {
+			$row = self::latest( $type, $locale, false, $country );
 			if ( ! $row || $row['automatic'] || self::differs( $type, $locale, $row ) ) {
 				return false;
 			}
@@ -764,7 +825,35 @@ class WPOG_Documents {
 			'preview_url'  => rest_url( WPOG_REST::NS . '/documents/' . $type . '/preview' ),
 			'shortcode'    => '[wpog_document type="' . $type . '"]',
 			'translations' => self::translations( $type ),
+			'editions'     => self::editions( $type ),
 		);
+	}
+
+	/** State of the editions of a document: { code: { status, version, published_at, urls } }. */
+	private static function editions( $type ) {
+		$out = array();
+		foreach ( array_filter( WPOG_Editions::codes( $type ) ) as $code ) {
+			$locale = WPOG_Editions::locales( $code )[0];
+			$last   = self::latest( $type, $locale, true, $code );
+			$row    = self::latest( $type, $locale, false, $code );
+			$urls   = array();
+			foreach ( $last ? WPOG_Editions::locales( $code ) : array() as $l ) {
+				$urls[ $l ] = WPOG_Editions::url( $type, $code, $l );
+			}
+			$out[ $code ] = array(
+				'status'       => ! $last ? 'none' : ( self::is_unchanged( $type, $code ) ? 'published' : 'changed' ),
+				'version'      => $row ? $row['version'] : '',
+				'published_at' => $last ? mysql_to_rfc3339( $last['created_at'] ) . 'Z' : '',
+				'urls'         => (object) $urls,
+			);
+		}
+		return (object) $out;
+	}
+
+	/** Edition named in a request of the panel; '' for the general document. */
+	private static function country_of( WP_REST_Request $r ) {
+		$code = strtoupper( sanitize_text_field( (string) $r['country'] ) );
+		return WPOG_Editions::has( $code, $r['type'] ) ? $code : '';
 	}
 
 	public static function rest_list() {
@@ -780,22 +869,22 @@ class WPOG_Documents {
 	}
 
 	/** The text as it would be published now, with the owner's facts marked. For administrators only. */
-	public static function preview( $type, $locale ) {
+	public static function preview( $type, $locale, $country = '' ) {
 		$locale           = self::locale( $locale );
 		WPOG_Facts::$mark    = true;
 		WPOG_Phrases::$seen = array();
 		self::flush();
 		try {
-			return self::marked_preview( $type, $locale );
+			return self::marked_preview( $type, $locale, $country );
 		} finally {
 			WPOG_Facts::$mark = false;
 			self::flush();
 		}
 	}
 
-	private static function marked_preview( $type, $locale ) {
+	private static function marked_preview( $type, $locale, $country ) {
 		$sections = array();
-		foreach ( self::sections( $type, $locale ) as $s ) {
+		foreach ( self::sections( $type, $locale, $country ) as $s ) {
 			$sections[] = array(
 				'id'       => $s['id'],
 				'title'    => WPOG_Facts::plain( $s['title'] ),
@@ -805,20 +894,20 @@ class WPOG_Documents {
 				'required' => $s['required'],
 			);
 		}
-		$body  = self::body( $type, $locale );
-		$html  = WPOG_Facts::spans( self::wrap( $type, $locale, $body, null ) );
+		$body  = self::body( $type, $locale, $country );
+		$html  = WPOG_Facts::spans( self::wrap( $type, $locale, $body, null, $country ) );
 		// The line with the version is not in the preview, but its words can be changed as well.
-		$frame = self::wrap( $type, $locale, strstr( $body, '<ol>', true ), array( 'version' => '1.0', 'created_at' => current_time( 'mysql', true ) ) );
+		$frame = self::wrap( $type, $locale, strstr( $body, '<ol>', true ), array( 'version' => '1.0', 'created_at' => current_time( 'mysql', true ) ), $country );
 		preg_match_all( '/<span data-fact="([a-z_]+)"/', $html, $found );
 		$facts = array();
 		foreach ( array_unique( $found[1] ) as $key ) {
 			$facts[ $key ] = WPOG_Setup::label( $key );
 		}
-		return array( 'locale' => $locale, 'html' => $html, 'sections' => $sections, 'facts' => (object) $facts, 'phrases' => WPOG_Phrases::listing( self::sections( $type, $locale ), $frame, self::phrases( $type, $locale ) ) );
+		return array( 'locale' => $locale, 'html' => $html, 'sections' => $sections, 'facts' => (object) $facts, 'phrases' => WPOG_Phrases::listing( self::sections( $type, $locale, $country ), $frame, self::phrases( $type, $locale, $country ) ) );
 	}
 
 	public static function rest_preview( WP_REST_Request $r ) {
-		return self::preview( $r['type'], sanitize_text_field( (string) $r['locale'] ) );
+		return self::preview( $r['type'], sanitize_text_field( (string) $r['locale'] ), self::country_of( $r ) );
 	}
 
 	public static function rest_publish( WP_REST_Request $r ) {
@@ -834,12 +923,13 @@ class WPOG_Documents {
 		}
 		return array(
 			'id'      => (int) $row['id'],
+			'country' => $row['country'],
 			'version' => $row['version'],
 			'locale'  => $row['locale'],
 			'date'    => mysql_to_rfc3339( $row['created_at'] ) . 'Z',
 			'hash'    => $row['hash'],
 			'intact'  => hash( 'sha256', $row['html'] ) === $row['hash'],
-			'html'    => self::wrap( $row['type'], $row['locale'], $row['html'], $row ),
+			'html'    => self::wrap( $row['type'], $row['locale'], $row['html'], $row, $row['country'] ),
 		);
 	}
 
@@ -849,10 +939,11 @@ class WPOG_Documents {
 	 * with "custom-" is a section of its own: { title, text }. Empty text removes it.
 	 */
 	public static function rest_sections( WP_REST_Request $r ) {
-		$type   = $r['type'];
-		$locale = self::locale( sanitize_text_field( (string) $r['locale'] ) );
-		$saved  = self::stored( $type );
-		$keys   = function ( $list ) {
+		$type    = $r['type'];
+		$country = self::country_of( $r );
+		$locale  = self::locale( sanitize_text_field( (string) $r['locale'] ) );
+		$saved   = self::changes( $type, $country );
+		$keys    = function ( $list ) {
 			return array_values( array_unique( array_filter( array_map( 'sanitize_key', array_filter( (array) $list, 'is_scalar' ) ) ) ) );
 		};
 		if ( null !== $r['order'] ) {
@@ -862,9 +953,9 @@ class WPOG_Documents {
 			$saved['disabled'] = $keys( $r['disabled'] );
 		}
 		$saved['custom'] = self::merge_custom( $saved['custom'], (array) $r['custom'], $locale );
-		self::store( $type, $saved );
+		self::store( $type, $saved, $country );
 
-		$out             = self::preview( $type, $locale );
+		$out             = self::preview( $type, $locale, $country );
 		$out['warnings'] = array();
 		foreach ( $out['sections'] as $s ) {
 			if ( ! $s['enabled'] && $s['required'] ) {
@@ -883,19 +974,21 @@ class WPOG_Documents {
 	 * With reset the whole document goes back to the built-in texts in this language.
 	 */
 	public static function rest_texts( WP_REST_Request $r ) {
-		$type   = $r['type'];
-		$locale = self::locale( sanitize_text_field( (string) $r['locale'] ) );
-		$own    = self::phrases( $type, $locale );
+		$type    = $r['type'];
+		$country = self::country_of( $r );
+		$locale  = self::locale( sanitize_text_field( (string) $r['locale'] ) );
+		$own     = self::phrases( $type, $locale, $country );
 		if ( $r['reset'] ) {
-			$own = array();
+			// An edition goes back to the words of the general document.
+			$own = '' === $country ? array() : self::phrases( $type, $locale );
 		} else {
-			$now = self::preview( $type, $locale );
+			$now = self::preview( $type, $locale, $country );
 			$own = WPOG_Phrases::change( $own, (array) $r['texts'], (array) $now['phrases']['texts'] );
 			if ( is_wp_error( $own ) ) {
 				return $own;
 			}
 		}
-		$saved = self::stored( $type );
+		$saved = self::changes( $type, $country );
 		// One set of texts for each language, whichever its country.
 		foreach ( array_keys( $saved['phrases'] ) as $l ) {
 			if ( WPOG_Language::code( $l ) === WPOG_Language::code( $locale ) && ( $l === $locale || ! isset( $saved['phrases'][ $locale ] ) ) ) {
@@ -903,9 +996,8 @@ class WPOG_Documents {
 			}
 		}
 		$saved['phrases'][ $locale ] = $own;
-		$saved['phrases']            = array_filter( $saved['phrases'] );
-		self::store( $type, $saved );
-		return self::preview( $type, $locale );
+		self::store( $type, $saved, $country );
+		return self::preview( $type, $locale, $country );
 	}
 
 	private static function merge_custom( $saved, $in, $locale ) {
@@ -925,10 +1017,42 @@ class WPOG_Documents {
 		return array_filter( $saved );
 	}
 
-	private static function store( $type, $saved ) {
-		$all          = get_option( self::OPTION, array() );
-		$all          = is_array( $all ) ? $all : array();
-		$all[ $type ] = array_intersect_key( $saved, array_flip( array( 'order', 'disabled', 'custom', 'phrases' ) ) );
+	/** Only what differs from the general document belongs to a country, so that later changes there reach it. */
+	private static function only_own( $general, $saved ) {
+		$own = array();
+		foreach ( array( 'order', 'disabled' ) as $key ) {
+			if ( $saved[ $key ] !== $general[ $key ] ) {
+				$own[ $key ] = $saved[ $key ];
+			}
+		}
+		foreach ( array( 'custom' => array( 'title' => '', 'text' => '' ), 'phrases' => null ) as $key => $gone ) {
+			foreach ( $general[ $key ] + $saved[ $key ] as $id => $none ) {
+				$before = isset( $general[ $key ][ $id ] ) ? $general[ $key ][ $id ] : array();
+				$after  = isset( $saved[ $key ][ $id ] ) ? $saved[ $key ][ $id ] : array();
+				foreach ( $before + $after as $part => $value ) {
+					if ( ! isset( $after[ $part ] ) ) {
+						// Taken away here only: no text, or for a sentence the built-in words again.
+						$own[ $key ][ $id ][ $part ] = null === $gone ? WPOG_Phrases::built_in( $part ) : $gone;
+					} elseif ( ! isset( $before[ $part ] ) || $before[ $part ] !== $after[ $part ] ) {
+						$own[ $key ][ $id ][ $part ] = $after[ $part ];
+					}
+				}
+			}
+		}
+		return $own;
+	}
+
+	private static function store( $type, $saved, $country = '' ) {
+		$all              = get_option( self::OPTION, array() );
+		$all              = is_array( $all ) ? $all : array();
+		$saved['phrases'] = array_filter( $saved['phrases'] );
+		if ( '' !== $country ) {
+			$general                         = self::stored( $type );
+			$general['countries'][ $country ] = self::only_own( $general, $saved );
+			$saved                           = $general;
+		}
+		$saved['countries'] = array_filter( $saved['countries'] );
+		$all[ $type ]       = array_intersect_key( $saved, array_flip( array( 'order', 'disabled', 'custom', 'phrases', 'countries' ) ) );
 		update_option( self::OPTION, $all );
 		self::flush();
 		WPOG_Blocker::schedule_purge();
@@ -939,22 +1063,36 @@ class WPOG_Documents {
 		$in = isset( $options[ self::OPTION ] ) ? (array) $options[ self::OPTION ] : array();
 		foreach ( array_intersect_key( $in, array_flip( self::TYPES ) ) as $type => $row ) {
 			$row   = (array) $row;
-			$saved = self::stored( $type );
-			foreach ( array( 'order', 'disabled' ) as $key ) {
-				if ( isset( $row[ $key ] ) ) {
-					$saved[ $key ] = array_values( array_filter( array_map( 'sanitize_key', array_filter( (array) $row[ $key ], 'is_scalar' ) ) ) );
+			$saved = self::imported( self::stored( $type ), $row );
+			foreach ( isset( $row['countries'] ) ? (array) $row['countries'] : array() as $code => $own ) {
+				if ( WPOG_Editions::is_code( $code ) ) {
+					$old                         = isset( $saved['countries'][ $code ] ) ? $saved['countries'][ $code ] : array();
+					$saved['countries'][ $code ] = array_filter( self::imported( $old + array( 'custom' => array(), 'phrases' => array() ), (array) $own, true ) );
 				}
 			}
-			foreach ( isset( $row['custom'] ) ? (array) $row['custom'] : array() as $id => $texts ) {
-				foreach ( (array) $texts as $locale => $value ) {
-					if ( preg_match( '/^[a-z]{2,3}(_[A-Za-z0-9]+)*$/', (string) $locale ) ) {
-						$saved['custom'] = self::merge_custom( $saved['custom'], array( $id => $value ), $locale );
+			self::store( $type, $saved );
+		}
+	}
+
+	private static function imported( $saved, $row, $country = false ) {
+		foreach ( array( 'order', 'disabled' ) as $key ) {
+			if ( isset( $row[ $key ] ) ) {
+				$saved[ $key ] = array_values( array_filter( array_map( 'sanitize_key', array_filter( (array) $row[ $key ], 'is_scalar' ) ) ) );
+			}
+		}
+		foreach ( isset( $row['custom'] ) ? (array) $row['custom'] : array() as $id => $texts ) {
+			foreach ( (array) $texts as $locale => $value ) {
+				if ( preg_match( '/^[a-z]{2,3}(_[A-Za-z0-9]+)*$/', (string) $locale ) ) {
+					$saved['custom'] = self::merge_custom( $saved['custom'], array( $id => $value ), $locale );
+					if ( $country && ! isset( $saved['custom'][ $id ][ $locale ] ) ) {
+						// A text of the general document that was taken away in this edition.
+						$saved['custom'][ sanitize_key( $id ) ][ $locale ] = array( 'title' => '', 'text' => '' );
 					}
 				}
 			}
-			$saved['phrases'] = WPOG_Phrases::import( $saved['phrases'], isset( $row['phrases'] ) ? $row['phrases'] : array() );
-			self::store( $type, $saved );
 		}
+		$saved['phrases'] = WPOG_Phrases::import( $saved['phrases'], isset( $row['phrases'] ) ? $row['phrases'] : array() );
+		return $saved;
 	}
 
 	/* -------------------------------------------- WordPress policy guide */

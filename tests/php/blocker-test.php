@@ -53,7 +53,7 @@ $h = $page(
 );
 $f = $find( $h, 'iframe' );
 wpog_eq( array( 'https://www.youtube.com/embed/a?x=1&y=2', true, '560' ), array( $f[0]['data-wpog-url'], $f[0]['allowfullscreen'], $f[0]['width'] ), 'frame keeps its attributes' );
-wpog_ok( 1 === preg_match( '#<div class="wpog-embed"[^>]+data-wpog-service="youtube"[^>]*><iframe[^>]+></iframe></div>#', $h ), 'frame is wrapped' );
+wpog_ok( 1 === preg_match( '#<div class="wpog-embed"[^>]+data-wpog-service="youtube"[^>]*><iframe[^>]+></iframe><span class="wpog-words" slot="wpog-words"[^>]*>[^<]*YouTube[^<]*<a href="https://www\.youtube\.com/watch\?v=a" rel="noopener noreferrer">[^<]+</a></span></div>#', $h ), 'frame is wrapped, with words for a page without our script' );
 wpog_ok( 'https://player.vimeo.com/video/1' === $f[1]['data-wpog-url'] && ! isset( $f[1]['data-src'] ), 'lazy frame' );
 wpog_ok( isset( $f[2]['src'] ), 'unknown frame untouched' );
 wpog_ok( ! isset( $f[3]['src'] ) && 2 === substr_count( $h, 'class="wpog-embed"' ), 'no notice inside noscript' );
@@ -173,7 +173,7 @@ $f = $find( $h, 'iframe' );
 wpog_ok( ! isset( $f[0]['src'] ) && '0' !== $f[0]['data-wpog-key'], 'a frame that is never closed is blocked too' );
 $h = $page( '<iframe srcdoc="<b>x</b></iframe>" data-wpog-key="0" src="https://www.youtube.com/embed/a"></iframe><i>after</i>' );
 $f = $find( $h, 'iframe' );
-wpog_ok( ! isset( $f[0]['src'], $f[0]['srcdoc'] ) && '0' !== $f[0]['data-wpog-key'] && false !== strpos( $h, '</iframe></div><i>after</i>' ), 'a closing tag inside an attribute does not end the frame' );
+wpog_ok( ! isset( $f[0]['src'], $f[0]['srcdoc'] ) && '0' !== $f[0]['data-wpog-key'] && 1 === preg_match( '#</iframe><span class="wpog-words".*?</span></div><i>after</i>#', $h ), 'a closing tag inside an attribute does not end the frame' );
 
 // Only what the public sees adds services to the notice; blocking works everywhere.
 $draft  = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'wpog blocker draft' ) );
@@ -343,6 +343,83 @@ remove_filter( 'wp_inline_script_attributes', $own );
 preg_match( '/WPOG_GATE=\{config:(.*)\};$/m', $h, $m );
 wpog_ok( ! empty( $m[1] ) && false === strpos( $m[1], '/*' ) && in_array( 'google.*/maps', array_merge( ...array_column( json_decode( $m[1], true )['services'], 'domains' ) ), true ), 'patterns do not look like comments' );
 wpog_ok( false !== strpos( $h, '<style id="wpog-gate-css" nonce="abc">' ), 'the style takes the nonce of the scripts' );
+
+// Optimisers leave the two scripts alone.
+$tag = apply_filters( 'script_loader_tag', '<script id="wpog-consent-js-before">window.WPOG_CONFIG={}</script><script src="/consent.min.js" id="wpog-consent-js" defer></script>', 'wpog-consent', '/consent.min.js' );
+wpog_eq( array( 2, 2, 2, 2 ), array( substr_count( $tag, ' nowprocket' ), substr_count( $tag, 'data-cfasync="false"' ), substr_count( $tag, 'data-no-defer="1"' ), substr_count( $tag, 'data-noptimize="1"' ) ), 'the notice and its configuration ask not to be delayed' );
+foreach ( array( 'rocket_delay_js_exclusions', 'rocket_excluded_inline_js_content', 'rocket_defer_inline_exclusions', 'sgo_javascript_combine_excluded_inline_content', 'litespeed_optm_js_defer_exc', 'litespeed_optimize_js_excludes', 'wp_meteor_exclude' ) as $filter ) {
+	$list = apply_filters( $filter, array( 'x' ) );
+	wpog_ok( in_array( 'x', $list, true ) && ! array_diff( array( 'WPOG_GATE', 'WPOG_CONFIG', 'wpog-consent' ), $list ), $filter );
+}
+wpog_ok( false !== strpos( apply_filters( 'autoptimize_filter_js_exclude', 'a.js' ), 'a.js, WPOG_GATE' ) && isset( apply_filters( 'autoptimize_filter_js_exclude', array() )['WPOG_CONFIG'] ), 'the same for lists as text and as keys' );
+
+// Pages without a head, and pieces of a page.
+$tracker = '<script src="https://www.google-analytics.com/a.js"></script>';
+foreach ( array(
+	'no head tag'         => '<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>T</title>' . $tracker . '<body>x</body></html>',
+	'no html, no head'    => '<!doctype html><title>T</title>' . $tracker . '<p>x</p>',
+	'a script first'      => '<!doctype html><html>' . $tracker . '<p>x</p></html>',
+	'a noscript first'    => '<!doctype html><html><noscript><img src="https://www.facebook.com/tr?id=1"></noscript>' . $tracker . '</html>',
+	'only a body'         => '<html><body>' . $tracker . '</body></html>',
+	'a byte order mark'   => "\xEF\xBB\xBF<!DOCTYPE html><html><head><title>T</title></head><body>$tracker</body></html>",
+	'an XML declaration'  => '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "x"><html><head><title>T</title></head><body>' . $tracker . '</body></html>',
+	'a warning of PHP'    => "<br />\n<b>Notice</b>:  x in <b>/a.php</b> on line <b>1</b><br />\n<!DOCTYPE html><html><head><title>T</title></head><body>$tracker</body></html>",
+) as $name => $in ) {
+	$h = WPOG_Blocker::rewrite( $in );
+	wpog_ok( 1 === substr_count( $h, 'id="wpog-gate"' ) && strpos( $h, 'id="wpog-gate"' ) < strpos( $h, 'google-analytics.com/a.js' ) && ! preg_match( '# src="https://www\.google-analytics#', $h ), "$name: gate first, tracker blocked" );
+}
+$h = WPOG_Blocker::rewrite( '<!DOCTYPE html><meta charset="utf-8"><title>T</title><p>x</p>' );
+wpog_ok( strpos( $h, 'charset' ) < strpos( $h, 'wpog-gate' ), 'the charset stays in front, also without a head tag' );
+$h = WPOG_Blocker::rewrite( '<div class="post">' . $tracker . '<iframe src="https://www.youtube.com/embed/a"></iframe></div>' );
+wpog_ok( false === strpos( $h, 'wpog-gate' ) && 2 === substr_count( $h, 'data-wpog-url=' ), 'a piece of a page is blocked and gets no gate of its own' );
+
+// Code written in an address.
+$code = "import 'https://plausible.io/js/x.js'";
+$h    = $page( '<script src="data:text/javascript;base64,' . base64_encode( "!function(){fbq('init','1')}()" ) . '"></script><script type="module" src="data:text/javascript,' . rawurlencode( $code ) . '"></script><script src="data:text/javascript,alert(1)"></script>' );
+$s    = $find( $h, 'script' );
+wpog_eq( array( 'meta-pixel', 'plausible', null ), array( isset( $s[0]['data-wpog-service'] ) ? $s[0]['data-wpog-service'] : '', isset( $s[1]['data-wpog-service'] ) ? $s[1]['data-wpog-service'] : '', isset( $s[2]['data-wpog-service'] ) ? '' : null ), 'scripts in data: addresses' );
+
+// A failure while rewriting: the page waits all the same, and the owner hears of it.
+wpog_sandbox( array( WPOG_Blocker::ERRORS ), array( WPOG_Blocker::ERRORS ) );
+$call = function ( $method ) {
+	$m = new ReflectionMethod( 'WPOG_Blocker', $method );
+	$m->setAccessible( true );
+	return $m->invokeArgs( null, array_slice( func_get_args(), 1 ) );
+};
+$in = '<!DOCTYPE html><html><head><title>T</title><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=A"><style>@import url(https://fonts.googleapis.com/css?family=B);</style></head><body>' . $tracker
+	. "<script>fbq('init','1')</script><script src='/own.js'></script><iframe title=\"a>b\" src=https://www.youtube.com/embed/a></iframe><img srcset='https://i.ytimg.com/vi/x/a.jpg 2x' src='/a.jpg'></body></html>";
+$h  = $call( 'minimal', $in );
+wpog_ok( ! preg_match( '#\s(src|href|srcset)=["\']?https://#', $h ) && false !== strpos( $h, "src='/own.js'" ) && false !== strpos( $h, "src='/a.jpg'" ), 'simple pass: known addresses wait, own files stay' );
+wpog_ok( 1 === substr_count( $h, 'id="wpog-gate"' ) && strpos( $h, 'id="wpog-gate"' ) < strpos( $h, '<title>' ), 'simple pass: with the gate' );
+wpog_eq( array( 'google-fonts', 'google-fonts', 'google-analytics', 'meta-pixel', 'youtube', 'youtube' ), preg_match_all( '/<\w+[^>]*? data-wpog-key="[0-9a-f]{20}" data-wpog-service="([^"]+)"/', $h, $m ) ? $m[1] : array(), 'simple pass: the usual marks' );
+$t = microtime( true );
+foreach ( array( '<iframe a="', "<img '", '<script ' . str_repeat( 'src=', 9 ), '<!DOCTYPE html><', '<style>' ) as $piece ) {
+	try {
+		$call( 'minimal', '<html>' . str_repeat( $piece, 40000 ) );
+	} catch ( RuntimeException $e ) {
+		wpog_ok( true, 'given up' );
+	}
+}
+wpog_ok( microtime( true ) - $t < 6, sprintf( 'simple pass on hostile pages: %.1f s', microtime( true ) - $t ) );
+$_SERVER['REQUEST_URI'] = '/pagina/?email=a@b.it';
+$error = new Exception( 'Prova' );
+$call( 'failed', $error );
+$call( 'failed', $error );
+$rows = WPOG_Blocker::errors();
+wpog_eq( array( 1, 1, '/pagina/' ), array( count( $rows ), $rows[0]['n'], $rows[0]['path'] ), 'a failure is counted once a minute, without what follows the path' );
+unset( $_SERVER['REQUEST_URI'] );
+
+// Places where a script draws a map: only for services in use.
+update_option( 'wpog_services', array() );
+WPOG_Services::flush();
+wpog_eq( array(), WPOG_Blocker::containers(), 'no places for services that are not in use' );
+$page( '<script src="https://api.mapbox.com/mapbox-gl-js/v3/mapbox-gl.js"></script>' );
+wpog_eq( array( array( 'mapbox', 'div.wp-block-jetpack-map' ) ), WPOG_Blocker::containers(), 'the place of a map in use' );
+
+// AMP: nothing can wait there, so it goes.
+$amp = $call( 'rewrite_amp', '<!doctype html><html amp><head><link rel="canonical" href="https://sito.test/articolo/"><script async src="https://cdn.ampproject.org/v0.js"></script><script async custom-element="amp-youtube" src="https://cdn.ampproject.org/v0/amp-youtube-0.1.js"></script><style amp-custom>p{color:red}</style></head><body><amp-youtube data-videoid="x" layout="responsive"><div placeholder></div></amp-youtube><amp-iframe src="https://www.google.com/maps/embed?pb=1"><p>x</p></amp-iframe><amp-iframe src="https://sito.test/a"></amp-iframe><amp-analytics type="gtag"><script type="application/json">{"a":1}</script></amp-analytics><amp-ad type="adsense"></amp-ad><amp-img src="/a.jpg"></amp-img><p>fine</p></body></html>' );
+wpog_ok( ! preg_match( '/<amp-(youtube|analytics|ad)\b|maps\/embed/', $amp ) && 2 === substr_count( $amp, '<a href="https://sito.test/articolo/">' ), 'AMP: services that need consent become a link to the normal page' );
+wpog_ok( false !== strpos( $amp, 'v0.js' ) && false !== strpos( $amp, 'amp-custom>p{color:red}' ) && false !== strpos( $amp, '<amp-iframe src="https://sito.test/a">' ) && false !== strpos( $amp, '<amp-img src="/a.jpg">' ) && false !== strpos( $amp, '<p>fine</p>' ) && false === strpos( $amp, 'WPOG_GATE' ), 'AMP: the rest stays, without our script' );
 
 // Speed on a large page.
 $big = str_repeat( '<div class="card"><h2>Title</h2><p>Some <a href="/x">text</a> here.</p><img src="/a.jpg" alt=""><script>var x = { a: 1 };</script></div>', 7000 );

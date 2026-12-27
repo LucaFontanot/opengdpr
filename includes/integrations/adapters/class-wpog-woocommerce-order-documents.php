@@ -85,7 +85,7 @@ class WPOG_WooCommerce_Order_Documents {
 		$out = array();
 		foreach ( array( 'terms', 'withdrawal' ) as $type ) {
 			$hash = isset( $shown[ $type ]['hash'] ) ? (string) $shown[ $type ]['hash'] : '';
-			$row  = '' !== $hash ? self::by_hash( $type, $hash ) : self::in_force( $type, $locale, $moment );
+			$row  = '' !== $hash ? self::by_hash( $type, $hash ) : self::in_force( $type, $locale, $moment, WPOG_Editions::for_proof( $type, WPOG_Editions::place_of( $order ) ) );
 			if ( ! $row && '' === $hash ) {
 				$row = self::sent_before( $order, $type );
 			}
@@ -103,12 +103,12 @@ class WPOG_WooCommerce_Order_Documents {
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT id, type, version, locale, html, hash, created_at FROM %i WHERE hash = %s AND type = %s ORDER BY id DESC LIMIT 1', WPOG_Documents::table(), $hash, $type ), ARRAY_A );
 	}
 
-	private static function in_force( $type, $locale, $moment ) {
+	private static function in_force( $type, $locale, $moment, $country ) {
 		global $wpdb;
 		if ( ! WPOG_Documents::applies( $type ) || ! WPOG_Documents::is_placed( $type ) ) {
 			return null;
 		}
-		return $wpdb->get_row( $wpdb->prepare( 'SELECT id, type, version, locale, html, hash, created_at FROM %i WHERE type = %s AND locale = %s AND automatic = 0 AND created_at <= %s ORDER BY id DESC LIMIT 1', WPOG_Documents::table(), $type, WPOG_Documents::locale( $locale ), $moment ), ARRAY_A );
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT id, type, version, locale, html, hash, created_at FROM %i WHERE type = %s AND country = %s AND locale = %s AND automatic = 0 AND created_at <= %s ORDER BY id DESC LIMIT 1', WPOG_Documents::table(), $type, $country, WPOG_Documents::locale( $locale ), $moment ), ARRAY_A );
 	}
 
 	/** What the customer has already received stays true when the owner later takes the page away. */

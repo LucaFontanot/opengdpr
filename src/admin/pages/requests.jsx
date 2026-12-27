@@ -318,7 +318,7 @@ function Timeline( { r } ) {
 const OUTCOMES = {
 	'': [ __( 'Only write', 'opengdpr' ), __( 'Send message', 'opengdpr' ), __( 'The request stays open.', 'opengdpr' ) ],
 	done: [ __( 'It is done', 'opengdpr' ), __( 'Send and complete', 'opengdpr' ), __( 'The person is told that the request is complete. Add anything they should know.', 'opengdpr' ) ],
-	extended: [ __( 'I need more time', 'opengdpr' ), __( 'Send and extend', 'opengdpr' ), __( 'You get two more months, but only for difficult requests. Explain why: the law wants the reason.', 'opengdpr' ) ],
+	extended: [ __( 'I need more time', 'opengdpr' ), __( 'Send and extend', 'opengdpr' ), __( 'You can answer by %s, but only for difficult requests. Explain why: the law wants the reason.', 'opengdpr' ) ],
 	refused: [ __( 'I refuse', 'opengdpr' ), __( 'Send refusal', 'opengdpr' ), __( 'Explain why. We add how the person can complain, as the law requires.', 'opengdpr' ) ],
 };
 
@@ -371,7 +371,7 @@ function Reply( { r, onDone, box } ) {
 		<div className="og-reply" ref={ box }>
 			<h2>{ r.email ? sprintf( __( 'Write to %s', 'opengdpr' ), r.name || r.email ) : __( 'Close the request', 'opengdpr' ) }</h2>
 			{ ! r.email && <Notice>{ __( 'There is no e-mail address. Answer by phone or letter, and write here what you said.', 'opengdpr' ) }</Notice> }
-			<Choice label={ __( 'How does it stand?', 'opengdpr' ) } value={ outcome } onChange={ ( v ) => { setOutcome( v ); setError( '' ); } } options={ options.map( ( value ) => ( { value, label: OUTCOMES[ value ][ 0 ] } ) ) } help={ r.email ? OUTCOMES[ outcome ][ 2 ] : undefined } />
+			<Choice label={ __( 'How does it stand?', 'opengdpr' ) } value={ outcome } onChange={ ( v ) => { setOutcome( v ); setError( '' ); } } options={ options.map( ( value ) => ( { value, label: OUTCOMES[ value ][ 0 ] } ) ) } help={ r.email ? sprintf( OUTCOMES[ outcome ][ 2 ], r.extend_to ? formatDate( r.extend_to ) : '' ) : undefined } />
 			<Area label={ outcome === 'refused' || outcome === 'extended' ? __( 'Reason', 'opengdpr' ) : __( 'Message', 'opengdpr' ) } optional={ ! must } rows={ 5 } value={ text } error={ error } onChange={ ( v ) => { setText( v ); setError( '' ); } } help={ r.email ? __( 'The greeting and your company name are added for you.', 'opengdpr' ) : undefined } />
 			{ ! sameLanguage && <p className="og-muted">{ sprintf( __( 'This person used your site in this language: %s.', 'opengdpr' ), localeName( r.locale ) ) }</p> }
 			<div className="og-row">
@@ -440,6 +440,7 @@ function Detail( { id, onBack, channels } ) {
 						[ __( 'Name', 'opengdpr' ), r.name ],
 						[ __( 'E-mail', 'opengdpr' ), r.email && <a href={ 'mailto:' + r.email }>{ r.email }</a> ],
 						[ __( 'Arrived through', 'opengdpr' ), channels[ r.channel ] ],
+						[ __( 'Version of the documents', 'opengdpr' ), r.place ],
 						[ __( 'Received', 'opengdpr' ), formatDate( r.received_at, true ) ],
 						[ __( 'Order', 'opengdpr' ), r.order && ( r.order.url ? <a href={ r.order.url }>{ r.order.number }</a> : r.order.number ) ],
 						[ __( 'Language', 'opengdpr' ), r.locale && localeName( r.locale ) ],

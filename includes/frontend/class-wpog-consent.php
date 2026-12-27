@@ -16,6 +16,18 @@ class WPOG_Consent {
 	const COOKIE_NAME = 'wpog_consent';
 	const ACTIONS     = array( 'accept_all', 'reject_all', 'custom' );
 
+	/** How the choice was made. "close" is the X or Escape: nothing was accepted, and nothing refused in words. */
+	const METHODS = array( 'accept', 'refuse', 'close', 'preferences', 'embed', 'api', 'small' );
+
+	/** Option: moment from which this site has a cookie of its own. */
+	const SINCE = 'wpog_cookie_since';
+
+	/** Option: choices that arrived and could not be stored, { day: { origin, limit, hosts: { host: n } } }. */
+	const LOST = 'wpog_proofs_lost';
+
+	/** Days for which a proof that could not be sent at once is still accepted. */
+	const LATE_DAYS = 7;
+
 	/** Six calendar months never exceed 184 days; a refusal must hold at least that long. */
 	const MIN_REFUSAL_DAYS = 184;
 
@@ -30,8 +42,43 @@ class WPOG_Consent {
 
 	public static function routes() {
 		WPOG_REST::open( 'POST', '/consent', array( __CLASS__, 'receive' ) );
+		// The same under a name that content filters do not look for.
+		WPOG_REST::open( 'POST', '/ui', array( __CLASS__, 'receive' ) );
 		WPOG_REST::admin( 'GET', '/cookie-log', array( __CLASS__, 'log' ) );
 		WPOG_REST::admin( 'GET', '/cookie-log/export', array( __CLASS__, 'export' ) );
+		WPOG_REST::admin( 'GET', '/cookie-log/notice/(?P<id>\d+)', function ( WP_REST_Request $r ) {
+			$notice = WPOG_Notices::get( (int) $r['id'] );
+			return $notice ? $notice : new WP_Error( 'wpog_unknown_notice', 'Unknown notice.', array( 'status' => 404 ) );
+		} );
+	}
+
+	/* ---------- Cookie ---------- */
+
+	/**
+	 * Name of the cookie on this site. Sites of a network in subdirectories share
+	 * the host, and a choice made on one says nothing about the others.
+	 */
+	public static function cookie_name() {
+		return self::is_shared_host() ? self::COOKIE_NAME . '_' . ( is_multisite() ? get_current_blog_id() : substr( md5( home_url( '/' ) ), 0, 6 ) ) : self::COOKIE_NAME;
+	}
+
+	private static function is_shared_host() {
+		/** Return true when another site with this plugin answers at the same host name, in another folder. */
+		return (bool) apply_filters( 'wpog_shared_host', is_multisite() && ! is_subdomain_install() && ! is_main_site() );
+	}
+
+	/**
+	 * For gate.js and consent.js: { cookie: name, old: [ name, time ] }. "old" is
+	 * the common cookie of before, valid here only when the choice in it is older
+	 * than the cookie of this site. The first page view writes it again as ours.
+	 */
+	public static function cookie_config() {
+		$out   = array( 'cookie' => self::cookie_name() );
+		$since = self::is_shared_host() ? (int) get_option( self::SINCE ) : 0;
+		if ( $since ) {
+			$out['old'] = array( self::COOKIE_NAME, $since * 1000 );
+		}
+		return $out;
 	}
 
 	/* ---------- Public endpoint ---------- */
@@ -42,6 +89,7 @@ class WPOG_Consent {
 	 */
 	public static function receive( WP_REST_Request $r ) {
 		if ( ! self::is_same_origin() ) {
+			self::lose( 'origin' );
 			return new WP_Error( 'wpog_origin', 'Cross-site request refused.', array( 'status' => 403 ) );
 		}
 		$sent = strlen( $r->get_body() ) > 65536 ? null : json_decode( $r->get_body(), true );
@@ -49,10 +97,20 @@ class WPOG_Consent {
 		if ( ! $data ) {
 			return new WP_Error( 'wpog_payload', 'Invalid consent.', array( 'status' => 400 ) );
 		}
+		$context = self::context( $sent );
+		if ( ! $context ) {
+			return new WP_Error( 'wpog_too_late', 'This choice is too old.', array( 'status' => 400 ) );
+		}
 		if ( ! WPOG_REST::throttle( 'consent', 120 ) ) {
+			self::lose( 'limit' );
 			return new WP_Error( 'wpog_throttled', 'Too many requests.', array( 'status' => 429 ) );
 		}
-		self::record( $data );
+		self::record( $data, $context );
+		if ( $context['late'] ) {
+			// The visitor may have chosen again since then.
+			return array( 'ok' => true );
+		}
+		self::expire_refused( $data['services'] );
 		// A cookie without some of the services would make the page ask again.
 		if ( isset( $sent['services'] ) && is_array( $sent['services'] ) && count( $sent['services'] ) === count( $data['services'] ) && ! array_diff_key( $data['services'], self::listed() ) ) {
 			self::extend_cookie( $data );
@@ -89,12 +147,122 @@ class WPOG_Consent {
 		return $out;
 	}
 
+	/**
+	 * What came along with a choice: { given_at, late, method, page, gpc, notice }.
+	 * It goes into the register, never into the cookie. Null when the choice is too old to be believed.
+	 */
+	public static function context( $in ) {
+		$now  = time();
+		$late = ! empty( $in['late'] );
+		$at   = $late ? (int) strtotime( $in['date'] ) : $now;
+		if ( $at < $now - self::LATE_DAYS * DAY_IN_SECONDS ) {
+			return null;
+		}
+		return array(
+			// The clock of the visitor counts only for a proof that arrives late, and never beyond ours.
+			'given_at' => gmdate( 'Y-m-d H:i:s', min( $at, $now ) ),
+			'late'     => $late ? 1 : 0,
+			'method'   => isset( $in['method'] ) && in_array( $in['method'], self::METHODS, true ) ? $in['method'] : '',
+			'page'     => self::page_path( isset( $in['page'] ) ? $in['page'] : '' ),
+			'gpc'      => isset( $in['gpc'] ) && true === $in['gpc'] ? 1 : 0,
+			'notice'   => WPOG_Notices::id( isset( $in['notice'] ) ? $in['notice'] : '' ),
+		);
+	}
+
+	/** Path of a page without what could name a person: no query, and nothing after the page of an order or an account. */
+	private static function page_path( $path ) {
+		if ( ! is_string( $path ) || ! preg_match( '#^/[^\x00-\x20<>"\']*$#', $path ) ) {
+			return '';
+		}
+		$path = rawurldecode( strtok( $path, '?#' ) );
+		$ends = function_exists( 'WC' ) && isset( WC()->query ) ? array_filter( (array) WC()->query->get_query_vars() ) : array();
+		$keep = '';
+		foreach ( explode( '/', trim( $path, '/' ) ) as $part ) {
+			if ( in_array( $part, $ends, true ) || false !== strpos( $part, '@' ) ) {
+				break;
+			}
+			$keep .= '/' . $part;
+		}
+		return mb_substr( sanitize_text_field( '' === $keep ? '/' : $keep ), 0, 190 );
+	}
+
+	/** Count a choice that could not be stored; the checks tell the owner. */
+	private static function lose( $why ) {
+		$all   = self::lost();
+		$today = gmdate( 'Y-m-d' );
+		$row   = ( isset( $all[ $today ] ) ? $all[ $today ] : array() ) + array( 'origin' => 0, 'limit' => 0, 'hosts' => array() );
+		if ( $row[ $why ] >= 1000 ) {
+			return;
+		}
+		++$row[ $why ];
+		$host = 'origin' === $why ? self::sender() : '';
+		if ( preg_match( '/^[a-z0-9.\-]{1,100}(:\d+)?$/', $host ) && ( isset( $row['hosts'][ $host ] ) || count( $row['hosts'] ) < 5 ) ) {
+			$row['hosts'][ $host ] = 1 + ( isset( $row['hosts'][ $host ] ) ? $row['hosts'][ $host ] : 0 );
+		}
+		$all[ $today ] = $row;
+		update_option( self::LOST, $all, false );
+	}
+
+	/** Choices refused in the last thirty days: { day (UTC): { origin: n, limit: n, hosts: { host: n } } }. */
+	public static function lost() {
+		$all = get_option( self::LOST, array() );
+		$min = gmdate( 'Y-m-d', time() - 30 * DAY_IN_SECONDS );
+		return array_filter( is_array( $all ) ? $all : array(), function ( $day ) use ( $min ) {
+			return $day >= $min;
+		}, ARRAY_FILTER_USE_KEY );
+	}
+
+	/** Cookies of refused services that scripts cannot see are deleted by the server, for this visitor. */
+	private static function expire_refused( $choices ) {
+		if ( headers_sent() || empty( $_SERVER['HTTP_COOKIE'] ) || ! in_array( false, $choices, true ) ) {
+			return;
+		}
+		$keep = array();
+		$drop = array();
+		foreach ( WPOG_Services::active() as $slug => $s ) {
+			foreach ( $s['cookies'] as $c ) {
+				if ( ! isset( $c['type'] ) || 'http' === $c['type'] ) {
+					$rule = '/^' . str_replace( '\*', '.*', preg_quote( $c['name'], '/' ) ) . '$/';
+					if ( isset( $choices[ $slug ] ) && false === $choices[ $slug ] ) {
+						$drop[] = $rule;
+					} else {
+						$keep[] = $rule;
+					}
+				}
+			}
+		}
+		$is     = function ( $rules, $name ) {
+			foreach ( $rules as $rule ) {
+				if ( preg_match( $rule, $name ) ) {
+					return true;
+				}
+			}
+			return false;
+		};
+		$labels = explode( '.', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$hosts  = array( '' );
+		for ( $i = 0; $i < count( $labels ) - 1; $i++ ) {
+			$hosts[] = implode( '.', array_slice( $labels, $i ) );
+		}
+		$left = 20;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only names that match the pattern below are used.
+		foreach ( explode( ';', wp_unslash( $_SERVER['HTTP_COOKIE'] ) ) as $pair ) {
+			$name = trim( strtok( $pair, '=' ) );
+			if ( ! preg_match( '/^[\w.\-]{1,100}$/', $name ) || 0 === strpos( $name, self::COOKIE_NAME ) || ! $is( $drop, $name ) || $is( $keep, $name ) || $left-- <= 0 ) {
+				continue;
+			}
+			foreach ( $hosts as $host ) {
+				setcookie( $name, '', array( 'expires' => 1, 'path' => '/' ) + ( '' === $host ? array() : array( 'domain' => $host ) ) );
+			}
+		}
+	}
+
 	/** Log a validated choice. A page from a cache may carry a version written before the format was fixed. */
-	public static function record( $data ) {
+	public static function record( $data, $context = array() ) {
 		$data['version'] = WPOG_Schema::sanitize( 'general', array( 'policy_version' => $data['version'] ) )['policy_version'];
 		// Anybody can send a choice: names this site does not know would only fill the table.
 		$data['services'] = array_intersect_key( $data['services'], self::listed() );
-		WPOG_Logger::log( $data );
+		WPOG_Logger::log( $data, $context );
 	}
 
 	/** Every service this site can offer: { slug: position }. */
@@ -179,7 +347,7 @@ JS;
 		if ( headers_sent() ) {
 			return;
 		}
-		setcookie( self::COOKIE_NAME, self::pack( $data ), array(
+		setcookie( self::cookie_name(), self::pack( $data ), array(
 			'expires'  => time() + self::duration() * DAY_IN_SECONDS,
 			'path'     => '/',
 			'secure'   => is_ssl(),
@@ -194,6 +362,12 @@ JS;
 	}
 
 	private static function is_same_origin() {
+		$host = self::sender();
+		return '' !== $host && ( in_array( $host, self::own_hosts(), true ) || in_array( preg_replace( '/:\d+$/', '', $host ), WPOG_Services::own_hosts(), true ) );
+	}
+
+	/** Host of the page that sent this request. */
+	private static function sender() {
 		$from = '';
 		foreach ( array( 'HTTP_ORIGIN', 'HTTP_REFERER' ) as $h ) {
 			if ( ! empty( $_SERVER[ $h ] ) ) {
@@ -201,8 +375,7 @@ JS;
 				break;
 			}
 		}
-		$host = self::host( $from );
-		return '' !== $host && in_array( $host, self::own_hosts(), true );
+		return self::host( $from );
 	}
 
 	private static function own_hosts() {
@@ -241,11 +414,19 @@ JS;
 
 	/** The valid choice in this request's cookie, or null. Same warning as allowed(). */
 	public static function current() {
-		if ( empty( $_COOKIE[ self::COOKIE_NAME ] ) ) {
+		$config = self::cookie_config();
+		$name   = $config['cookie'];
+		if ( empty( $_COOKIE[ $name ] ) && isset( $config['old'] ) ) {
+			$name = $config['old'][0];
+		}
+		if ( empty( $_COOKIE[ $name ] ) ) {
 			return null;
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validate() is strict.
-		$data = self::validate( json_decode( wp_unslash( $_COOKIE[ self::COOKIE_NAME ] ), true ) );
+		$data = self::validate( json_decode( wp_unslash( $_COOKIE[ $name ] ), true ) );
+		if ( $data && $name !== $config['cookie'] && strtotime( $data['date'] ) * 1000 >= $config['old'][1] ) {
+			return null;
+		}
 		return $data && (string) WPOG_Settings::get( 'general', 'policy_version' ) === $data['version'] ? $data : null;
 	}
 
@@ -295,16 +476,27 @@ JS;
 
 	/** CSV download, opened by the admin app as a link with a REST nonce. */
 	public static function export( WP_REST_Request $r ) {
-		$filters = self::filters( $r );
-		$last    = null;
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions -- blocked on some hosts.
 		}
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="cookie-choices-' . wp_date( 'Y-m-d' ) . '.csv"' );
-		$out  = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		$cols = array( 'consent_id', 'consent_date', 'action', 'necessary', 'functional', 'analytics', 'marketing', 'services_allowed', 'services_refused', 'policy_version', 'ip_address', 'user_agent' );
+		self::write_csv( fopen( 'php://output', 'w' ), self::filters( $r ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		exit;
+	}
+
+	/**
+	 * Write the register to an open file, in pieces.
+	 *
+	 * @param resource $out
+	 * @param array    $filters As in WPOG_Logger::query().
+	 * @return int[] Ids of the notices named in the rows.
+	 */
+	public static function write_csv( $out, $filters ) {
+		$last    = null;
+		$notices = array();
+		$cols    = array_merge( array( 'consent_id', 'consent_date', 'action', 'necessary', 'functional', 'analytics', 'marketing', 'services_allowed', 'services_refused', 'policy_version', 'ip_address', 'user_agent' ), array_keys( WPOG_Logger::CONTEXT ) );
 		// The mark makes spreadsheet programs read the file as UTF-8.
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		fputcsv( $out, $cols, ',', '"', '\\' );
@@ -324,8 +516,10 @@ JS;
 					$line[] = preg_match( '/^[=+\-@\t\r]/', $v ) ? "'" . $v : $v;
 				}
 				fputcsv( $out, $line, ',', '"', '\\' );
+				$notices[ (int) $row->notice ] = true;
 			}
 		} while ( 1000 === count( $rows ) );
-		exit;
+		unset( $notices[0] );
+		return array_keys( $notices );
 	}
 }

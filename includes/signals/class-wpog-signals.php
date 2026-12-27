@@ -39,24 +39,39 @@ class WPOG_Signals {
 		return $js;
 	}
 
+	/**
+	 * The page is the same for everybody, so Google applies the region: outside the
+	 * countries that ask for consent first, its tags start with everything granted,
+	 * except adverts for who has opted out.
+	 */
 	private static function google() {
-		return <<<'JS'
+		$regions = 'europe' === WPOG_Settings::get( 'advertising', 'consent_regions' ) ? WPOG_Advertising::EUROPE : array();
+		$js      = str_replace(
+			array( '/*regions*/null', '/*out*/false', '/*later*/' ),
+			$regions ? array( wp_json_encode( $regions ), '(w.WPOG_OPTOUT?w.WPOG_OPTOUT.opted():navigator.globalPrivacyControl===true)', "if(w.WPOG_OPTOUT){w.WPOG_OPTOUT.on(function(){if(!G.choice()){send(null,'update');}});}" ) : array( 'null', 'false', '' ),
+			self::GOOGLE
+		);
+		return WPOG_Settings::get( 'advertising', 'url_passthrough' ) ? str_replace( '/*passthrough*/', "w.gtag('set','url_passthrough',true);", $js ) : str_replace( '/*passthrough*/', '', $js );
+	}
+
+	const GOOGLE = <<<'JS'
 
 (function(w,G){
 w.dataLayer=w.dataLayer||[];
 w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};
-function send(c,command){
-var on=function(k){return c&&c[k]===true?'granted':'denied';};
+var regions=/*regions*/null;
+function send(c,command,all){
+var on=function(k){return all&&!(k==='marketing'&&/*out*/false)||c&&c[k]===true?'granted':'denied';};
 var s={ad_storage:on('marketing'),ad_user_data:on('marketing'),ad_personalization:on('marketing'),analytics_storage:on('analytics'),functionality_storage:on('functional'),personalization_storage:on('functional'),security_storage:'granted'};
-if(command==='default'){s.wait_for_update=500;}
+if(command==='default'){s.wait_for_update=500;if(regions&&!all){s.region=regions;}}
 w.gtag('consent',command,s);
 }
 send(null,'default');
-w.gtag('set','ads_data_redaction',true);
+if(regions){send(null,'default',true);/*later*/}
+/*passthrough*/w.gtag('set','ads_data_redaction',true);
 G.on(function(choice){send(choice.categories,'update');w.dataLayer.push({event:'wpog_consent_update'});});
 })(window,window.WPOG_GATE);
 JS;
-	}
 
 	/** That API calls "functional" what is strictly necessary here, and "preferences" our features. */
 	private static function consent_api() {

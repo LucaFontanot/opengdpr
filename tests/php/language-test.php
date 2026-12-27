@@ -140,4 +140,11 @@ foreach ( $fixed['Order with obligation to pay'] as $lang => $text ) {
 }
 
 $read_in( '' );
+wpog_eq( 'Ångra avtalet här', WPOG_Language::translate( 'Withdraw from contract here', 'sv_SE' ), 'buttons set by law, also in languages without other texts' );
+wpog_eq( 'en', WPOG_Language::used( 'sv_SE' ), 'the rest stays in English' );
+foreach ( WPOG_Language::labels()['Order with obligation to pay'] as $lang => $text ) {
+	wpog_ok( WPOG_Order_Button::is_clear( $text ), "order button in $lang" );
+}
+wpog_ok( ! WPOG_Order_Button::is_clear( 'Beställ' ), 'other words are for a person to read' );
+
 wpog_done();

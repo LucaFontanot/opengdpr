@@ -65,13 +65,18 @@ class WPOG_Document_Terms {
 	}
 
 	private static function products( WPOG_Facts $f ) {
+		// Art. 6(1)(u) and (v) of Directive 2011/83/EU, added by Directive (EU) 2024/825.
+		$repair = $f->sells( 'physical' ) && $f->to_consumers() && in_array( $f->regime, array( 'IT', 'EU' ), true );
 		return $f->p(
 			'Le caratteristiche essenziali di ogni prodotto o servizio sono nella sua pagina. Le immagini servono a rappresentarlo: piccole differenze di colore possono dipendere dallo schermo, ma ciò che ricevi deve corrispondere alla descrizione.',
 			'The main characteristics of each product or service are on its page. Images are there to represent it: slight differences in colour may depend on your screen, but what you receive must match the description.'
 		) . $f->p(
 			'Se dopo l’ordine un articolo risulta non disponibile, ti avvisiamo subito e puoi scegliere se attendere, accettare un’alternativa o annullare e ricevere il rimborso di quanto pagato per quell’articolo.',
 			'If an item turns out to be unavailable after you order, we tell you immediately and you can choose to wait, accept an alternative or cancel and be refunded what you paid for that item.'
-		);
+		) . ( $repair ? $f->p(
+			'Se per un prodotto esiste un indice di riparabilità, lo trovi nella sua pagina. Altrimenti, quando il produttore ci fornisce informazioni su pezzi di ricambio, istruzioni e limiti di riparazione, le riportiamo lì.',
+			'If a product has a reparability score, you will find it on its page. Otherwise, when the producer gives us information on spare parts, repair instructions and repair restrictions, we state it there.'
+		) : '' );
 	}
 
 	private static function order( WPOG_Facts $f ) {

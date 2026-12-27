@@ -59,7 +59,8 @@ class WPOG_HTML extends WP_HTML_Tag_Processor {
 	/** The document with every replacement applied. */
 	public function result() {
 		usort( $this->changes, function ( $a, $b ) {
-			return $a[0] - $b[0];
+			// What is only added goes before what is replaced in the same place.
+			return $a[0] === $b[0] ? $a[1] - $b[1] : $a[0] - $b[0];
 		} );
 		$out = '';
 		$at  = 0;

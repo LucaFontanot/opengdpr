@@ -4,17 +4,23 @@ import { useLoad, useDraft, errorText, setIn } from '../hooks';
 import { get, post } from '../api';
 import { Question, isVisible, toProfile } from './setup';
 import { Texts } from './document-texts';
+import { Countries, countryName } from './document-countries';
 
 export function Documents() {
 	const list = useLoad( '/documents' );
+	const editions = useLoad( '/editions' );
+	const [ country, setCountry ] = useState( '' );
 	const [ locale, setLocale ] = useState( window.wpogAdmin.locales[ 0 ] );
+	const edition = editions.data?.items.find( ( e ) => e.code === country );
+	const locales = edition ? edition.locales : list.data?.locales;
+	const now = locales && ! locales.includes( locale ) ? locales[ 0 ] : locale;
 	return (
 		<Page
 			title={ __( 'Legal documents', 'opengdpr' ) }
 			intro={ __( 'Written from your details, your services and your forms. Click any sentence to change its words, or a highlighted detail to change it everywhere.', 'opengdpr' ) }
-			actions={ list.data && <LocaleSwitch locales={ list.data.locales } value={ locale } onChange={ setLocale } /> }
+			actions={ locales && <LocaleSwitch locales={ locales } value={ now } onChange={ setLocale } /> }
 		>
-			<Loaded state={ list } lines={ 7 }>{ ( data ) => <Library data={ data } reload={ list.reload } locale={ locale } /> }</Loaded>
+			<Loaded state={ list } lines={ 7 }>{ ( data ) => <Library data={ data } reload={ list.reload } locale={ now } editions={ editions } country={ country } onCountry={ setCountry } /> }</Loaded>
 			<Responsibility />
 		</Page>
 	);
@@ -35,12 +41,13 @@ const state = ( d ) => {
 	}[ d.status ];
 };
 
-function Library( { data, reload, locale } ) {
+function Library( { data, reload, locale, editions, country, onCountry } ) {
 	const [ hash, setHash ] = useTab( 'privacy' );
 	const types = Object.entries( data.types );
 	const shown = types.filter( ( [ , d ] ) => d.applies );
 	const spare = types.filter( ( [ , d ] ) => ! d.applies );
 	const type = shown.some( ( [ id ] ) => id === hash ) ? hash : shown[ 0 ][ 0 ];
+	const here = data.types[ type ].editions[ country ] ? country : '';
 	const refs = useRef( {} );
 	const onKeyDown = ( e ) => {
 		const step = { ArrowRight: 1, ArrowLeft: -1 }[ e.key ];
@@ -63,7 +70,8 @@ function Library( { data, reload, locale } ) {
 					);
 				} ) }
 			</div>
-			<Desk key={ type + locale } type={ type } doc={ data.types[ type ] } labels={ data.missing_labels } locale={ locale } reload={ reload } />
+			{ editions.data && <Countries type={ type } doc={ data.types[ type ] } editions={ editions.data } value={ here } onChange={ onCountry } onSaved={ () => Promise.all( [ editions.reload(), reload() ] ) } /> }
+			<Desk key={ type + here + locale } type={ type } country={ here } name={ here && countryName( here, editions.data.regions ) } general={ data.types[ type ] } labels={ data.missing_labels } locale={ locale } reload={ reload } />
 			{ spare.length > 0 && <p className="og-d-spare">{ sprintf( __( 'Not needed on this site: %s. They appear here when you sell online.', 'opengdpr' ), spare.map( ( [ , d ] ) => d.title ).join( ', ' ) ) }</p> }
 		</Fragment>
 	);
@@ -71,8 +79,9 @@ function Library( { data, reload, locale } ) {
 
 /* One document: its text and what it is made of */
 
-function Desk( { type, doc, labels, locale, reload } ) {
-	const preview = useLoad( `/documents/${ type }/preview`, { locale } );
+function Desk( { type, country, name, general, labels, locale, reload } ) {
+	const doc = country ? { ...general, ...general.editions[ country ], url: general.editions[ country ].urls[ locale ] || '', new_services: false } : general;
+	const preview = useLoad( `/documents/${ type }/preview`, { locale, country } );
 	const setup = useLoad( '/setup' );
 	const [ side, setSide ] = useState( 'details' );
 	const [ focus, setFocus ] = useState( null );
@@ -91,7 +100,7 @@ function Desk( { type, doc, labels, locale, reload } ) {
 	return (
 		<div className="og-d-desk">
 			<div className="og-d-main">
-				<StateBar type={ type } doc={ doc } labels={ labels } onPublish={ () => setPublishing( true ) } onEdit={ edit } />
+				<StateBar type={ type } doc={ doc } country={ name } labels={ labels } onPublish={ () => setPublishing( true ) } onEdit={ edit } />
 				{ old && (
 					<div className="og-d-old">
 						<span>{ sprintf( __( 'You are reading version %1$s of %2$s.', 'opengdpr' ), old.version, formatDate( old.date, true ) ) } { old.intact ? __( 'It is exactly as it was saved.', 'opengdpr' ) : __( 'It has been altered in the database since it was saved.', 'opengdpr' ) }</span>
@@ -111,22 +120,22 @@ function Desk( { type, doc, labels, locale, reload } ) {
 					await refresh();
 					setup.reload();
 				} } /> }</Loaded> }
-				{ side === 'texts' && <Loaded state={ preview }>{ ( data ) => <Texts type={ type } locale={ locale } data={ data } focus={ text } onPick={ setText } onSaved={ ( next ) => {
+				{ side === 'texts' && <Loaded state={ preview }>{ ( data ) => <Texts type={ type } country={ country } locale={ locale } data={ data } focus={ text } onPick={ setText } onSaved={ ( next ) => {
 					preview.setData( next );
 					reload();
 				} } /> }</Loaded> }
-				{ side === 'sections' && <Loaded state={ preview }>{ ( data ) => <Sections type={ type } locale={ locale } data={ data } onSaved={ ( next ) => {
+				{ side === 'sections' && <Loaded state={ preview }>{ ( data ) => <Sections type={ type } country={ country } locale={ locale } data={ data } onSaved={ ( next ) => {
 					preview.setData( next );
 					reload();
 				} } /> }</Loaded> }
-				{ side === 'history' && <History type={ type } locale={ locale } doc={ doc } current={ old } onRead={ setOld } /> }
+				{ side === 'history' && <History type={ type } country={ country } locale={ locale } doc={ doc } current={ old } onRead={ setOld } /> }
 			</aside>
-			{ publishing && <Publish type={ type } doc={ doc } labels={ labels } onClose={ () => setPublishing( false ) } onDone={ refresh } /> }
+			{ publishing && <Publish type={ type } doc={ doc } placed={ [ 'published', 'changed' ].includes( general.status ) } labels={ labels } onClose={ () => setPublishing( false ) } onDone={ refresh } /> }
 		</div>
 	);
 }
 
-function StateBar( { doc, labels, onPublish, onEdit } ) {
+function StateBar( { doc, country, labels, onPublish, onEdit } ) {
 	const when = formatDate( doc.published_at );
 	const text = {
 		none: doc.live ? __( 'Visitors cannot read this document yet. The text is ready.', 'opengdpr' ) : __( 'Customers cannot read this document yet. The text is ready.', 'opengdpr' ),
@@ -141,6 +150,7 @@ function StateBar( { doc, labels, onPublish, onEdit } ) {
 	return (
 		<div className="og-d-state">
 			<div>
+				{ country && <h3>{ sprintf( __( 'Version for %s', 'opengdpr' ), country ) }</h3> }
 				<p>{ text }</p>
 				{ doc.missing.length > 0 && (
 					<p className="og-d-state__missing">
@@ -326,7 +336,7 @@ function Details( { type, data, missing, labels, focus, onSaved } ) {
 
 /* Order, sections switched off and texts of one's own */
 
-function Sections( { type, locale, data, onSaved } ) {
+function Sections( { type, country, locale, data, onSaved } ) {
 	const [ items, setItems ] = useState( data.sections );
 	const [ warnings, setWarnings ] = useState( [] );
 	const [ editing, setEditing ] = useState( null );
@@ -336,7 +346,7 @@ function Sections( { type, locale, data, onSaved } ) {
 
 	const save = async ( list, custom ) => {
 		try {
-			const next = await post( `/documents/${ type }/sections`, { locale, order: list.map( ( s ) => s.id ), disabled: list.filter( ( s ) => ! s.enabled ).map( ( s ) => s.id ), ...( custom ? { custom } : {} ) } );
+			const next = await post( `/documents/${ type }/sections`, { locale, country, order: list.map( ( s ) => s.id ), disabled: list.filter( ( s ) => ! s.enabled ).map( ( s ) => s.id ), ...( custom ? { custom } : {} ) } );
 			setWarnings( next.warnings );
 			onSaved( next );
 			toast( __( 'Document updated', 'opengdpr' ) );
@@ -412,7 +422,7 @@ function SectionText( { section, locale, onClose, onSave } ) {
 
 /* Versions */
 
-function History( { type, locale, doc, current, onRead } ) {
+function History( { type, country, locale, doc, current, onRead } ) {
 	const versions = useLoad( `/documents/${ type }/versions` );
 	const [ busy, setBusy ] = useState( 0 );
 	const previous = useRef( doc.version );
@@ -435,7 +445,7 @@ function History( { type, locale, doc, current, onRead } ) {
 	return (
 		<Loaded state={ versions }>
 			{ ( all ) => {
-				const list = all.filter( ( v ) => v.locale === locale );
+				const list = all.filter( ( v ) => v.locale === locale && v.country === country );
 				if ( ! list.length ) {
 					return <p className="og-muted">{ __( 'No version yet. Each time you publish, the exact text is kept here, so you can always show what a visitor agreed to.', 'opengdpr' ) }</p>;
 				}
@@ -468,8 +478,8 @@ function Changes( { changes } ) {
 
 /* Publishing */
 
-function Publish( { type, doc, labels, onClose, onDone } ) {
-	const replace = doc.status === 'changed';
+function Publish( { type, doc, placed, labels, onClose, onDone } ) {
+	const replace = placed;
 	const [ mode, setMode ] = useState( 'create' );
 	const [ page, setPage ] = useState( doc.page_id ? String( doc.page_id ) : '' );
 	const [ reason, setReason ] = useState( '' );

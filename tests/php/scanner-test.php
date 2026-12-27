@@ -1,16 +1,12 @@
 <?php
 /** wp eval-file wp-content/plugins/opengdpr/tests/php/scanner-test.php */
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/sandbox.php';
 
 global $wpdb;
 $table   = WPOG_Scanner::table();
-$options = array( 'wpog_services', 'wpog_custom_services', 'wpog_setup', WPOG_Scanner::STATE );
-$keep    = array_map( 'get_option', array_combine( $options, $options ) );
-$rows    = $wpdb->get_results( "SELECT * FROM $table", ARRAY_A );
-$wpdb->query( "DELETE FROM $table" );
-update_option( 'wpog_services', array() );
-update_option( 'wpog_custom_services', array() );
-WPOG_Services::flush();
+wpog_sandbox( array( 'wpog_services', 'wpog_custom_services', 'wpog_setup', WPOG_Scanner::STATE ), array( 'wpog_services', 'wpog_custom_services' ) );
+wpog_own_table( $table );
 
 $call = function ( $method, $path, $body = array() ) {
 	$r = new WP_REST_Request( $method, '/wpog/v2' . $path );
@@ -99,14 +95,143 @@ wpog_ok( ! isset( WPOG_Services::active()['hotjar'] ) && 'ignored' === $by( 'som
 $end = $call( 'POST', '/scan/finish' )->get_data();
 wpog_ok( 'done' === $end['status'] && $end['last_scan'] && in_array( 'vimeo', $end['services'], true ) && $end['unknown'] >= 1, 'summary' );
 
-wp_delete_post( $post, true );
+
+/* ───────── Evidence ───────── */
+
+$lines = array(
+	'_ga_X=1; Max-Age=63072000; Path=/; HttpOnly; Secure'   => array( 63072000, false, true ),
+	'gone=deleted; expires=Thu, 01 Jan 1970 00:00:00 GMT'    => array( 0, true, false ),
+	'gone2=x; Expires=Wed, 01 Jan 2070 00:00:00 GMT; max-age=0' => array( 0, true, false ),
+	'plain=1'                                               => array( 0, false, false ),
+	'odd=1; Max-Age=abc'                                    => array( 0, false, false ),
+);
+foreach ( $lines as $line => $want ) {
+	$c = WPOG_Set_Cookie::parse( $line );
+	wpog_eq( $want, array( $c['seconds'], $c['deleted'], $c['http_only'] ), $line );
+}
+wpog_eq( null, WPOG_Set_Cookie::parse( 'nothing' ), 'a header without a pair is no cookie' );
+
+$answer = null;
+add_filter( 'pre_http_request', function ( $pre, $args, $url ) use ( &$answer ) {
+	return is_callable( $answer ) ? $answer( $url, $args ) : $pre;
+}, 20, 3 );
+$page = function ( $cookies = array(), $code = 200, $extra = array() ) {
+	return array( 'headers' => new WpOrg\Requests\Utility\CaseInsensitiveDictionary( array( 'set-cookie' => $cookies ) + $extra ), 'body' => '<html><head></head><body></body></html>', 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null );
+};
+$state = function () {
+	return get_option( WPOG_Scanner::STATE );
+};
+$run = function ( $items = array(), $browser = true ) use ( $call, $wpdb, $table ) {
+	// As if the scan before had been some time ago.
+	$wpdb->query( "UPDATE $table SET last_seen = last_seen - INTERVAL 1 MINUTE" );
+	// The largest size: with the others, a site with many kinds of pages is never read completely.
+	foreach ( $call( 'POST', '/scan/start', array( 'size' => 'all' ) )->get_data()['urls'] as $url ) {
+		$call( 'POST', '/scan/url', array( 'url' => $url ) );
+		$call( 'POST', '/scan/ingest', array( 'url' => $url ) + ( $browser ? array( 'items' => $items ) : array() ) );
+	}
+	return $call( 'POST', '/scan/finish' )->get_data();
+};
+add_filter( 'wpog_scan_urls', $two = function () {
+	return array( home_url( '/' ), home_url( '/a/' ) );
+} );
+$answer = function () use ( $page ) {
+	return $page( array( 'removed_by_site=x; Max-Age=0', 'lasting_thing=1; Max-Age=2592000; HttpOnly' ) );
+};
 $wpdb->query( "DELETE FROM $table" );
-foreach ( $rows as $row ) {
-	$wpdb->insert( $table, $row );
-}
-foreach ( $keep as $name => $value ) {
-	false === $value ? delete_option( $name ) : update_option( $name, $value );
-}
+$end = $run( array( array( 'type' => 'cookie', 'value' => 'old_in_browser', 'aside' => true ), array( 'type' => 'cookie', 'value' => 'written_now', 'detail' => array( 'seconds' => 3600, 'by' => 'https://shop.example/a.js?x=1', 'evil' => '<b>' ) ) ) );
+wpog_eq( true, $end['complete'], 'a scan that read every page both ways is complete' );
+wpog_eq( null, $by( 'removed_by_site' ), 'a cookie the server deletes is not in use' );
+$f = $by( 'lasting_thing' );
+wpog_ok( $f && 2592000 === $f['detail']->seconds && $f['detail']->http_only && 'anyone' === $f['detail']->who, 'lifetime, flag and audience are kept' );
+wpog_eq( 'aside', $by( 'old_in_browser' )['status'], 'what was already in the browser is set aside' );
+wpog_eq( array( 'seconds' => 3600, 'by' => 'https://shop.example/a.js' ), (array) $by( 'written_now' )['detail'], 'the browser says who wrote it' );
+$call( 'POST', '/scan/findings/' . $by( 'old_in_browser' )['id'], array( 'action' => 'declare' ) );
+wpog_eq( 'new', $by( 'old_in_browser' )['status'], 'one click puts it among the things to sort' );
+
+$answer = function ( $url ) use ( $page ) {
+	return $page( array(), false !== strpos( $url, '/a/' ) ? 500 : 200 );
+};
+$run();
+$run();
+wpog_eq( false, $end = $state()['complete'], 'a page that cannot be read makes the scan incomplete' );
+$run( array(), false );
+wpog_eq( 'new', $by( 'lasting_thing' )['status'], 'and an incomplete scan forgets nothing' );
+$answer = function ( $url ) use ( $page ) {
+	return $page( array(), false !== strpos( $url, '/a/' ) ? 404 : 200 );
+};
+$run();
+wpog_eq( 'new', $by( 'lasting_thing' )['status'], 'one complete scan is not enough' );
+$run();
+wpog_eq( 'gone', $by( 'lasting_thing' )['status'], 'two are, and a deleted page counts as read' );
+$answer = function () use ( $page ) {
+	return $page( array( 'lasting_thing=1' ) );
+};
+$run();
+wpog_eq( 'new', $by( 'lasting_thing' )['status'], 'it comes back when it is met again' );
+$answer = function () use ( $page ) {
+	return $page();
+};
+$run();
+$run();
+$call( 'POST', '/scan/findings/' . $by( 'lasting_thing' )['id'], array( 'action' => 'keep' ) );
+$run();
+$run();
+wpog_eq( 'kept', $by( 'lasting_thing' )['status'], 'the administrator can say that it is still in use' );
+WPOG_Scanner::ingest( home_url( '/' ), array( array( 'type' => 'script', 'value' => 'https://static.criteo.net/js/ld/ld.js' ) ) );
+wpog_ok( isset( WPOG_Services::active()['criteo'] ), 'service found' );
+$run();
+$run();
+$call( 'POST', '/scan/findings/' . $by( 'https://static.criteo.net/js/ld/ld.js' )['id'], array( 'action' => 'remove' ) );
+wpog_ok( ! isset( WPOG_Services::active()['criteo'] ) && ! WPOG_Services::get( 'criteo' )['decided'], 'a removed service is undecided, not switched off' );
+
+/* Interrupted */
+
+$first = $call( 'POST', '/scan/start', array( 'size' => 'normal' ) )->get_data()['urls'];
+$call( 'POST', '/scan/url', array( 'url' => $first[0] ) );
+$call( 'POST', '/scan/ingest', array( 'url' => $first[0], 'items' => array() ) );
+wpog_eq( 1, $call( 'GET', '/scan' )->get_data()['left'], 'the pages left are known' );
+$again = $call( 'POST', '/scan/start', array( 'resume' => true ) )->get_data();
+wpog_eq( array( array( $first[1] ), 1 ), array( $again['urls'], $again['done'] ), 'a scan goes on where it stopped' );
+$call( 'POST', '/scan/finish' );
+wpog_eq( 0, count( WPOG_Scanner::left() ), 'a finished scan has nothing left' );
+
+/* Requests in the background */
+
+$known = WPOG_Set_Cookie::parse( 'ajax_only=1; HttpOnly' );
+$asked = array();
+$answer = function ( $url, $args ) use ( $page, &$asked ) {
+	$asked[] = array( $url, $args['cookies'] );
+	return $page( false !== strpos( $url, 'public' ) ? array( 'ajax_public=1' ) : array() );
+};
+$call( 'POST', '/scan/start' );
+WPOG_Scanner::note_cookies( array( $known ), home_url( '/' ), home_url( '/wp-json/x?members=1' ) );
+WPOG_Scanner::note_cookies( array( array( 'name' => 'ajax_public' ) + $known, array( 'name' => 'ajax_dead', 'deleted' => true ) + $known ), home_url( '/' ), home_url( '/wp-json/x?public=1' ) );
+$call( 'POST', '/scan/finish' );
+wpog_eq( 'member', $by( 'ajax_only' )['detail']->who, 'a cookie that only members get says so' );
+wpog_eq( 'anyone', $by( 'ajax_public' )['detail']->who, 'the same request without a login tells the others' );
+wpog_eq( null, $by( 'ajax_dead' ), 'deletions in the background do not count' );
+wpog_ok( $asked && ! array_filter( wp_list_pluck( $asked, 1 ) ), 'the server asks without cookies' );
+wpog_ok( false === strpos( implode( '', $wpdb->get_col( "SELECT detail FROM $table" ) ), 'request' ), 'the addresses of the requests are not kept' );
+$answer = null;
+remove_filter( 'wpog_scan_urls', $two );
+
+/* Short names */
+
+WPOG_Scanner::ingest( home_url( '/' ), array( array( 'type' => 'cookie', 'value' => 'pid' ), array( 'type' => 'cookie', 'value' => 'g' ), array( 'type' => 'cookie', 'value' => '_ym_uid' ) ) );
+wpog_ok( $by( 'pid' ) && $by( 'g' ), 'short names are listed' );
+wpog_eq( array( false, false, true, true ), array_map( function ( $name ) {
+	return WPOG_Scanner::is_proof( array( 'type' => 'cookie', 'value' => $name ) );
+}, array( 'pid', 'g', '_ga', '_ym_uid' ) ), 'but switch no service on, because many vendors use them' );
+wpog_ok( isset( WPOG_Services::active()['yandex-metrica'] ), 'a long name does' );
+
+/* Plan */
+
+$plan = WPOG_Scan_Plan::build( 'normal' );
+wpog_ok( count( $plan['urls'] ) <= 100 && count( $plan['urls'] ) >= count( WPOG_Scan_Plan::build( 'quick' )['urls'] ), 'a larger scan reads more' );
+$term = get_terms( array( 'taxonomy' => 'category', 'number' => 1, 'hide_empty' => true, 'orderby' => 'count', 'order' => 'DESC' ) );
+wpog_ok( ! $term || in_array( get_term_link( $term[0] ), $plan['urls'], true ), 'archives are in the plan' );
+wpog_ok( count( WPOG_Scan_Plan::build( 'all' )['urls'] ) >= count( $plan['urls'] ) - 20, 'the largest reads everything the site announces' );
+wp_delete_post( $post, true );
 // Proxies the site does not know about.
 $real  = $_SERVER;
 $proxy = function ( $set ) use ( $real ) {

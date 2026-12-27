@@ -179,9 +179,6 @@ class WPOG_REST_Consents {
 
 	/** Sends the file and stops, reading the table in portions. */
 	public static function export( WP_REST_Request $r ) {
-		$cols = array( 'id', 'created_at', 'submission', 'item', 'item_version', 'kind', 'purpose', 'action', 'text', 'documents', 'source', 'source_id', 'source_title', 'object_id', 'user_id', 'ip', 'user_agent', 'page_url', 'locale' );
-		$args = self::filters( $r );
-
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions -- blocked on some hosts.
 		}
@@ -191,8 +188,14 @@ class WPOG_REST_Consents {
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="consent-records-' . gmdate( 'Y-m-d' ) . '.csv"' );
-		$out = fopen( 'php://output', 'w' );
-		echo "\xEF\xBB\xBF"; // Spreadsheets need this to recognise UTF-8.
+		self::write_csv( fopen( 'php://output', 'w' ), self::filters( $r ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		exit;
+	}
+
+	/** Write the register to an open file, in portions. */
+	public static function write_csv( $out, $args ) {
+		$cols = array( 'id', 'created_at', 'submission', 'item', 'item_version', 'kind', 'purpose', 'action', 'text', 'documents', 'source', 'source_id', 'source_title', 'object_id', 'user_id', 'ip', 'user_agent', 'page_url', 'locale' );
+		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- spreadsheets need this to recognise UTF-8.
 		fputcsv( $out, $cols, ',', '"', '' );
 		$args['per_page'] = 500;
 		do {
@@ -205,8 +208,7 @@ class WPOG_REST_Consents {
 				fputcsv( $out, $line, ',', '"', '' );
 				$args['before'] = $row;
 			}
-			flush();
+			fflush( $out );
 		} while ( count( $rows ) === $args['per_page'] );
-		exit;
 	}
 }

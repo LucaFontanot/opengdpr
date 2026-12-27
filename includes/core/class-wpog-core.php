@@ -20,29 +20,45 @@ class WPOG_Core {
 		'WPOG_Services',
 		'WPOG_Signals',
 		'WPOG_Blocker',
+		'WPOG_Caches',
+		'WPOG_Theme_Scripts',
+		'WPOG_Server_Cookies',
 		'WPOG_Scripts',
 		'WPOG_Connections',
 		'WPOG_Ads',
+		'WPOG_Advertising',
+		'WPOG_Vendor_Signals',
+		'WPOG_Conversions',
+		'WPOG_Opt_Out',
+		'WPOG_GPP',
+		'WPOG_TCF',
 		'WPOG_Consent',
 		'WPOG_Design',
 		'WPOG_Public',
 		'WPOG_Links',
 		'WPOG_Cross_Domain',
+		'WPOG_Notice_Stats',
+		'WPOG_Evidence',
 		'WPOG_Integrations',
 		'WPOG_REST_Consents',
 		'WPOG_Scanner',
+		'WPOG_Scan_Weekly',
 		'WPOG_Documents',
+		'WPOG_Geo',
+		'WPOG_Editions',
 		'WPOG_Requests',
 		'WPOG_Withdrawal',
 		'WPOG_Account',
 		'WPOG_Privacy_Tools',
 		'WPOG_Captcha',
+		'WPOG_First_Visit',
 		'WPOG_Checks',
+		'WPOG_Site_Health',
 		'WPOG_Setup',
 		'WPOG_Admin',
 	);
 
-	const TABLE_OWNERS = array( 'WPOG_Logger', 'WPOG_Records', 'WPOG_Cookie_Database', 'WPOG_Scanner', 'WPOG_Documents', 'WPOG_Requests' );
+	const TABLE_OWNERS = array( 'WPOG_Logger', 'WPOG_Notices', 'WPOG_Notice_Stats', 'WPOG_Records', 'WPOG_Cookie_Database', 'WPOG_Scanner', 'WPOG_Documents', 'WPOG_Requests' );
 
 	private static $booted = false;
 
@@ -109,8 +125,10 @@ class WPOG_Core {
 		if ( version_compare( $from, '2.0.2', '<' ) ) {
 			WPOG_Migrate::keep_scripts();
 		}
+		// Until now the sites of a network shared one cookie: older choices are still read, see WPOG_Consent::cookie_config().
+		add_option( WPOG_Consent::SINCE, '' === $from ? 0 : time() );
 		// An option that does not exist costs a query on every page.
-		foreach ( array( 'wpog_design', 'wpog_texts', 'wpog_requests', 'wpog_captcha', 'wpog_scripts', 'wpog_custom_services', 'wpog_connections', 'wpog_connections_twice', 'wpog_languages' ) as $option ) {
+		foreach ( array( 'wpog_design', 'wpog_texts', 'wpog_requests', 'wpog_captcha', 'wpog_scripts', 'wpog_custom_services', 'wpog_connections', 'wpog_connections_twice', 'wpog_languages', 'wpog_editions', 'wpog_geo', 'wpog_advertising', 'wpog_tcf_state' ) as $option ) {
 			add_option( $option, array() );
 		}
 		update_option( 'wpog_db_version', WPOG_Settings::DB_VERSION );

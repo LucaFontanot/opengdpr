@@ -474,6 +474,23 @@ function Choices( { stats } ) {
 	);
 }
 
+/** The words of the banner as they were on the page of that visitor. */
+function ShownNotice( { id, small } ) {
+	const { data } = useLoad( '/cookie-log/notice/' + id );
+	if ( ! data ) {
+		return null;
+	}
+	const { texts, categories, small: other } = data.content;
+	const vars = { ...data.content.vars, '{purposes}': categories.map( ( c ) => texts[ 'purpose_' + c ] ).filter( Boolean ).join( ', ' ) };
+	const fill = ( s ) => Object.keys( vars ).reduce( ( all, k ) => all.split( k ).join( vars[ k ] ), s || '' ).replace( /\[([^\][]+)\]\([^()\s]+\)/g, '$1' );
+	return (
+		<Fragment>
+			<h3>{ __( 'What the visitor read', 'opengdpr' ) }</h3>
+			<blockquote>{ small && other ? other.text : fill( texts.banner_message ) }</blockquote>
+		</Fragment>
+	);
+}
+
 function CookieProof( { r, onClose } ) {
 	const list = allowed( r );
 	const when = fullDate( r.consent_date.replace( ' ', 'T' ) );
@@ -485,7 +502,9 @@ function CookieProof( { r, onClose } ) {
 					accept_all: __( 'On %s a visitor accepted all cookies in the banner.', 'opengdpr' ),
 					reject_all: __( 'On %s a visitor refused all optional cookies in the banner.', 'opengdpr' ),
 					custom: __( 'On %s a visitor chose one by one which cookies to allow.', 'opengdpr' ),
-				}[ r.action ], when ) }
+					/* translators: %s: date and time */
+					close: __( 'On %s a visitor closed the banner without accepting. Only what the site needs to work was used.', 'opengdpr' ),
+				}[ 'close' === r.method ? 'close' : r.action ], when ) }
 			</p>
 			<Facts
 				rows={ [
@@ -494,11 +513,16 @@ function CookieProof( { r, onClose } ) {
 					[ __( 'Services allowed', 'opengdpr' ), names( r.services.filter( ( s ) => s.on ) ) ],
 					[ __( 'Services refused', 'opengdpr' ), names( r.services.filter( ( s ) => ! s.on ) ) ],
 					[ __( 'Version of the question', 'opengdpr' ), r.policy_version ],
+					[ __( 'Page', 'opengdpr' ), ( r.site || '' ) + ( r.page || '' ) ],
+					[ __( 'Country', 'opengdpr' ), r.region || r.country ],
+					[ __( 'Privacy signal of the browser', 'opengdpr' ), '1' === String( r.gpc ) && __( 'on (Global Privacy Control)', 'opengdpr' ) ],
 					[ __( 'Shortened network address', 'opengdpr' ), r.ip_address ],
 					[ __( 'Device', 'opengdpr' ), device( r.user_agent || '' ) ],
 					[ __( 'Proof number', 'opengdpr' ), r.consent_id ],
 				] }
 			/>
+			{ '1' === String( r.late ) && <p className="og-muted">{ __( 'This proof arrived later than the choice, because the first attempt to send it failed.', 'opengdpr' ) }</p> }
+			{ Number( r.notice ) > 0 && <ShownNotice id={ r.notice } small={ 'small' === r.method } /> }
 			<p className="og-muted">{ __( 'The visitor finds the same proof number in the cookie wpog_consent of their browser. No name is stored.', 'opengdpr' ) }</p>
 		</ProofWindow>
 	);
@@ -564,10 +588,34 @@ function CookieLog() {
 	);
 }
 
+function Evidence() {
+	const [ open, setOpen ] = useState( false );
+	const [ q, setQ ] = useState( { from: '', to: '' } );
+	return (
+		<Fragment>
+			<Button icon="download" onClick={ () => setOpen( true ) }>{ __( 'Evidence for an authority', 'opengdpr' ) }</Button>
+			{ open && (
+				<Modal
+					size="small"
+					title={ __( 'Evidence for an authority', 'opengdpr' ) }
+					onClose={ () => setOpen( false ) }
+					footer={ <Fragment><Button onClick={ () => setOpen( false ) }>{ __( 'Cancel', 'opengdpr' ) }</Button><Button kind="primary" icon="download" href={ downloadUrl( '/evidence', q ) }>{ __( 'Download the ZIP file', 'opengdpr' ) }</Button></Fragment> }
+				>
+					<div className="og-stack">
+						<p>{ __( 'One file with everything about consent: cookie choices, the banner as people saw it, consents from forms, your services today, and a fingerprint of each file.', 'opengdpr' ) }</p>
+						<Period q={ q } onChange={ ( p ) => setQ( { ...q, ...p } ) } />
+						<p className="og-muted">{ __( 'It holds data about people, without names. Send it only to those who may ask for it.', 'opengdpr' ) }</p>
+					</div>
+				</Modal>
+			) }
+		</Fragment>
+	);
+}
+
 export function Records() {
 	const [ tab, setTab ] = useTab( 'forms' );
 	return (
-		<Page title={ __( 'Proof of consent', 'opengdpr' ) } intro={ __( 'If anyone asks whether a person agreed, the answer is here: what they read, when and where.', 'opengdpr' ) }>
+		<Page title={ __( 'Proof of consent', 'opengdpr' ) } intro={ __( 'If anyone asks whether a person agreed, the answer is here: what they read, when and where.', 'opengdpr' ) } actions={ <Evidence /> }>
 			<Tabs
 				label={ __( 'Proof of consent', 'opengdpr' ) }
 				value={ tab }

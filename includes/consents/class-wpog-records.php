@@ -219,7 +219,7 @@ class WPOG_Records {
 		$docs   = array();
 		foreach ( WPOG_Label::segments( $label ) as $s ) {
 			if ( ! empty( $s['target'] ) ) {
-				$docs[ $s['target'] ] = apply_filters( 'wpog_document_fingerprint', array( 'url' => $s['href'] ), $s['target'], $locale );
+				$docs[ $s['target'] ] = apply_filters( 'wpog_document_fingerprint', array( 'url' => $s['href'] ), $s['target'], $locale, isset( $ctx['place'] ) ? $ctx['place'] : array() );
 			}
 		}
 		list( $user_id, $email ) = self::person( $ctx );

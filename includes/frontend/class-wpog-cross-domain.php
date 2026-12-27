@@ -132,6 +132,7 @@ class WPOG_Cross_Domain {
 	public static function build() {
 		$config             = WPOG_Public::config();
 		$config['endpoint'] = rest_url( self::NS . self::ROUTE . '/log' );
+		$config['notice']   = WPOG_Notices::remember( $config );
 		// Page rules of this site mean nothing on another one.
 		$config['auto']  = true;
 		$config['legal'] = false;
@@ -165,9 +166,9 @@ class WPOG_Cross_Domain {
 			}
 		}
 		$general = WPOG_Settings::get( 'general' );
-		return array(
+		return WPOG_Consent::cookie_config() + array(
+			'send'         => array( rest_url( self::NS . self::ROUTE . '/log' ) ),
 			'key'          => 'bridge',
-			'cookie'       => WPOG_Consent::COOKIE_NAME,
 			'version'      => (string) $general['policy_version'],
 			'duration'     => WPOG_Consent::duration(),
 			'gpc'          => (bool) $general['respect_gpc'],
@@ -216,14 +217,16 @@ class WPOG_Cross_Domain {
 		if ( ! self::is_allowed( $origin ) ) {
 			return new WP_Error( 'wpog_origin', 'This domain is not allowed.', array( 'status' => 403 ) );
 		}
-		$data = WPOG_Consent::validate( json_decode( $r->get_body(), true ) );
-		if ( ! $data ) {
+		$sent    = json_decode( $r->get_body(), true );
+		$data    = WPOG_Consent::validate( $sent );
+		$context = $data ? WPOG_Consent::context( $sent ) : null;
+		if ( ! $context ) {
 			return new WP_Error( 'wpog_payload', 'Invalid consent.', array( 'status' => 400 ) );
 		}
 		if ( ! WPOG_REST::throttle( 'bridge', 120 ) ) {
 			return new WP_Error( 'wpog_throttled', 'Too many requests.', array( 'status' => 429 ) );
 		}
-		WPOG_Consent::record( $data );
+		WPOG_Consent::record( $data, $context + array( 'site' => strtolower( (string) wp_parse_url( $origin, PHP_URL_HOST ) ) ) );
 		return array( 'ok' => true );
 	}
 }

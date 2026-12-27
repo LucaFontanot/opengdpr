@@ -5,6 +5,7 @@ import { Setup } from './pages/setup';
 import { Design } from './pages/design';
 import { Services } from './pages/services';
 import { Connect } from './pages/connect';
+import { Advertising } from './pages/advertising';
 import { Codes } from './pages/codes';
 import { Consents } from './pages/consents';
 import { Documents } from './pages/documents';
@@ -18,6 +19,7 @@ const pages = {
 	'wpog-design': Design,
 	'wpog-services': Services,
 	'wpog-connect': Connect,
+	'wpog-advertising': Advertising,
 	'wpog-codes': Codes,
 	'wpog-consents': Consents,
 	'wpog-documents': Documents,

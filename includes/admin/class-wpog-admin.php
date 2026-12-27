@@ -34,6 +34,7 @@ class WPOG_Admin {
 			'wpog-design'    => __( 'Banner & design', 'opengdpr' ),
 			'wpog-services'  => __( 'Cookies & services', 'opengdpr' ),
 			'wpog-connect'   => __( 'Connect services', 'opengdpr' ),
+			'wpog-advertising' => __( 'Advertising', 'opengdpr' ),
 			'wpog-codes'     => __( 'Buttons & codes', 'opengdpr' ),
 			'wpog-consents'  => __( 'Consent boxes', 'opengdpr' ),
 			'wpog-documents' => __( 'Legal documents', 'opengdpr' ),
@@ -155,6 +156,8 @@ class WPOG_Admin {
 			'css'       => current_user_can( 'edit_css' ),
 			'code'      => WPOG_Scripts::may_write(),
 			'advanced'  => WPOG_Scripts::enabled(),
+			'blocking'  => WPOG_Settings::get( 'general', 'enabled' ) && WPOG_Settings::get( 'general', 'blocking' ),
+			'roles'     => array_map( 'translate_user_role', wp_roles()->get_names() ),
 			'scripts'   => (bool) WPOG_Scripts::all(),
 			'presets'   => is_callable( array( 'WPOG_Design', 'presets' ) ) ? WPOG_Design::presets() : array(),
 		) ) . ';', 'before' );

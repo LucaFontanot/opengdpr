@@ -168,6 +168,7 @@ class WPOG_WooCommerce_Shop {
 			'user_id'      => $order->get_customer_id(),
 			'email'        => $order->get_billing_email(),
 			'page_url'     => wc_get_checkout_url(),
+			'place'        => WPOG_Editions::place_of( $order ),
 		), $extra ) );
 		$order->update_meta_data( self::META, $choices );
 		$order->save_meta_data();

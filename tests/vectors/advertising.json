@@ -1,0 +1,202 @@
+{
+	"about": "Strings written by the reference libraries of IAB Tech Lab (@iabtechlabtcf/core 1.5.23, @iabgpp/cmpapi 3.2.0). The number 4000 is for tests only. In gpp, \"out\" is an opt-out with Global Privacy Control, \"in\" is neither; the zero with which that library fills the header is left out, as in the examples of the specification.",
+	"tcf": {
+		"reject_all_ten": {
+			"input": {
+				"date": 1798329600000,
+				"cmpId": 4000,
+				"cmpVersion": 1,
+				"screen": 1,
+				"language": "IT",
+				"country": "IT",
+				"gvl": 191,
+				"policy": 5,
+				"disclosed": [
+					2,
+					10,
+					21,
+					28,
+					32,
+					52,
+					69,
+					76,
+					91,
+					755
+				],
+				"purposes": [],
+				"vendors": []
+			},
+			"string": "CQv41IAQv41IA-gABBITC_FgAAAAAAAAABCYAAAAAAAA.IF5wCgABAAKAAqABwAEAANAAigBMAC2AvMAA"
+		},
+		"accept_all_ten": {
+			"input": {
+				"date": 1798329600000,
+				"cmpId": 4000,
+				"cmpVersion": 1,
+				"screen": 1,
+				"language": "IT",
+				"country": "IT",
+				"gvl": 191,
+				"policy": 5,
+				"disclosed": [
+					2,
+					10,
+					21,
+					28,
+					32,
+					52,
+					69,
+					76,
+					91,
+					755
+				],
+				"purposes": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10,
+					11
+				],
+				"special": [
+					1,
+					2
+				],
+				"vendors": [
+					2,
+					10,
+					21,
+					28,
+					32,
+					52,
+					69,
+					76,
+					91,
+					755
+				],
+				"purposeLI": [
+					2,
+					7,
+					8,
+					9,
+					10,
+					11
+				],
+				"vendorLI": [
+					21,
+					28,
+					32,
+					52,
+					69,
+					76,
+					755
+				]
+			},
+			"string": "CQv41IAQv41IA-gABBITC_FsAP_gAEPgABCYF5wCgABAAKAAqABwAEAANAAigBMAC2AvMC84A4AFQAOAAgABoAEUAJgC8wAA.IF5wCgABAAKAAqABwAEAANAAigBMAC2AvMAA"
+		},
+		"google_only_p1_p3_p4": {
+			"input": {
+				"date": 1798329600000,
+				"cmpId": 4000,
+				"cmpVersion": 1,
+				"screen": 1,
+				"language": "IT",
+				"country": "IT",
+				"gvl": 191,
+				"policy": 5,
+				"disclosed": [
+					755
+				],
+				"purposes": [
+					1,
+					3,
+					4
+				],
+				"vendors": [
+					755
+				],
+				"purposeLI": [
+					2,
+					7,
+					9,
+					10
+				],
+				"vendorLI": [
+					755
+				]
+			},
+			"string": "CQv41IAQv41IA-gABBITC_FgALAAAELAABCYF5wAQF5gXnABAXmAAAAA.IF5wAQF5gAAA"
+		}
+	},
+	"gpp": {
+		"CA": {
+			"out": "DBABBg~BUUAAACA.YA",
+			"in": "DBABBg~BUoAAACA.QA"
+		},
+		"VA": {
+			"out": "DBABRg~BVUAACA",
+			"in": "DBABRg~BVoAACA"
+		},
+		"CO": {
+			"out": "DBABJg~BVUAAIA.YA",
+			"in": "DBABJg~BVoAAIA.QA"
+		},
+		"UT": {
+			"out": "DBABFg~BVFAAAgA",
+			"in": "DBABFg~BVKAAAgA"
+		},
+		"CT": {
+			"out": "DBABVg~BVUAAAIA.YA",
+			"in": "DBABVg~BVoAAAIA.QA"
+		},
+		"FL": {
+			"out": "DBABAw~BVUAAACA",
+			"in": "DBABAw~BVoAAACA"
+		},
+		"MT": {
+			"out": "DBABQw~BVUAAACA.YA",
+			"in": "DBABQw~BVoAAACA.QA"
+		},
+		"OR": {
+			"out": "DBABIw~BVUAAAACAA.YA",
+			"in": "DBABIw~BVoAAAACAA.QA"
+		},
+		"TX": {
+			"out": "DBABEw~BVUAAAgA.YA",
+			"in": "DBABEw~BVoAAAgA.QA"
+		},
+		"DE": {
+			"out": "DBABUw~BVUAAAACAA.YA",
+			"in": "DBABUw~BVoAAAACAA.QA"
+		},
+		"IA": {
+			"out": "DBABCw~BVFAAAgA.YA",
+			"in": "DBABCw~BVKAAAgA.QA"
+		},
+		"NE": {
+			"out": "DBABSw~BVUAAAgA.YA",
+			"in": "DBABSw~BVoAAAgA.QA"
+		},
+		"NH": {
+			"out": "DBABKw~BVUAAACA.YA",
+			"in": "DBABKw~BVoAAACA.QA"
+		},
+		"NJ": {
+			"out": "DBABAY~BVUAAAAAgA.YA",
+			"in": "DBABAY~BVoAAAAAgA.QA"
+		},
+		"TN": {
+			"out": "DBABQY~BVUAAAgA.YA",
+			"in": "DBABQY~BVoAAAgA.QA"
+		},
+		"MN": {
+			"out": "DBABIY~BVUAAAgA.YA",
+			"in": "DBABIY~BVoAAAgA.QA"
+		}
+	}
+}

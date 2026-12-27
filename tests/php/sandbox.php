@@ -25,3 +25,14 @@ function wpog_sandbox( $names, $blank = array() ) {
 	WPOG_Settings::flush();
 	WPOG_Services::flush();
 }
+
+/**
+ * Give this test an empty table of the same shape and name, which only its own
+ * connection sees and which disappears with it. The table of the site rests.
+ */
+function wpog_own_table( $table ) {
+	global $wpdb;
+	$wpdb->query( "CREATE TEMPORARY TABLE {$table}_t LIKE $table" );
+	$wpdb->query( "ALTER TABLE {$table}_t RENAME TO $table" );
+	return (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table" ) === 0;
+}

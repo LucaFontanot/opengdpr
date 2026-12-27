@@ -6,7 +6,7 @@
 		title: data.title,
 		category: 'widgets',
 		icon: 'media-document',
-		attributes: { type: { type: 'string', default: 'privacy' } },
+		attributes: { type: { type: 'string', default: 'privacy' }, country: { type: 'string', default: '' } },
 		supports: { html: false, align: [ 'wide', 'full' ] },
 		edit: function ( props ) {
 			return el(
@@ -27,13 +27,24 @@
 							},
 							__nextHasNoMarginBottom: true,
 							__next40pxDefaultSize: true,
+						} ),
+						data.countries.length > 1 && el( wp.components.SelectControl, {
+							label: data.country,
+							help: data.help,
+							value: props.attributes.country,
+							options: data.countries,
+							onChange: function ( country ) {
+								props.setAttributes( { country: country } );
+							},
+							__nextHasNoMarginBottom: true,
+							__next40pxDefaultSize: true,
 						} )
 					)
 				),
 				el(
 					'div',
 					wp.blockEditor.useBlockProps(),
-					el( 'div', { inert: '' }, el( wp.serverSideRender, { block: 'wpog/document', attributes: { type: props.attributes.type } } ) )
+					el( 'div', { inert: '' }, el( wp.serverSideRender, { block: 'wpog/document', attributes: { type: props.attributes.type, country: props.attributes.country } } ) )
 				)
 			);
 		},

@@ -86,6 +86,10 @@
 	/* ---------- State ---------- */
 
 	const GATE = W.WPOG_GATE;
+	// tcf.js asks about vendors and purposes in windows of its own; everything else stays here.
+	const LAYER = C.preview ? null : W.WPOG_LAYER;
+	// Whoever opted out of the sale of their data is asked again only if they start it, and then confirms.
+	const OPT = C.preview ? null : W.WPOG_OPTOUT;
 	// Services met on this page for the first time are blocked already, but not described yet.
 	( C.preview || ! GATE ? [] : GATE.config.services ).forEach( ( g ) => {
 		if ( ! C.services.some( ( s ) => s.slug === g.slug ) ) {
@@ -126,11 +130,16 @@
 		if ( C.preview ) {
 			return;
 		}
-		const m = D.cookie.match( new RegExp( '(?:^|;\\s*)' + C.cookie + '=([^;]+)' ) );
+		const find = ( name ) => D.cookie.match( new RegExp( '(?:^|;\\s*)' + name + '=([^;]+)' ) );
+		const own = find( C.cookie );
 		let v;
 		try {
-			v = JSON.parse( decodeURIComponent( m[ 1 ] ) );
+			v = JSON.parse( decodeURIComponent( ( own || ( C.old && find( C.old[ 0 ] ) ) )[ 1 ] ) );
 		} catch ( e ) {
+			return;
+		}
+		// The common cookie of before counts only until this site got its own.
+		if ( ! own && ! ( Date.parse( v && v.date ) < C.old[ 1 ] ) ) {
 			return;
 		}
 		if ( ! v || ! v.categories || ! ( Date.now() - Date.parse( v.date ) < C.days * 864e5 ) ) {
@@ -142,6 +151,9 @@
 		}
 		v.services = unpack( v.services );
 		stored = v;
+		if ( ! own ) {
+			keep();
+		}
 		// Something allowed on another page must be possible to withdraw here too.
 		Object.keys( v.categories ).forEach( ( c ) => true === v.categories[ c ] && use( c ) );
 		// A service or category that was never shown needs a new answer; a removed
@@ -171,8 +183,8 @@
 		return Array.from( b, ( x, i ) => ( [ 4, 6, 8, 10 ].includes( i ) ? '-' : '' ) + x.toString( 16 ).padStart( 2, '0' ) ).join( '' );
 	};
 
-	const writeCookie = ( name, value, days, domain ) => {
-		D.cookie = name + '=' + value + ';path=/;max-age=' + Math.round( days * 86400 ) + ( domain ? ';domain=' + domain : '' ) +
+	const writeCookie = ( name, value, days, domain, path ) => {
+		D.cookie = name + '=' + value + ';path=' + ( path || '/' ) + ';max-age=' + Math.round( days * 86400 ) + ( domain ? ';domain=' + domain : '' ) +
 			';SameSite=Lax' + ( 'https:' === location.protocol ? ';Secure' : '' );
 	};
 
@@ -186,7 +198,8 @@
 			const list = Object.keys( stored.services ).map( ( k ) => ( stored.services[ k ] ? '' : '~' ) + k ).join( '.' );
 			v = encodeURIComponent( JSON.stringify( Object.assign( {}, stored, { services: { '*': list } } ) ) );
 		}
-		writeCookie( C.cookie, v, C.days );
+		// As long as the choice itself lasts, also when it is only written again.
+		writeCookie( C.cookie, v, C.days - ( Date.now() - Date.parse( stored.date ) ) / 864e5 );
 	};
 
 	/** Delete the known first-party cookies and storage of services that are not allowed. */
@@ -197,12 +210,18 @@
 		const revoked = ( list, type ) => {
 			const keep = names( true, type );
 			const drop = names( false, type );
-			return list.filter( ( n ) => n && n !== C.cookie && drop.some( ( r ) => r.test( n ) ) && ! keep.some( ( r ) => r.test( n ) ) );
+			return list.filter( ( n ) => n && ! n.startsWith( 'wpog_consent' ) && drop.some( ( r ) => r.test( n ) ) && ! keep.some( ( r ) => r.test( n ) ) );
 		};
 		const host = location.hostname.split( '.' );
+		const hosts = [ '', ...host.map( ( x, i ) => host.slice( i ).join( '.' ) ) ];
+		// A cookie can belong to this folder or to one above it, with and without the slash.
+		const paths = [ '/' ];
+		location.pathname.split( '/' ).filter( Boolean ).slice( 0, 6 ).reduce( ( path, part ) => {
+			paths.push( path + part, path + part + '/' );
+			return path + part + '/';
+		}, '/' );
 		revoked( D.cookie.split( /;\s*/ ).map( ( c ) => c.split( '=' )[ 0 ] ), 'http' ).forEach( ( n ) => {
-			writeCookie( n, '', 0 );
-			host.forEach( ( x, i ) => writeCookie( n, '', 0, host.slice( i ).join( '.' ) ) );
+			hosts.forEach( ( domain ) => paths.forEach( ( path ) => writeCookie( n, '', 0, domain, path ) ) );
 		} );
 		[ 'local', 'session' ].forEach( ( type ) => {
 			try {
@@ -219,7 +238,7 @@
 	 * keep their current value; a category without a value for its services
 	 * decides for all of them.
 	 */
-	const save = ( cats, action, services ) => {
+	const save = ( cats, action, services, method ) => {
 		const was = {};
 		C.categories.concat( C.services.map( ( s ) => s.slug ) ).forEach( ( k ) => ( was[ k ] = allowed( k ) ) );
 
@@ -234,10 +253,11 @@
 		optional().forEach( ( c ) => {
 			const list = inCat( c );
 			list.forEach( ( s ) => {
-				next.services[ s.slug ] = services && s.slug in services ? !! services[ s.slug ] : c in cats ? !! cats[ c ] : was[ s.slug ];
+				const now = services && s.slug in services ? !! services[ s.slug ] : c in cats ? !! cats[ c ] : null;
+				next.services[ s.slug ] = ( null === now ? was[ s.slug ] : now ) && ! ( LAYER && LAYER.denies( s.slug ) ) && ! ( OPT && OPT.denies( s.slug, c, now ) );
 			} );
 			// A category counts as allowed only when nothing in it was refused.
-			next.categories[ c ] = list.length ? list.every( ( s ) => next.services[ s.slug ] ) : c in cats ? !! cats[ c ] : was[ c ];
+			next.categories[ c ] = ( list.length ? list.every( ( s ) => next.services[ s.slug ] ) : c in cats ? !! cats[ c ] : was[ c ] ) && ! ( OPT && OPT.denies( '', c ) );
 		} );
 
 		if ( C.preview ) {
@@ -256,8 +276,9 @@
 		const keys = Object.keys( was );
 		const revoked = keys.some( ( k ) => was[ k ] && ! allowed( k ) );
 		const reload = revoked || ( C.reload && keys.some( ( k ) => was[ k ] !== allowed( k ) ) );
-		// text/plain keeps the request simple when the notice runs on another domain.
-		const sent = fetch( C.endpoint, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify( next ) } ).catch( () => {} ).then( () => {
+		// What goes only into the register. The cookie holds the choice and nothing else.
+		const proof = Object.assign( { method, page: location.pathname, gpc: true === navigator.globalPrivacyControl, notice: C.notice || '' }, next );
+		const sent = ( GATE ? GATE.send( proof ) : fetch( C.endpoint, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify( proof ) } ) ).catch( () => {} ).then( () => {
 			// The answer sets the cookie again. If a newer choice was made meanwhile, that one stays.
 			if ( next !== stored ) {
 				keep();
@@ -272,14 +293,34 @@
 
 	/* ---------- Drawing ---------- */
 
-	const host = D.createElement( 'wpog-ui' );
-	// Our texts are already in the language of the page: a translator must not change them.
-	if ( C.keep ) {
-		host.translate = false;
-		host.className = 'notranslate';
-		[ 'data-no-translation', 'data-no-dynamic-translation', 'data-wg-notranslate' ].forEach( ( a ) => host.setAttribute( a, 'true' ) );
-	}
-	const root = host.attachShadow( { mode: 'open' } );
+	let host;
+	let root;
+	const makeHost = ( name ) => {
+		host = D.createElement( name );
+		// Our texts are already in the language of the page: a translator must not change them.
+		if ( C.keep ) {
+			host.translate = false;
+			host.className = 'notranslate';
+			[ 'data-no-translation', 'data-no-dynamic-translation', 'data-wg-notranslate' ].forEach( ( a ) => host.setAttribute( a, 'true' ) );
+		}
+		root = host.attachShadow( { mode: 'open' } );
+	};
+	makeHost( 'wpog-ui' );
+	/** Our style, from the other address when a content blocker refuses the normal one. */
+	const style = ( done ) => {
+		const css = h( 'link', { rel: 'stylesheet', href: C.css } );
+		const other = GATE && GATE.config.ui && GATE.config.ui + '&as=css';
+		css.onload = done;
+		css.onerror = () => {
+			if ( other && css.getAttribute( 'href' ) !== other ) {
+				C.css = other;
+				css.href = other;
+			} else if ( done ) {
+				done();
+			}
+		};
+		return css;
+	};
 	const custom = h( 'style', { id: 'custom', nonce: GATE && GATE.nonce } );
 	let banner, prefs, launcher, live;
 
@@ -315,12 +356,13 @@
 			position = position.startsWith( 'top' ) ? 'top' : 'bottom';
 		}
 		const modal = ! C.legal && ( 'modal' === layout || !! b.overlay );
-		const refuse = () => decide( 'reject_all' );
+		// Closing gives no consent, but it is not a refusal in words either: the register tells them apart.
+		const close = () => decide( 'reject_all', null, null, 'close' );
 		const picks = {};
 
 		const buttons = {
 			accept: btn( 'accept', 'banner_accept', true, () => decide( 'accept_all' ) ),
-			reject: btn( 'reject', 'banner_reject', true, refuse ),
+			reject: btn( 'reject', 'banner_reject', true, () => decide( 'reject_all' ) ),
 			customize: btn( 'customize', 'banner_customize', false, ( e ) => {
 				if ( Object.values( picks ).some( Boolean ) ) {
 					decide( 'custom', picks );
@@ -352,15 +394,15 @@
 			'aria-describedby': 'b-text',
 			oncancel: ( e ) => {
 				e.preventDefault();
-				refuse();
+				close();
 			},
 			onkeydown: ( e ) => {
 				if ( ! modal && 'Escape' === e.key ) {
-					refuse();
+					close();
 				}
 			},
 		},
-		b.show_close && x( 'banner_close', refuse ),
+		b.show_close && x( 'banner_close', close ),
 		h( 'div.wpog-banner__in', {},
 			h( 'div.wpog-banner__text', {},
 				b.logo && /^https?:/i.test( b.logo ) && h( 'img.wpog-logo', { src: b.logo, alt: '' } ),
@@ -448,7 +490,7 @@
 		h( 'header', {}, h( 'h2.wpog-title', { id: 'p-title' }, t( 'prefs_title' ) ), x( 'prefs_close', () => closePrefs() ) ),
 		h( 'div.wpog-prefs__body', {},
 			h( 'p.wpog-text', {}, rich( 'prefs_intro' ) ),
-			C.gpc && ! stored && true === navigator.globalPrivacyControl && h( 'p.wpog-note', {}, t( 'prefs_gpc' ) ),
+			C.gpc && true === navigator.globalPrivacyControl && h( 'p.wpog-note', {}, t( 'prefs_gpc' ) ),
 			cats.map( category ),
 			last && h( 'p.wpog-small.wpog-last', {}, last ) ),
 		h( 'footer', {},
@@ -570,6 +612,10 @@
 	};
 
 	const showBanner = () => {
+		if ( LAYER && ! LAYER.failed ) {
+			LAYER.open( false, null, showBanner );
+			return;
+		}
 		launcher.hidden = true;
 		if ( ! banner ) {
 			root.append( drawBanner() );
@@ -605,6 +651,10 @@
 		if ( prefs ) {
 			return;
 		}
+		if ( LAYER && ! LAYER.failed ) {
+			LAYER.open( true, from, () => openPrefs( from ) );
+			return;
+		}
 		back = from || D.activeElement;
 		const waiting = !! banner;
 		hideBanner( waiting );
@@ -632,11 +682,11 @@
 		}
 	}
 
-	function decide( action, cats, services ) {
+	function decide( action, cats, services, method ) {
 		const all = {};
 		optional().forEach( ( c ) => ( all[ c ] = 'accept_all' === action ) );
 		const inside = root.activeElement;
-		save( 'custom' === action ? Object.assign( all, cats ) : all, action, services );
+		save( 'custom' === action ? Object.assign( all, cats ) : all, action, services, method || { accept_all: 'accept', reject_all: 'refuse' }[ action ] || 'preferences' );
 		hideBanner();
 		showLauncher( true );
 		back = back && back.isConnected ? back : inside && ! launcher.hidden ? launcher : null;
@@ -662,7 +712,12 @@
 			return;
 		}
 		const shadow = box.shadowRoot || box.attachShadow( { mode: 'open' } );
+		const hidden = box.wpogHides;
 		if ( allowed( s ? s.slug : cat ) ) {
+			if ( hidden ) {
+				// The script of the map has given up already: only a new page starts it again.
+				Promise.race( [ pending, new Promise( ( r ) => setTimeout( r, 1500 ) ) ] ).then( () => location.reload() );
+			}
 			shadow.replaceChildren( h( 'slot' ) );
 			return;
 		}
@@ -672,7 +727,7 @@
 		const names = { '{service}': s ? s.name : t( 'cat_' + cat ), '{category}': t( 'cat_' + cat ) };
 		const act = ( key, run ) => h( 'button.wpog-btn.wpog-btn--main', { type: 'button', onclick: run }, t( key, names ) );
 		shadow.replaceChildren(
-			h( 'link', { rel: 'stylesheet', href: C.css } ),
+			style(),
 			h( 'style', { nonce: GATE && GATE.nonce }, C.customCss || '' ),
 			// Keeps the size of the blocked element, so nothing moves when it loads.
 			h( 'div.wpog-under', {}, h( 'slot' ) ),
@@ -681,17 +736,36 @@
 					h( 'p.wpog-title', {}, t( 'embed_title', names ) ),
 					h( 'p.wpog-text', {}, t( 'embed_text', names ), ' ', s && s.url ? link( s.url, t( 'link_privacy' ) ) : '' ),
 					h( 'div.wpog-buttons.as-inline', {},
-						GATE && act( 'embed_once', () => {
+						GATE && ! hidden && act( 'embed_once', () => {
 							GATE.once( box );
 						} ),
 						act( 'embed_always', () => {
-							save( { [ cat ]: true }, 'custom' );
+							save( { [ cat ]: true }, 'custom', null, 'embed' );
 							hideBanner();
 							showLauncher( true );
 						} ) ) ) ) );
 	};
 	const EMBED = '.wpog-embed[data-wpog-category],.wpog-embed[data-wpog-service]';
 	const embeds = ( from = D ) => from.querySelectorAll( EMBED ).forEach( embed );
+
+	/** Maps and feeds that a script draws in an empty element: without its service there would be a hole. */
+	const holes = ( from = D ) => ( C.containers || [] ).forEach( ( [ slug, selector ] ) => {
+		if ( allowed( slug ) ) {
+			return;
+		}
+		[ ...( from.matches && from.matches( selector ) ? [ from ] : [] ), ...from.querySelectorAll( selector ) ].forEach( ( node ) => {
+			if ( node.wpogHidden ) {
+				return;
+			}
+			node.wpogHidden = true;
+			const box = h( 'div.wpog-embed', { 'data-wpog-service': slug } );
+			box.wpogHides = node;
+			box.style.minHeight = node.offsetHeight + 'px';
+			node.style.display = 'none';
+			node.after( box );
+			embed( box );
+		} );
+	} );
 
 	/* ---------- Public API ---------- */
 
@@ -700,7 +774,7 @@
 		close: () => closePrefs(),
 		get: () => ( stored ? JSON.parse( JSON.stringify( stored ) ) : null ),
 		set: ( cats, action, services ) => {
-			save( cats || {}, action, services );
+			save( cats || {}, action, services, 'api' );
 			hideBanner();
 			closePrefs( true );
 			showLauncher( true );
@@ -708,8 +782,49 @@
 		allowed,
 		reset: () => {
 			writeCookie( C.cookie, '', 0 );
+			if ( C.old ) {
+				writeCookie( C.old[ 0 ], '', 0 );
+			}
 			location.reload();
 		},
+	};
+
+	/* ---------- Staying visible ---------- */
+
+	/** Is the notice on the page and hidden all the same? */
+	const isHidden = ( node ) => {
+		const css = getComputedStyle( node );
+		return 'none' === css.display || 'visible' !== css.visibility || css.opacity < 0.1;
+	};
+
+	/**
+	 * Lists of content blockers hide notices by name, and then nobody can answer.
+	 * The style of a page cannot do that, see :host, but that of an extension can:
+	 * the notice moves into an element with another name. The owner can switch this off.
+	 */
+	const stay = () => {
+		if ( ! banner || ! banner.open ) {
+			return;
+		}
+		if ( ! host.isConnected ) {
+			D.body.prepend( host );
+			if ( banner.modal ) {
+				banner.close();
+				banner.showModal();
+			}
+		}
+		if ( ! isHidden( host ) && banner.offsetHeight ) {
+			return;
+		}
+		const old = host;
+		const kids = [ ...root.childNodes ];
+		makeHost( 'x-' + uuid().slice( 0, 8 ) + '-n' );
+		root.append( ...kids );
+		old.replaceWith( host );
+		if ( banner.modal ) {
+			banner.close();
+			banner.showModal();
+		}
 	};
 
 	/* ---------- Start ---------- */
@@ -717,13 +832,17 @@
 	const start = () => {
 		custom.textContent = C.customCss || '';
 		live = h( 'div.wpog-live', { role: 'status' } );
-		const css = h( 'link', { rel: 'stylesheet', href: C.css } );
 		const ready = new Promise( ( r ) => {
-			css.onload = css.onerror = r;
+			root.append( style( r ) );
+			// A file that never ends must not hold back the question.
+			setTimeout( r, 3000 );
 		} );
-		root.append( css, custom, live, drawLauncher() );
+		root.append( custom, live, drawLauncher() );
 		// First in the page, so that the notice is also first for the keyboard.
 		D.body.prepend( host );
+		if ( LAYER ) {
+			changed = LAYER.start( { C, h, svg, t, link, toggle, still, allowed, decide, root: () => root, changed: () => changed }, stored ) || changed;
+		}
 
 		D.addEventListener( 'click', ( e ) => {
 			const a = e.target.closest && e.target.closest( 'a[href$="#wpog-settings"],.wpog-open' );
@@ -733,6 +852,7 @@
 			}
 		} );
 		embeds();
+		holes();
 		// Only what was added: pages with chats and sliders change all the time.
 		new MutationObserver( ( list ) => list.forEach( ( m ) => m.addedNodes.forEach( ( n ) => {
 			if ( 1 === n.nodeType && n.isConnected ) {
@@ -740,8 +860,21 @@
 					embed( n );
 				}
 				embeds( n );
+				holes( n );
 			}
 		} ) ) ).observe( D.body, { childList: true, subtree: true } );
+
+		const late = stored && OPT ? C.services.filter( ( s ) => stored.services[ s.slug ] && OPT.denies( s.slug, s.category ) ) : [];
+		if ( late.length ) {
+			// The signal of the browser came after an acceptance: the choice changes for good, and the register knows.
+			late.forEach( ( s ) => ( stored.services[ s.slug ] = stored.categories[ s.category ] = false ) );
+			save( {}, 'custom', null, 'api' );
+		}
+		if ( stored ) {
+			// Code of the server, or of a service already gone, can write a refused cookie again.
+			cleanUp();
+			[ 2000, 10000 ].forEach( ( ms ) => setTimeout( cleanUp, ms ) );
+		}
 
 		return ready.then( () => {
 			if ( C.preview ) {
@@ -750,19 +883,32 @@
 			if ( '#wpog-settings' === location.hash ) {
 				openPrefs();
 			}
-			const bot = C.bots && /bot|crawl|spider|slurp|facebookexternalhit|lighthouse|pagespeed/i.test( navigator.userAgent );
-			if ( C.auto && optional().length && ! bot && ( ! stored || changed ) ) {
+			const bot = C.bots && GATE && GATE.bot;
+			if ( C.auto && ( optional().length || LAYER ) && ! bot && ( ! stored || changed ) && ! ( OPT && OPT.opted() ) ) {
 				if ( prefs ) {
 					prefs.waiting = true;
 				} else {
 					showBanner();
 				}
+				// Only a number per day: 'visit' for the first page, 'page' for the next ones. Not in the frames of the scan.
+				if ( C.count && ! ( GATE && GATE.config.open ) && navigator.sendBeacon ) {
+					navigator.sendBeacon( C.count, D.referrer.startsWith( location.origin + '/' ) ? 'page' : 'visit' );
+				}
+				if ( C.persist ) {
+					[ 1500, 4000, 8000 ].forEach( ( ms ) => setTimeout( stay, ms ) );
+				}
 			} else if ( ! bot ) {
 				showLauncher();
+				if ( LAYER ) {
+					LAYER.settled();
+				}
 			}
 		} );
 	};
 
+	if ( GATE && GATE.full ) {
+		GATE.full();
+	}
 	read();
 	let begun;
 	if ( D.body ) {

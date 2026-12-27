@@ -45,7 +45,7 @@ class WPOG_Schema {
 		$groups = array(
 			'general'  => array(
 				'enabled'            => array( 'bool', 1 ),
-				'consent_duration'   => array( 'int', 190, array( 'min' => 184, 'max' => 395 ) ),
+				'consent_duration'   => array( 'int', 184, array( 'min' => 184, 'max' => 395 ) ),
 				'policy_version'     => array( 'version', '1.0' ),
 				'privacy_page_id'    => array( 'id', 0 ),
 				'privacy_url'        => array( 'url', '' ),
@@ -67,6 +67,11 @@ class WPOG_Schema {
 				'respect_gpc'        => array( 'bool', 1 ),
 				'hide_for_bots'      => array( 'bool', 1 ),
 				'excluded_pages'     => array( 'list', array() ),
+				'hidden_roles'       => array( 'list', array() ),
+				'count_notices'      => array( 'bool', 1 ),
+				'scan_weekly'        => array( 'bool', 1 ),
+				'server_cookies'     => array( 'bool', 0 ),
+				'persistent_notice'  => array( 'bool', 0 ),
 				'detections'         => array( 'bool', 1 ),
 				'footer_links'       => array( 'bool', 0 ),
 				'advanced'           => array( 'bool', 0 ),

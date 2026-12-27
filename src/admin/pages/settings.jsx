@@ -20,7 +20,7 @@ const Topic = ( { title, intro, children } ) => (
 /* Behaviour */
 
 const DURATIONS = [
-	[ 190, __( '6 months', 'opengdpr' ) ],
+	[ 184, __( '6 months', 'opengdpr' ) ],
 	[ 275, __( '9 months', 'opengdpr' ) ],
 	[ 365, __( '12 months', 'opengdpr' ) ],
 	[ 395, __( '13 months', 'opengdpr' ) ],
@@ -128,6 +128,20 @@ function Excluded( { value, onChange, pages } ) {
 	);
 }
 
+function Roles( { value, onChange } ) {
+	return (
+		<fieldset className="og-checks">
+			<legend>{ __( 'Logged-in people who do not see the banner', 'opengdpr' ) }</legend>
+			<div>
+				{ Object.entries( admin.roles ).map( ( [ role, name ] ) => (
+					<Check key={ role } label={ name } checked={ value.includes( role ) } onChange={ ( on ) => onChange( on ? [ ...value, role ] : value.filter( ( r ) => r !== role ) ) } />
+				) ) }
+			</div>
+			<p className="og-field__help">{ __( 'Useful for people who work on the site. They count as people who refused: services stay blocked for them.', 'opengdpr' ) }</p>
+		</fieldset>
+	);
+}
+
 function Behaviour( { g, set, saved, pages } ) {
 	const asking = g.policy_version !== saved.policy_version;
 	const next = () => {
@@ -172,7 +186,9 @@ function Behaviour( { g, set, saved, pages } ) {
 
 				<Topic title={ __( 'Exceptions', 'opengdpr' ) } intro={ __( 'Who does not need the banner, and where it would be in the way.', 'opengdpr' ) }>
 					<Switch label={ __( 'Do not show it to search engines', 'opengdpr' ) } help={ __( 'Search engines read your page without the banner in front of it.', 'opengdpr' ) } checked={ g.hide_for_bots } onChange={ ( v ) => set( 'hide_for_bots', v ) } />
+					<Switch label={ __( 'Show it even when a content blocker hides it', 'opengdpr' ) } help={ __( 'Without the banner these visitors cannot answer, and services that need consent stay off for them. If the normal banner cannot appear, a small one does. Some people hide banners on purpose: that is why this is off at first.', 'opengdpr' ) } checked={ g.persistent_notice } onChange={ ( v ) => set( 'persistent_notice', v ) } />
 					<Switch label={ __( 'Listen to the privacy signal of the browser', 'opengdpr' ) } help={ __( 'Some browsers tell sites "do not sell or share my data". Marketing then stays off unless the visitor turns it on.', 'opengdpr' ) } checked={ g.respect_gpc } onChange={ ( v ) => set( 'respect_gpc', v ) } />
+					<Roles value={ g.hidden_roles } onChange={ ( v ) => set( 'hidden_roles', v ) } />
 					<Excluded value={ g.excluded_pages } onChange={ ( v ) => set( 'excluded_pages', v ) } pages={ pages } />
 				</Topic>
 
@@ -186,6 +202,7 @@ function Behaviour( { g, set, saved, pages } ) {
 					) }
 					<Switch label={ __( 'Share the choice with other WordPress plugins', 'opengdpr' ) } help={ __( 'Works with every plugin that supports the WP Consent API.', 'opengdpr' ) } checked={ g.wp_consent_api } onChange={ ( v ) => set( 'wp_consent_api', v ) } />
 					<Switch label={ __( 'Notice new services while you browse your site', 'opengdpr' ) } help={ __( 'When you visit your own pages as administrator, anything new is added to the scan results. Visitors are not affected.', 'opengdpr' ) } checked={ g.detections } onChange={ ( v ) => set( 'detections', v ) } />
+					<Switch label={ __( 'Look at your pages every week', 'opengdpr' ) } help={ __( 'After your first scan, the server reads up to 30 pages a week. You get an e-mail only if there is something new.', 'opengdpr' ) } checked={ g.scan_weekly } onChange={ ( v ) => set( 'scan_weekly', v ) } />
 				</Topic>
 			</div>
 		</Fragment>
@@ -680,6 +697,7 @@ function DataTab( { g, set } ) {
 					{ !! g.log_enabled && <Keep label={ __( 'Cookie choices', 'opengdpr' ) } value={ g.log_retention_days } onChange={ ( v ) => set( 'log_retention_days', v ) } /> }
 					<Keep label={ __( 'Forms, checkout and registration', 'opengdpr' ) } value={ g.records_retention_days } onChange={ ( v ) => set( 'records_retention_days', v ) } />
 				</div>
+				<Switch label={ __( 'Count how often the banner is shown', 'opengdpr' ) } help={ __( 'Only a number per day, so that you see how many people answer. Nothing about the visitor is stored.', 'opengdpr' ) } checked={ g.count_notices } onChange={ ( v ) => set( 'count_notices', v ) } />
 			</Topic>
 			<Topic title={ __( 'Move settings to another site', 'opengdpr' ) } intro={ __( 'The file contains design, texts, services and consent boxes. It contains no visitor data.', 'opengdpr' ) }>
 				<div><Button icon="download" busy={ busy } onClick={ save }>{ __( 'Export settings', 'opengdpr' ) }</Button></div>
@@ -715,6 +733,47 @@ function DataTab( { g, set } ) {
 
 /* Advanced */
 
+function ServerCookies( { on } ) {
+	const { data } = useLoad( '/server-cookies' );
+	if ( ! data || ! data.length ) {
+		return on ? <p className="og-muted">{ __( 'Nothing held back so far.', 'opengdpr' ) }</p> : null;
+	}
+	return (
+		<div>
+			<strong>{ __( 'Held back lately', 'opengdpr' ) }</strong>
+			<ul className="og-plainlist">
+				{ data.map( ( c ) => <li key={ c.name }><code>{ c.name }</code> { sprintf( /* translators: 1: service, 2: page, 3: day */ __( '%1$s, on %2$s, %3$s', 'opengdpr' ), c.service, c.path, formatDate( c.day ) ) }</li> ) }
+			</ul>
+		</div>
+	);
+}
+
+function Report() {
+	const [ busy, setBusy ] = useState( false );
+	const [ text, setText ] = useState( '' );
+	const copy = async () => {
+		setBusy( true );
+		try {
+			const r = await get( '/report' );
+			setText( r.text );
+			await window.navigator.clipboard.writeText( r.text );
+			toast( __( 'Report copied', 'opengdpr' ) );
+		} catch ( e ) {
+			// Browsers allow copying only on https: the text is below in any case.
+			if ( e.code ) {
+				toast( errorText( e ), 'error' );
+			}
+		}
+		setBusy( false );
+	};
+	return (
+		<Fragment>
+			<div><Button icon="copy" busy={ busy } onClick={ copy }>{ __( 'Copy a report for support', 'opengdpr' ) }</Button></div>
+			{ text && <textarea className="og-input og-report" readOnly rows={ 10 } value={ text } aria-label={ __( 'Report for support', 'opengdpr' ) } onFocus={ ( e ) => e.target.select() } /> }
+		</Fragment>
+	);
+}
+
 function AdvancedTab( { g, set, saved } ) {
 	return (
 		<div className="og-topics">
@@ -724,6 +783,13 @@ function AdvancedTab( { g, set, saved } ) {
 				{ admin.scripts && !! saved.advanced && ! g.advanced && <Notice tone="warn">{ __( 'When you save, your scripts stop running. They are kept and come back if you turn this on again.', 'opengdpr' ) }</Notice> }
 				{ admin.scripts && ! saved.advanced && !! g.advanced && <Notice tone="warn">{ __( 'When you save, the scripts you added before come back.', 'opengdpr' ) }</Notice> }
 				{ !! saved.advanced && !! g.advanced && <div><Button icon="code" href={ pageLink( 'wpog-services', 'scripts' ) }>{ __( 'Open your scripts', 'opengdpr' ) }</Button></div> }
+			</Topic>
+			<Topic title={ __( 'Cookies from your server', 'opengdpr' ) } intro={ __( 'A few plugins set cookies on the server, where blocking the page does not reach. Turn this on if the trial of a first visit finds one.', 'opengdpr' ) }>
+				<Switch label={ __( 'Hold back cookies sent by your server', 'opengdpr' ) } help={ __( 'Only cookies of services in your list that need permission. Logins, carts and payments always pass.', 'opengdpr' ) } checked={ g.server_cookies } onChange={ ( v ) => set( 'server_cookies', v ) } />
+				<ServerCookies on={ !! saved.server_cookies } />
+			</Topic>
+			<Topic title={ __( 'If you ask for help', 'opengdpr' ) } intro={ __( 'Versions, settings and results of the checks, to paste in a message. No visitor data, no address, no key.', 'opengdpr' ) }>
+				<Report />
 			</Topic>
 		</div>
 	);

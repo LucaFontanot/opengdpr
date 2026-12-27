@@ -109,6 +109,21 @@ class WPOG_Document_Privacy {
 			'must'    => $f->t( 'Il browser li trasmette automaticamente: senza di essi il sito non può risponderti.', 'Your browser sends it automatically: without it the site cannot respond.' ),
 		);
 
+		if ( WPOG_Geo::needed() ) {
+			$b[] = array(
+				'id'      => 'place',
+				'title'   => $f->t( 'Paese da cui ti colleghi', 'Country you connect from' ),
+				'purpose' => $f->t( 'Ricaviamo il Paese dal tuo indirizzo IP per mostrarti le informazioni e le scelte che valgono lì. Il risultato può essere sbagliato, per esempio se usi una VPN: puoi sempre scegliere un’altra versione dei documenti.', 'We work out your country from your IP address to show you the information and choices that apply there. The result can be wrong, for example if you use a VPN: you can always choose another version of the documents.' ),
+				'data'    => $f->t( 'indirizzo IP, Paese e, per Stati Uniti e Canada, Stato o provincia.', 'IP address, country and, for the United States and Canada, state or province.' ),
+				'basis'   => $interest( 'ad applicare le regole corrette', 'applying the right rules' ) . '.',
+				'keep'    => $f->t( 'non conserviamo l’indirizzo per questo scopo. Se fai una scelta, il registro delle prove indica anche il Paese.', 'we do not keep the address for this purpose. If you make a choice, the register of proofs also states the country.' ),
+				'must'    => $f->t( 'No. Se il Paese non si può ricavare, leggi la versione generale.', 'No. If the country cannot be worked out, you read the general version.' ),
+				'who'     => WPOG_Geo::is_local()
+					? $f->h( 'nessuno: la ricerca avviene sul nostro sito, in un elenco di reti fornito da {source}.', 'nobody: the search takes place on our own site, in a list of networks provided by {source}.', array( 'source' => '<a href="' . esc_url( WPOG_Geo::CREDIT ) . '" rel="noopener">DB-IP</a>' ) )
+					: $f->t( 'il fornitore della rete che ci trasmette le tue richieste ci comunica il Paese.', 'the provider of the network that forwards your requests to us tells us the country.' ),
+			);
+		}
+
 		$captcha = WPOG_Captcha::in_use();
 		if ( $captcha ) {
 			$asks = 'necessary' !== $captcha['category'];
@@ -413,7 +428,7 @@ class WPOG_Document_Privacy {
 			'id'      => 'proof',
 			'title'   => $f->t( 'Prova delle tue scelte', 'Proof of your choices' ),
 			'purpose' => $f->t( 'Dobbiamo poter dimostrare i consensi che ci dai. Registriamo le tue scelte, anche i rifiuti e i testi mostrati, per rispettarle e per poterle documentare.', 'We must be able to prove the consents you give us. We record your choices, including refusals and the texts shown, in order to respect them and be able to document them.' ),
-			'data'    => $f->t( 'scelta, data e ora, testo mostrato, pagina, indirizzo IP abbreviato, tipo di browser, un codice casuale e, per i moduli, un’impronta della tua email da cui non si può leggere l’indirizzo.', 'choice, date and time, text shown, page, shortened IP address, browser type, a random code and, for forms, a fingerprint of your email from which the address cannot be read.' ),
+			'data'    => $f->t( 'scelta, data e ora, testo mostrato, pagina, indirizzo IP abbreviato, tipo di browser, un codice casuale e, per i moduli, un’impronta della tua email da cui non si può leggere l’indirizzo.', 'choice, date and time, text shown, page, shortened IP address, browser type, a random code and, for forms, a fingerprint of your email from which the address cannot be read.' ) . ' ' . $f->t( 'Per le scelte sui cookie annotiamo anche come hai risposto, il segnale privacy del browser e il Paese, o lo Stato, ricavato dall’indirizzo.', 'For cookie choices we also note how you answered, the privacy signal of the browser and the country or state worked out from the address.' ),
 			'basis'   => $f->t( 'obbligo di legge per la prova dei consensi (art. 6, par. 1, lett. c, e art. 7, par. 1, {gdpr}); per il resto, ', 'legal obligation for the proof of consent (Article 6(1)(c) and Article 7(1) {gdpr}); for the rest, ' ) . $interest( 'a documentare il rispetto delle norme e a poterlo dimostrare', 'documenting compliance and being able to demonstrate it' ) . '.',
 			'keep'    => implode( '; ', $keep ) . '.',
 			'must'    => $f->t( 'La registrazione è automatica quando fai una scelta.', 'It is recorded automatically when you make a choice.' ),
@@ -532,7 +547,7 @@ class WPOG_Document_Privacy {
 			$f->t( '<strong>rettifica</strong>: correggere o completare i dati sbagliati;', 'for <strong>rectification</strong>: to correct or complete inaccurate data;' ),
 			$f->t( '<strong>cancellazione</strong>: eliminarli, salvo quelli che la legge ci obbliga a conservare, come le fatture;', 'for <strong>erasure</strong>: to delete it, except for data the law requires us to keep, such as invoices;' ),
 			$f->t( '<strong>limitazione</strong>: sospenderne l’uso, per esempio mentre verifichiamo una contestazione;', 'for <strong>restriction</strong>: to pause its use, for example while we check a dispute;' ),
-			'FR' === $f->country() ? $f->t( '<strong>istruzioni per dopo la morte</strong>: dirci che cosa fare dei tuoi dati, conservarli, cancellarli o comunicarli a qualcuno, dopo la tua morte;', 'to leave <strong>instructions for after your death</strong>: whether your data should be kept, deleted or passed on to someone;' ) : '',
+			'FR' === $f->country() || 'FR' === $f->reader ? $f->t( '<strong>istruzioni per dopo la morte</strong>: dirci che cosa fare dei tuoi dati, conservarli, cancellarli o comunicarli a qualcuno, dopo la tua morte;', 'to leave <strong>instructions for after your death</strong>: whether your data should be kept, deleted or passed on to someone;' ) : '',
 			$f->t( '<strong>portabilità</strong>: ricevere in un formato leggibile da un computer i dati che ci hai dato, o trasmetterli ad altri;', 'for <strong>portability</strong>: to receive the data you gave us in a machine-readable format, or have it sent to someone else;' ),
 			$f->t( '<strong>revoca del consenso</strong>: ritirare un consenso quando vuoi, con la stessa facilità con cui l’hai dato. La revoca non rende illecito quanto fatto prima.', 'to <strong>withdraw consent</strong>: at any time and as easily as you gave it. Withdrawal does not affect what was done lawfully before.' ),
 		) );
@@ -576,7 +591,7 @@ class WPOG_Document_Privacy {
 			return $f->p( 'Il sito è riservato a persone maggiorenni. Non raccogliamo consapevolmente dati di minori: se ce ne accorgiamo li cancelliamo.', 'This site is for adults only. We do not knowingly collect data about children: if we find any, we delete it.' );
 		}
 		if ( 'yes' === $f->p['minors'] ) {
-			$who = 'FR' === $f->country()
+			$who = 'FR' === ( $f->reader ? $f->reader : $f->country() )
 				? $f->t( 'Quando chiediamo un consenso per usare i dati e hai meno di {age} anni, il consenso va dato insieme da te e da un genitore o da chi ne ha la responsabilità.', 'When we ask for consent to use data and you are under {age}, you and a parent or guardian must give consent together.', array( 'age' => $age ) )
 				: $f->t( 'Quando chiediamo un consenso per usare i dati e hai meno di {age} anni, serve l’autorizzazione di un genitore o di chi ne ha la responsabilità.', 'When we ask for consent to use data and you are under {age}, a parent or guardian must authorise it.', array( 'age' => $age ) );
 			return '<p>' . $f->t( 'Il sito si rivolge anche a ragazze e ragazzi.', 'This site is also intended for young people.' ) . ' ' . $who . ' '

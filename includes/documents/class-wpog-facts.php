@@ -52,6 +52,9 @@ class WPOG_Facts {
 	/** @var string Law that applies to the seller: 'IT', 'EU', 'UK' or 'OTHER'. */
 	public $regime;
 
+	/** @var string Country, or state, of the readers of this edition; '' in the general document. */
+	public $reader = '';
+
 	private static $site = null;
 
 	/** Facts written word for word in the documents, so the owner can find them in the preview. */
@@ -102,9 +105,10 @@ class WPOG_Facts {
 	public $law = false;
 
 	/** Facts for one of the documents, with the sentences the owner has rewritten in it. */
-	public static function writing( $type, $locale ) {
-		$f      = new self( $locale );
-		$f->own = WPOG_Documents::phrases( $type, $locale );
+	public static function writing( $type, $locale, $country = '' ) {
+		$f         = new self( $locale );
+		$f->own    = WPOG_Documents::phrases( $type, $locale, $country );
+		$f->reader = $country;
 		return $f;
 	}
 
@@ -283,7 +287,7 @@ class WPOG_Facts {
 
 	/** Consumers in the EU are served, so EU consumer rules matter too. */
 	public function reaches_eu() {
-		return in_array( $this->regime, array( 'IT', 'EU' ), true ) || (bool) array_intersect( $this->ships_to(), self::EU );
+		return in_array( $this->regime, array( 'IT', 'EU' ), true ) || (bool) array_intersect( $this->ships_to(), array_merge( self::EU, self::EEA ) );
 	}
 
 	/** Active consent items with a purpose, e.g. 'marketing'. */
@@ -306,7 +310,14 @@ class WPOG_Facts {
 
 	/** Age from which a minor can consent alone; an age chosen by the owner wins over the national one. */
 	public function digital_age() {
-		return WPOG_National::digital_age( $this->p );
+		$age = WPOG_National::digital_age( $this->p );
+		// Nobody says which country's age counts across a border: the higher one is safe for both.
+		$here = substr( $this->reader, 0, 2 );
+		$world = WPOG_World::rules( $this->reader );
+		if ( isset( $world['age'] ) ) {
+			return max( $age, $world['age'] );
+		}
+		return isset( WPOG_National::AGE[ $here ] ) ? max( $age, WPOG_National::AGE[ $here ] ) : ( in_array( $here, self::EU, true ) ? max( $age, 16 ) : $age );
 	}
 
 	/** Code of the country where the owner is established. */
@@ -636,22 +647,24 @@ class WPOG_Facts {
 		return $days >= 360 && $days % 365 < 6 ? $this->period( 12 * (int) round( $days / 365 ) ) : $this->n( $days, array( '{n} giorno', '{n} giorni' ), array( '{n} day', '{n} days' ) );
 	}
 
-	/** Name and link of the authority that receives complaints. */
-	public function authority() {
+	/** Name and link of the authority that receives complaints, by default in the country of the owner. */
+	public function authority( $country = '' ) {
 		$map = array(
 			'AT' => array( 'Österreichische Datenschutzbehörde', 'https://www.dsb.gv.at' ),
-			'BE' => array( 'Autorité de protection des données / Gegevensbeschermingsautoriteit', 'https://www.dataprotectionauthority.be' ),
-			'BG' => array( 'Commission for Personal Data Protection', 'https://www.cpdp.bg' ),
-			'CH' => array( 'Federal Data Protection and Information Commissioner (FDPIC)', 'https://www.edoeb.admin.ch' ),
-			'CY' => array( 'Office of the Commissioner for Personal Data Protection', 'https://www.dataprotection.gov.cy' ),
+			'BE' => array( 'Autorité de protection des données / Gegevensbeschermingsautoriteit', 'https://www.autoriteprotectiondonnees.be' ),
+			'BG' => array( 'Комисия за защита на личните данни', 'https://www.cpdp.bg' ),
+			'CH' => array( 'Eidgenössischer Datenschutz- und Öffentlichkeitsbeauftragter (EDÖB)', 'https://www.edoeb.admin.ch' ),
+			'CY' => array( 'Γραφείο Επιτρόπου Προστασίας Δεδομένων Προσωπικού Χαρακτήρα', 'https://www.gov.cy/dataprotection/' ),
 			'CZ' => array( 'Úřad pro ochranu osobních údajů', 'https://www.uoou.gov.cz' ),
+			// Each Land has its own: this page lists them.
+			'DE' => array( 'Datenschutzaufsichtsbehörde des Bundeslandes', 'https://www.bfdi.bund.de/EN/Service/Anschriften/Laender/Laender-node.html' ),
 			'DK' => array( 'Datatilsynet', 'https://www.datatilsynet.dk' ),
 			'EE' => array( 'Andmekaitse Inspektsioon', 'https://www.aki.ee' ),
 			'ES' => array( 'Agencia Española de Protección de Datos', 'https://www.aepd.es' ),
 			'FI' => array( 'Tietosuojavaltuutetun toimisto', 'https://tietosuoja.fi' ),
 			'FR' => array( 'Commission nationale de l’informatique et des libertés (CNIL)', 'https://www.cnil.fr' ),
-			'GB' => array( 'Information Commissioner’s Office (ICO)', 'https://ico.org.uk/make-a-complaint/' ),
-			'GR' => array( 'Hellenic Data Protection Authority', 'https://www.dpa.gr' ),
+			'GB' => array( 'Information Commission (ICO)', 'https://ico.org.uk/make-a-complaint/' ),
+			'GR' => array( 'Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα', 'https://www.dpa.gr' ),
 			'HR' => array( 'Agencija za zaštitu osobnih podataka', 'https://azop.hr' ),
 			'HU' => array( 'Nemzeti Adatvédelmi és Információszabadság Hatóság', 'https://www.naih.hu' ),
 			'IE' => array( 'Data Protection Commission', 'https://www.dataprotection.ie' ),
@@ -671,7 +684,7 @@ class WPOG_Facts {
 			'SI' => array( 'Informacijski pooblaščenec', 'https://www.ip-rs.si' ),
 			'SK' => array( 'Úrad na ochranu osobných údajov Slovenskej republiky', 'https://dataprotection.gov.sk' ),
 		);
-		$c   = strtoupper( $this->p['country'] );
+		$c   = $country ? $country : strtoupper( $this->p['country'] );
 		if ( ! isset( $map[ $c ] ) ) {
 			return '';
 		}

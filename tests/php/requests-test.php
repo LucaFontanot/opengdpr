@@ -180,7 +180,7 @@ foreach ( $marks as $m ) {
 }
 
 // The authority follows the country, in the language of the person. A country we do not know has none.
-foreach ( array( 'ES' => 'https://www.aepd.es', 'FR' => 'https://www.cnil.fr', 'DE' => 'of your country', 'ZZ' => 'of your country' ) as $country => $says ) {
+foreach ( array( 'ES' => 'https://www.aepd.es', 'FR' => 'https://www.cnil.fr', 'DE' => 'https://www.bfdi.bund.de', 'ZZ' => 'of your country' ) as $country => $says ) {
 	WPOG_Settings::update( 'profile', array( 'country' => $country ) );
 	$r = WPOG_Requests::create( array( 'type' => 'access', 'name' => 'Ann', 'email' => $person, 'locale' => 'en_US' ) );
 	$rest( 'POST', '/requests/' . $r['id'], array( 'status' => 'refused', 'reply' => 'No.' ) );

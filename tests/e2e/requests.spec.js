@@ -498,7 +498,11 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 	await form.getByRole( 'button', { name: 'Save request' } ).click();
 	await page.waitForURL( /request=\d+/ );
 	await page.getByRole( 'heading', { name: 'Mary Jones wants a copy of their data' } ).waitFor();
-	sound( ( await mails( 'mary' ) ).pop(), /^We received your request/, 'en-US' );
+	sound( ( await mails( 'mary' ) ).pop(), /^Abbiamo ricevuto la tua richiesta/, 'it-IT' );
+	ok( 0 === await page.getByRole( 'button', { name: 'Suggest a text' } ).count(), 'no ready text in a language the person did not use' );
+	// The language of the site is only a guess for a request that came by letter. This person reads English.
+	php( `$wpdb->update( WPOG_Requests::table(), array( 'locale' => 'en_US' ), array( 'email' => 'mary@${ DOMAIN }' ) ); echo 1;` );
+	await page.reload();
 	await page.getByRole( 'button', { name: 'Suggest a text' } ).click();
 	await page.getByRole( 'button', { name: 'Send and complete' } ).click();
 	await page.getByText( /^Completed on/ ).waitFor();

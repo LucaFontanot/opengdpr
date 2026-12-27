@@ -161,7 +161,7 @@ class WPOG_REST {
 		return $out;
 	}
 
-	const PORTABLE = array( 'wpog_general', 'wpog_design', 'wpog_profile', 'wpog_texts', 'wpog_consents', 'wpog_services', 'wpog_custom_services', 'wpog_scripts', 'wpog_connections', 'wpog_cross_domains', 'wpog_documents', 'wpog_requests' );
+	const PORTABLE = array( 'wpog_general', 'wpog_design', 'wpog_profile', 'wpog_texts', 'wpog_consents', 'wpog_services', 'wpog_custom_services', 'wpog_scripts', 'wpog_connections', 'wpog_cross_domains', 'wpog_documents', 'wpog_editions', 'wpog_geo', 'wpog_requests', 'wpog_advertising' );
 
 	public static function export() {
 		$data = array( 'plugin' => 'opengdpr', 'version' => WPOG_VERSION, 'exported_at' => gmdate( 'c' ), 'options' => array() );
@@ -178,7 +178,7 @@ class WPOG_REST {
 			return new WP_Error( 'wpog_bad_file', __( 'This file was not exported from OpenGDPR 2.', 'opengdpr' ), array( 'status' => 400 ) );
 		}
 		$o = $data['options'];
-		foreach ( array( 'general', 'design', 'profile', 'requests' ) as $g ) {
+		foreach ( array( 'general', 'design', 'profile', 'requests', 'geo', 'advertising' ) as $g ) {
 			if ( isset( $o[ 'wpog_' . $g ] ) ) {
 				WPOG_Settings::update( $g, self::permitted( (array) $o[ 'wpog_' . $g ] ) );
 			}

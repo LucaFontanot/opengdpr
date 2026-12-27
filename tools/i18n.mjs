@@ -211,8 +211,11 @@ function exportFile( lang, state, everything ) {
 function importFile( path, found ) {
 	const work = JSON.parse( readFileSync( path, 'utf8' ) );
 	const lang = work.language;
-	if ( ! LANGUAGES[ lang ] || lang === 'it' ) {
+	if ( ! LANGUAGES[ lang ] ) {
 		throw new Error( `${ path }: unknown language "${ lang }"` );
+	}
+	if ( lang === 'it' ) {
+		work.visitors = []; // They are written in the code, beside the English ones.
 	}
 	let refused = 0;
 	const good = ( list ) => list.map( ( t ) => ( { ...t, text: [ t.translation ].flat() } ) ).filter( ( t ) => {

@@ -16,7 +16,7 @@ const options = {
 
 // What visitors download: plain scripts, only made smaller.
 const visitors = {
-	entryPoints: [ 'assets/public/consent.js', 'assets/public/consent.css', 'assets/public/gate.js' ],
+	entryPoints: [ 'assets/public/consent.js', 'assets/public/consent.css', 'assets/public/gate.js', 'assets/public/gpp.js', 'assets/public/advertising.js', 'assets/public/tcf-stub.js', 'assets/public/tcf.js', 'assets/public/tcf.css' ],
 	outdir: 'assets/public',
 	outExtension: { '.js': '.min.js', '.css': '.min.css' },
 	minify: true,

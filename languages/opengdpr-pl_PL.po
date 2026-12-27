@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-27T16:29:34+00:00\n"
+"POT-Creation-Date: 2026-12-27T20:08:12+00:00\n"
 "Language: pl_PL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -51,6 +51,11 @@ msgstr "Pliki cookie i usługi"
 msgid "Connect services"
 msgstr "Połącz usługi"
 
+#: includes/admin/class-wpog-admin.php src/admin/pages/advertising.jsx
+#: src/admin/pages/connect.jsx
+msgid "Advertising"
+msgstr "Reklama"
+
 #: includes/admin/class-wpog-admin.php
 msgid "Buttons & codes"
 msgstr "Przyciski i kody"
@@ -76,7 +81,8 @@ msgstr "Wnioski"
 msgid "Proof of consent"
 msgstr "Dowody zgody"
 
-#: includes/admin/class-wpog-admin.php src/admin/pages/requests.jsx
+#: includes/admin/class-wpog-admin.php
+#: includes/checks/class-wpog-site-health.php src/admin/pages/requests.jsx
 #: src/admin/pages/settings.jsx
 msgid "Settings"
 msgstr "Ustawienia"
@@ -93,6 +99,111 @@ msgstr "Ta strona wymaga JavaScriptu."
 #: includes/admin/class-wpog-admin.php
 msgid "Open"
 msgstr "Otwórz"
+
+#. translators: %s: example of an identifier
+#: includes/advertising/class-wpog-advertising.php
+#: includes/services/class-wpog-connections.php
+#, php-format
+msgid "This does not look right. It should look like %s."
+msgstr "Coś się nie zgadza. Prawidłowy przykład: %s."
+
+#: includes/advertising/class-wpog-advertising.php
+#: includes/advertising/class-wpog-tcf.php
+#: includes/services/class-wpog-connections.php
+msgid "Check the highlighted fields."
+msgstr "Sprawdź wyróżnione pola."
+
+#. translators: %s: names of services, each with the plugin that also sends purchases
+#: includes/advertising/class-wpog-advertising.php
+msgid "Another plugin already sends some purchases"
+msgstr "Inna wtyczka wysyła już część zakupów"
+
+#: includes/advertising/class-wpog-advertising.php
+#, php-format
+msgid ""
+"To avoid counting them twice we do not send them to: %s. Choose which plugin "
+"does it in Advertising."
+msgstr ""
+"Aby nie liczyć ich podwójnie, nie wysyłamy ich do: %s. W sekcji Reklama "
+"wybierz, która wtyczka ma to robić."
+
+#: includes/advertising/class-wpog-advertising.php
+msgid "The IAB Europe signal is not running"
+msgstr "Sygnał IAB Europe nie działa"
+
+#: includes/advertising/class-wpog-advertising.php
+msgid "In Europe Google shows fewer adverts on your site"
+msgstr "W Europie Google pokazuje mniej reklam w twojej witrynie"
+
+#: includes/advertising/class-wpog-advertising.php
+msgid ""
+"In the European Economic Area, the United Kingdom and Switzerland, Google "
+"shows personalised adverts only on sites with a consent tool certified by "
+"Google. This plugin is not. Google may show non-personalised or limited "
+"adverts instead, and you can earn less."
+msgstr ""
+"W Europejskim Obszarze Gospodarczym, Wielkiej Brytanii i Szwajcarii Google "
+"pokazuje spersonalizowane reklamy tylko w witrynach z narzędziem do zgód "
+"certyfikowanym przez Google. Ta wtyczka nie ma takiego certyfikatu. Google "
+"może zamiast nich pokazywać reklamy niespersonalizowane lub ograniczone, a "
+"twoje zarobki mogą być niższe."
+
+#: includes/advertising/class-wpog-gvl.php
+msgid "IAB Europe did not answer as expected. Try again later."
+msgstr ""
+"IAB Europe nie odpowiedziało zgodnie z oczekiwaniami. Spróbuj ponownie "
+"później."
+
+#: includes/advertising/class-wpog-gvl.php
+msgid "The list of vendors arrived damaged. The last good one stays in use."
+msgstr ""
+"Pobrana lista dostawców jest uszkodzona. Nadal używana jest ostatnia "
+"prawidłowa."
+
+#: includes/advertising/class-wpog-gvl.php
+msgid ""
+"This number is not in the public list of registered consent platforms of IAB "
+"Europe."
+msgstr ""
+"Tego numeru nie ma na publicznej liście platform zgody zarejestrowanych w "
+"IAB Europe."
+
+#: includes/advertising/class-wpog-gvl.php
+msgid "Not in the public list of IAB Europe."
+msgstr "Brak na publicznej liście IAB Europe."
+
+#: includes/advertising/class-wpog-opt-out.php src/admin/pages/design.jsx
+msgid "Do not sell or share"
+msgstr "Nie sprzedawaj ani nie udostępniaj"
+
+#: includes/advertising/class-wpog-tcf.php
+msgid ""
+"The number of the consent platform has not been verified. Save it again."
+msgstr "Numer platformy zgody nie został zweryfikowany. Zapisz go ponownie."
+
+#: includes/advertising/class-wpog-tcf.php
+msgid ""
+"The list of vendors is too old. Until it can be downloaded, visitors see the "
+"ordinary notice."
+msgstr ""
+"Lista dostawców jest zbyt stara. Dopóki nie uda się jej pobrać, odwiedzający "
+"widzą zwykły komunikat."
+
+#: includes/advertising/class-wpog-tcf.php
+msgid "No vendor has been chosen."
+msgstr "Nie wybrano żadnego dostawcy."
+
+#: includes/advertising/class-wpog-tcf.php
+msgid "Type the number that IAB Europe gave you."
+msgstr "Wpisz numer otrzymany od IAB Europe."
+
+#: includes/advertising/class-wpog-tcf.php
+msgid "Confirm that the registration is yours."
+msgstr "Potwierdź, że to twoja rejestracja."
+
+#: includes/advertising/class-wpog-tcf.php
+msgid "Switch the signal on first."
+msgstr "Najpierw włącz sygnał."
 
 #: includes/blocker/class-wpog-scripts.php
 #: includes/services/class-wpog-connections.php src/admin/pages/settings.jsx
@@ -382,6 +493,140 @@ msgid "Switch blocking on"
 msgstr "Włącz blokowanie"
 
 #: includes/checks/class-wpog-checks.php
+msgid ""
+"Your own server sends a cookie: switch on “Hold back cookies sent by your "
+"server” in the settings, under Advanced."
+msgstr ""
+"Plik cookie wysyła twój własny serwer: włącz „Wstrzymuj pliki cookie "
+"wysyłane przez serwer” w ustawieniach, w sekcji Zaawansowane."
+
+#: includes/checks/class-wpog-checks.php src/admin/pages/overview.jsx
+msgid "Try a first visit"
+msgstr "Wypróbuj pierwszą wizytę"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Nobody has tried a first visit yet"
+msgstr "Nikt jeszcze nie wypróbował pierwszej wizyty"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"We open a few pages as somebody who has not chosen yet, then as somebody who "
+"refused, and see what leaves the site all the same."
+msgstr ""
+"Otwieramy kilka stron jako osoba, która nie dokonała jeszcze wyboru, a potem "
+"jako osoba, która odmówiła, i sprawdzamy, co mimo to opuszcza witrynę."
+
+#: includes/checks/class-wpog-checks.php
+msgid "The last trial of a first visit is old"
+msgstr "Ostatnia próba pierwszej wizyty jest stara"
+
+#: includes/checks/class-wpog-checks.php
+msgid "The plugin or the site may have changed since then."
+msgstr "Od tego czasu wtyczka lub witryna mogły się zmienić."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Your cache serves an old copy of the pages"
+msgstr "Pamięć podręczna podaje starą kopię stron"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Visitors get pages stored before your last changes, and the notice may not "
+"work on them. Empty the caches. If this comes back, the copy is kept by your "
+"host or by a network in front of the site."
+msgstr ""
+"Odwiedzający dostają strony zapisane przed twoimi ostatnimi zmianami, a "
+"komunikat może na nich nie działać. Opróżnij pamięć podręczną. Jeśli problem "
+"wróci, kopię przechowuje firma hostingowa lub sieć pośrednicząca przed "
+"witryną."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Empty the caches"
+msgstr "Opróżnij pamięć podręczną"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Something starts before the choice"
+msgstr "Coś uruchamia się przed dokonaniem wyboru"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"On a first visit, or after a refusal, we saw %s at work. The list below "
+"shows where."
+msgstr ""
+"Podczas pierwszej wizyty lub po odmowie wykryliśmy działanie: %s. Lista "
+"poniżej pokazuje gdzie."
+
+#: includes/checks/class-wpog-checks.php
+msgid "The cookie notice does not work on some pages"
+msgstr "Komunikat o plikach cookie nie działa na niektórych stronach"
+
+#. translators: %s: hosts or names of cookies
+#: includes/checks/class-wpog-checks.php
+msgid "On a first visit there are things we do not know"
+msgstr "Podczas pierwszej wizyty pojawiają się elementy, których nie znamy"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid "They may be harmless, but only you can tell: %s."
+msgstr "Mogą być nieszkodliwe, ale tylko ty możesz to stwierdzić: %s."
+
+#: includes/checks/class-wpog-checks.php src/admin/pages/overview.jsx
+msgid "Say what they are"
+msgstr "Określ, czym są"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Nothing starts before the choice on the pages we tried"
+msgstr "Na sprawdzonych stronach nic nie uruchamia się przed dokonaniem wyboru"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Our script is not in the page. Another plugin or the cache may have removed "
+"it."
+msgstr ""
+"Na stronie nie ma naszego skryptu. Mogła go usunąć inna wtyczka lub pamięć "
+"podręczna."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Our script is in the page twice. Look for another copy of the plugin or for "
+"a cache that joins pages."
+msgstr ""
+"Nasz skrypt jest na stronie dwa razy. Poszukaj drugiej kopii wtyczki lub "
+"pamięci podręcznej, która łączy strony."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Other scripts run before ours, or a plugin delays it. Exclude “wpog-gate” "
+"from the options that delay, defer or merge scripts."
+msgstr ""
+"Inne skrypty działają przed naszym lub jakaś wtyczka go opóźnia. Wyklucz "
+"„wpog-gate” z opcji, które opóźniają, odraczają lub łączą skrypty."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"The script that shows the notice is missing or delayed. Exclude “opengdpr” "
+"from the options that delay, defer or merge scripts."
+msgstr ""
+"Brakuje skryptu, który pokazuje komunikat, lub jest on opóźniony. Wyklucz "
+"„opengdpr” z opcji, które opóźniają, odraczają lub łączą skrypty."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"The script that shows the notice did not run. Another script may have failed "
+"before it, or a plugin delays it."
+msgstr ""
+"Skrypt, który pokazuje komunikat, nie uruchomił się. Być może wcześniej "
+"wystąpił błąd w innym skrypcie lub jakaś wtyczka go opóźnia."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"The notice is in the page but nobody can see it. Something covers it, or a "
+"style of the theme hides it."
+msgstr ""
+"Komunikat jest na stronie, ale nikt go nie widzi. Coś go zasłania lub ukrywa "
+"go styl motywu."
+
+#: includes/checks/class-wpog-checks.php
 msgid "Everything the scan found is in your list"
 msgstr "Wszystko, co wykryło skanowanie, jest na twojej liście"
 
@@ -453,6 +698,61 @@ msgstr ""
 msgid "Use the basic mode"
 msgstr "Użyj trybu podstawowego"
 
+#. translators: %s: names of services
+#: includes/checks/class-wpog-checks.php
+msgid "Who refuses cookies may not be able to buy"
+msgstr "Kto odmówi plików cookie, może nie móc kupować"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"On the checkout we met %s, which waits for permission. If the shop asks for "
+"that answer, the order of somebody who refused cannot be sent. Try it in a "
+"private window. If it fails, take this protection away from the checkout or "
+"use one that stores nothing."
+msgstr ""
+"W kasie wykryliśmy usługi, które czekają na zgodę: %s. Jeśli sklep wymaga "
+"ich odpowiedzi, osoba, która odmówiła, nie może wysłać zamówienia. Sprawdź "
+"to w oknie prywatnym. Jeśli się nie uda, usuń to zabezpieczenie z kasy lub "
+"użyj takiego, które niczego nie zapisuje."
+
+#: includes/checks/class-wpog-checks.php
+msgid "See the service"
+msgstr "Zobacz usługę"
+
+#. translators: %s: names of payment services
+#: includes/checks/class-wpog-checks.php
+msgid "A payment service loads where nothing is paid"
+msgstr "Usługa płatnicza wczytuje się tam, gdzie nic się nie płaci"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"%s loads also on pages without a cart or a checkout. It counts as necessary "
+"only for paying: look in the options of its plugin for the pages where its "
+"buttons and messages appear."
+msgstr ""
+"Usługi wczytywane także na stronach bez koszyka i kasy: %s. Są uznawane za "
+"niezbędne tylko przy płaceniu: poszukaj w opcjach ich wtyczek stron, na "
+"których pojawiają się przyciski i komunikaty."
+
+#. translators: 1: names of scripts, 2: names of services
+#: includes/checks/class-wpog-checks.php
+msgid "Your theme expects a service that waits for permission"
+msgstr "Twój motyw oczekuje usługi, która czeka na zgodę"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"The scripts %1$s of your theme run at once, so that menus work, while %2$s "
+"waits. Before the choice, look at a page with a map or similar content in a "
+"private window: if something else does not work, tell the maker of the theme."
+msgstr ""
+"Skrypty twojego motywu (%1$s) uruchamiają się od razu, aby działały menu, a "
+"na zgodę czeka: %2$s. Otwórz w oknie prywatnym stronę z mapą lub podobną "
+"treścią i obejrzyj ją przed dokonaniem wyboru: jeśli coś innego nie działa, "
+"powiedz o tym twórcy motywu."
+
 #: includes/checks/class-wpog-checks.php
 msgid "Fonts are loaded from another company"
 msgstr "Czcionki są wczytywane z serwerów innej firmy"
@@ -468,10 +768,6 @@ msgstr ""
 "Przy każdym wczytaniu adres odwiedzającego trafia do: %s. Te same czcionki "
 "można przechowywać we własnej witrynie: poszukaj „lokalnych czcionek” w "
 "opcjach motywu lub kreatora stron."
-
-#: includes/checks/class-wpog-checks.php
-msgid "See the service"
-msgstr "Zobacz usługę"
 
 #: includes/checks/class-wpog-checks.php
 msgid "Your page builder may load fonts from Google"
@@ -637,7 +933,7 @@ msgstr "Brakuje niektórych twoich danych"
 msgid "Your documents need them: %s."
 msgstr "Potrzebują ich twoje dokumenty: %s."
 
-#: includes/checks/class-wpog-checks.php
+#: includes/checks/class-wpog-checks.php src/admin/pages/advertising.jsx
 msgid "Add them"
 msgstr "Uzupełnij je"
 
@@ -1092,14 +1388,72 @@ msgstr ""
 "niektóre wybory plików cookie nie są zapisywane. Poproś firmę hostingową o "
 "przekazywanie witrynie adresu odwiedzającego."
 
+#. translators: %s: names of database tables
+#: includes/checks/class-wpog-checks.php
+msgid "A part of the database is missing"
+msgstr "Brakuje części bazy danych"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"Proofs or requests cannot be stored. Missing: %s. If you moved the site, "
+"these tables were left out of the copy."
+msgstr ""
+"Nie można zapisywać dowodów lub wniosków. Brakuje: %s. Jeśli witryna była "
+"przenoszona, te tabele pominięto podczas kopiowania."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Create them again"
+msgstr "Utwórz je ponownie"
+
+#: includes/checks/class-wpog-checks.php
+msgid "The daily maintenance does not run"
+msgstr "Codzienna konserwacja nie działa"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Old proofs are not deleted and reminders about requests do not leave. "
+"WordPress starts these tasks when somebody visits the site, or your host "
+"does it. Ask your hosting company to check the scheduled tasks (cron) of "
+"WordPress."
+msgstr ""
+"Stare dowody nie są usuwane, a przypomnienia o wnioskach nie są wysyłane. "
+"WordPress uruchamia te zadania, gdy ktoś odwiedza witrynę, lub robi to firma "
+"hostingowa. Poproś ją o sprawdzenie zaplanowanych zadań (cron) WordPressa."
+
+#. translators: %s: names of cache plugins
+#: includes/checks/class-wpog-checks.php
+msgid "A cache could not be emptied"
+msgstr "Nie udało się opróżnić pamięci podręcznej"
+
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"After your last change, %s did not drop the stored pages, so visitors may "
+"still get the old ones. Empty it by hand in its own settings."
+msgstr ""
+"Po twojej ostatniej zmianie zapisanych stron nie usunęła pamięć podręczna: "
+"%s. Odwiedzający mogą więc nadal dostawać stare. Opróżnij ją ręcznie w jej "
+"własnych ustawieniach."
+
+#: includes/checks/class-wpog-checks.php src/admin/pages/overview.jsx
+#: src/admin/pages/records.jsx src/admin/pages/requests.jsx
+#: src/admin/pages/setup.jsx src/admin/ui/index.jsx
+msgid "Try again"
+msgstr "Spróbuj ponownie"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Open the plugins"
+msgstr "Otwórz wtyczki"
+
 #: includes/checks/class-wpog-checks.php
 msgid "No other plugin manages cookies"
 msgstr "Żadna inna wtyczka nie zarządza plikami cookie"
 
-#. translators: %s: plugin names
+#. translators: %s: names of plugins and services
 #: includes/checks/class-wpog-checks.php
-msgid "Another plugin seems to manage cookies too"
-msgstr "Inna wtyczka też prawdopodobnie zarządza plikami cookie"
+msgid "Another tool seems to manage cookies too"
+msgstr "Wygląda na to, że plikami cookie zarządza też inne narzędzie"
 
 #: includes/checks/class-wpog-checks.php
 #, php-format
@@ -1109,10 +1463,6 @@ msgid ""
 msgstr ""
 "Dwa banery dezorientują odwiedzających, a jeden może przepuszczać to, co "
 "drugi blokuje. Pozostaw tylko jeden z nich: %s."
-
-#: includes/checks/class-wpog-checks.php
-msgid "Open the plugins"
-msgstr "Otwórz wtyczki"
 
 #: includes/checks/class-wpog-checks.php
 msgid "Have an agreement with those who handle data for you"
@@ -1148,6 +1498,163 @@ msgstr ""
 "aby dostęp do przechowywanych danych miały tylko właściwe osoby, prowadź "
 "rejestr czynności przetwarzania, jeśli jest wymagany, i ustal, co robić w "
 "razie utraty lub kradzieży danych. W nietypowych sprawach zapytaj prawnika."
+
+#: includes/checks/class-wpog-first-visit.php
+#: includes/scanner/class-wpog-scanner.php
+msgid "Only pages of this site can be scanned."
+msgstr "Skanować można tylko strony tej witryny."
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Cookies and privacy need your attention"
+msgstr "Pliki cookie i prywatność wymagają twojej uwagi"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "The basic checks on cookies and privacy found nothing wrong"
+msgstr ""
+"Podstawowe kontrole plików cookie i prywatności nie wykryły nieprawidłowości"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Privacy"
+msgstr "Prywatność"
+
+#: includes/checks/class-wpog-site-health.php
+msgid ""
+"No automatic check sees everything: the overview of OpenGDPR also lists what "
+"only you can control."
+msgstr ""
+"Żadna automatyczna kontrola nie widzi wszystkiego: przegląd OpenGDPR "
+"wymienia też to, co możesz sprawdzić tylko ty."
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Open the overview of OpenGDPR"
+msgstr "Otwórz przegląd OpenGDPR"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Version"
+msgstr "Wersja"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Services in use"
+msgstr "Używane usługi"
+
+#: includes/checks/class-wpog-site-health.php
+#: src/admin/pages/document-countries.jsx
+msgid "Languages"
+msgstr "Języki"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Integrations"
+msgstr "Integracje"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Tables and rows"
+msgstr "Tabele i wiersze"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Next daily maintenance"
+msgstr "Następna codzienna konserwacja"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Last scan"
+msgstr "Ostatnie skanowanie"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Last weekly scan"
+msgstr "Ostatnie cotygodniowe skanowanie"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Trial of a first visit"
+msgstr "Próba pierwszej wizyty"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Page caches"
+msgstr "Pamięci podręczne stron"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Cookie choices refused in 30 days"
+msgstr "Wybory plików cookie odrzucone przez rejestr w ciągu 30 dni"
+
+#: includes/checks/class-wpog-site-health.php
+msgid "Checks to look at"
+msgstr "Kontrole wymagające uwagi"
+
+#: includes/checks/class-wpog-site-health.php src/admin/pages/services.jsx
+#: src/admin/pages/settings.jsx
+msgid "Address"
+msgstr "Adres"
+
+#: includes/consents/class-wpog-evidence.php
+msgid ""
+"Your server cannot make ZIP files. Ask your hosting company to switch on the "
+"PHP extension “zip”, or download the two lists one by one."
+msgstr ""
+"Twój serwer nie może tworzyć plików ZIP. Poproś firmę hostingową o włączenie "
+"rozszerzenia PHP „zip” lub pobierz obie listy osobno."
+
+#: includes/consents/class-wpog-evidence.php
+msgid "The file could not be written. The disk of your server may be full."
+msgstr "Nie udało się zapisać pliku. Dysk serwera może być pełny."
+
+#. translators: %s: date and time
+#: includes/consents/class-wpog-evidence.php
+#, php-format
+msgid "Made on %s (UTC)."
+msgstr "Utworzono: %s (UTC)."
+
+#: includes/consents/class-wpog-evidence.php
+#, php-format
+msgid "Period: from %1$s to %2$s."
+msgstr "Okres: od %1$s do %2$s."
+
+#: includes/consents/class-wpog-evidence.php
+msgid "Period: everything in the registers."
+msgstr "Okres: cała zawartość rejestrów."
+
+#: includes/consents/class-wpog-evidence.php
+msgid ""
+"the choices made in the cookie notice. The column “notice” is the number of "
+"the notice that was shown."
+msgstr ""
+"wybory dokonane w komunikacie o plikach cookie. Kolumna „notice” to numer "
+"pokazanego komunikatu."
+
+#: includes/consents/class-wpog-evidence.php
+msgid "each of those notices, as data and as a page to read."
+msgstr "każdy z tych komunikatów, jako dane i jako strona do przeczytania."
+
+#: includes/consents/class-wpog-evidence.php
+msgid ""
+"consents given in forms, with the text that was shown. The person is not "
+"named."
+msgstr ""
+"zgody udzielone w formularzach, z tekstem, który pokazano. Nie podano, kim "
+"jest dana osoba."
+
+#: includes/consents/class-wpog-evidence.php
+msgid ""
+"services and settings on the day this file was made, and the last trial of a "
+"first visit."
+msgstr ""
+"usługi i ustawienia z dnia utworzenia tego pliku oraz ostatnia próba "
+"pierwszej wizyty."
+
+#: includes/consents/class-wpog-evidence.php
+msgid ""
+"a fingerprint of every file. To be able to prove the date later, have this "
+"list dated by a third party, for example with a time stamp or a certified e-"
+"mail."
+msgstr ""
+"cyfrowy odcisk każdego pliku. Aby móc później udowodnić datę, poproś podmiot "
+"trzeci o opatrzenie tej listy datą, na przykład znacznikiem czasu lub "
+"certyfikowanym e-mailem."
+
+#: includes/consents/class-wpog-evidence.php
+msgid ""
+"Network addresses are shortened. The file still contains data about people: "
+"send it only to those who may ask for it."
+msgstr ""
+"Adresy sieciowe są skrócone. Plik nadal zawiera dane o osobach: wysyłaj go "
+"tylko tym, którzy mają prawo o niego prosić."
 
 #: includes/consents/class-wpog-presets.php
 msgid "Privacy notice for forms"
@@ -1185,7 +1692,7 @@ msgstr ""
 #: includes/consents/class-wpog-presets.php
 #: includes/documents/class-wpog-documents.php
 #: includes/frontend/class-wpog-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/setup.jsx
+#: src/admin/pages/document-countries.jsx src/admin/pages/setup.jsx
 msgid "Terms and conditions of sale"
 msgstr "Regulamin sprzedaży"
 
@@ -1354,22 +1861,39 @@ msgid "Document"
 msgstr "Dokument"
 
 #: includes/documents/class-wpog-documents.php
+#: includes/setup/class-wpog-setup.php src/admin/pages/records.jsx
+#: src/admin/pages/settings.jsx
+msgid "Country"
+msgstr "Kraj"
+
+#: includes/documents/class-wpog-documents.php
+msgid "Leave the first choice unless this page is only for one country."
+msgstr ""
+"Zostaw pierwszą opcję, chyba że ta strona jest tylko dla jednego kraju."
+
+#: includes/documents/class-wpog-documents.php
+msgid "The one of the visitor"
+msgstr "Kraj odwiedzającego"
+
+#: includes/documents/class-wpog-documents.php
 #: includes/frontend/class-wpog-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx src/admin/pages/records.jsx
-#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
+#: src/admin/pages/design.jsx src/admin/pages/document-countries.jsx
+#: src/admin/pages/records.jsx src/admin/pages/settings.jsx
+#: src/admin/pages/setup.jsx
 msgid "Privacy policy"
 msgstr "Polityka prywatności"
 
 #: includes/documents/class-wpog-documents.php
 #: includes/frontend/class-wpog-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx src/admin/pages/records.jsx
-#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
+#: src/admin/pages/design.jsx src/admin/pages/document-countries.jsx
+#: src/admin/pages/records.jsx src/admin/pages/settings.jsx
+#: src/admin/pages/setup.jsx
 msgid "Cookie policy"
 msgstr "Polityka plików cookie"
 
 #: includes/documents/class-wpog-documents.php
 #: includes/requests/class-wpog-withdrawal-admin.php src/admin/pages/codes.jsx
-#: src/admin/pages/setup.jsx
+#: src/admin/pages/document-countries.jsx src/admin/pages/setup.jsx
 msgid "Right of withdrawal"
 msgstr "Prawo do odstąpienia od umowy"
 
@@ -1437,6 +1961,36 @@ msgstr ""
 "Kompletną politykę prywatności możesz opublikować na stronie „Dokumenty "
 "prawne”. Jeśli piszesz własną, dodaj tę sekcję o dowodach zgody "
 "przechowywanych przez tę wtyczkę."
+
+#: includes/documents/class-wpog-editions.php
+msgid "Some terms are not in the language of their country"
+msgstr "Niektóre wersje regulaminu nie są w języku swojego kraju"
+
+#. translators: %s: list of countries
+#: includes/documents/class-wpog-editions.php
+#, php-format
+msgid ""
+"The law of these countries asks for the terms in the national language when "
+"the customer lives there: %s. Add the language to the version for the "
+"country, or a page of your own."
+msgstr ""
+"Prawo tych krajów wymaga regulaminu w języku narodowym, gdy klient tam "
+"mieszka: %s. Dodaj ten język do wersji dla danego kraju lub utwórz własną "
+"stronę."
+
+#: includes/documents/class-wpog-editions.php
+msgid "A privacy policy for the United States is more than a year old"
+msgstr "Polityka prywatności dla Stanów Zjednoczonych ma ponad rok"
+
+#. translators: %s: list of countries or states
+#: includes/documents/class-wpog-editions.php
+#, php-format
+msgid ""
+"California asks for a review at least every twelve months. Read the version "
+"again, correct it if needed and publish it: %s."
+msgstr ""
+"Kalifornia wymaga przeglądu co najmniej raz na dwanaście miesięcy. "
+"Przeczytaj wersję ponownie, w razie potrzeby popraw ją i opublikuj: %s."
 
 #: includes/documents/class-wpog-phrases.php
 msgid "This text is no longer in the document. Reload the page."
@@ -1606,6 +2160,34 @@ msgstr "To menu lub ta strona już nie istnieje. Odśwież tę stronę."
 msgid "This link is already in the menu."
 msgstr "Ten link jest już w menu."
 
+#: includes/geo/class-wpog-geo.php
+msgid "The country of visitors cannot be found"
+msgstr "Nie można ustalić kraju odwiedzających"
+
+#: includes/geo/class-wpog-geo.php
+msgid ""
+"Your site seems to be behind a content network or a proxy, so every visitor "
+"would appear to be where that service is. Until you say which one it is, "
+"everybody reads the general documents. Choose it in Legal documents, “Who "
+"reads which”."
+msgstr ""
+"Twoja witryna prawdopodobnie działa za siecią dostarczania treści (CDN) lub "
+"serwerem proxy, więc każdy odwiedzający wydawałby się być tam, gdzie ta "
+"usługa. Dopóki nie wskażesz, która to usługa, wszyscy czytają dokumenty "
+"ogólne. Wybierz ją w sekcji Dokumenty prawne, „Kto co czyta”."
+
+#: includes/geo/class-wpog-geo.php
+msgid "The list of countries is more than six months old"
+msgstr "Lista krajów ma ponad sześć miesięcy"
+
+#: includes/geo/class-wpog-geo.php
+msgid ""
+"Some addresses have changed country since then. Update the plugin to get the "
+"new list."
+msgstr ""
+"Od tego czasu niektóre adresy zmieniły kraj. Zaktualizuj wtyczkę, aby "
+"otrzymać nową listę."
+
 #: includes/integrations/adapters/class-wpog-arforms.php
 msgid ""
 "Not yet tried with the paid ARForms. After you place a box, send the form "
@@ -1763,6 +2345,13 @@ msgstr "Wycofano"
 msgid "Objection lifted"
 msgstr "Cofnięto sprzeciw"
 
+#: includes/multilingual/adapters/class-wpog-multilingual-wpml.php
+msgid ""
+"WPML does not know the original page yet. Save the page once and try again."
+msgstr ""
+"WPML nie zna jeszcze oryginalnej strony. Zapisz stronę raz i spróbuj "
+"ponownie."
+
 #: includes/requests/class-wpog-privacy-tools.php
 msgid "Date (UTC)"
 msgstr "Data (UTC)"
@@ -1881,11 +2470,11 @@ msgstr ""
 
 #: includes/requests/class-wpog-requests.php
 msgid ""
-"The first month has passed. You can only take more time if you tell the "
-"person within the first month."
+"The first deadline has passed. You can only take more time if you tell the "
+"person before it."
 msgstr ""
-"Pierwszy miesiąc minął. Termin można wydłużyć tylko wtedy, gdy poinformujesz "
-"o tym osobę w ciągu pierwszego miesiąca."
+"Pierwszy termin minął. Więcej czasu możesz wziąć tylko wtedy, gdy "
+"poinformujesz o tym daną osobę przed jego upływem."
 
 #: includes/requests/class-wpog-requests.php
 msgid "Write the reason: the law requires you to explain it to the person."
@@ -2209,9 +2798,57 @@ msgstr ""
 msgid "This file was not exported from OpenGDPR 2."
 msgstr "Ten plik nie został wyeksportowany z OpenGDPR 2."
 
-#: includes/scanner/class-wpog-scanner.php
-msgid "Only pages of this site can be scanned."
-msgstr "Skanować można tylko strony tej witryny."
+#. translators: %s: name of a service
+#: includes/scanner/class-wpog-scan-weekly.php
+#, php-format
+msgid "%s: added to your services, it waits for permission."
+msgstr "%s: dodano do twoich usług, czeka na zgodę."
+
+#: includes/scanner/class-wpog-scan-weekly.php
+#, php-format
+msgid "%s: added to your services."
+msgstr "%s: dodano do twoich usług."
+
+#: includes/scanner/class-wpog-scan-weekly.php
+#, php-format
+msgid "Cookie %1$s on %2$s: we do not know what it is for."
+msgstr "Plik cookie %1$s na stronie %2$s: nie wiemy, do czego służy."
+
+#: includes/scanner/class-wpog-scan-weekly.php
+#, php-format
+msgid "Address %1$s on %2$s: we do not know what it is for."
+msgstr "Adres %1$s na stronie %2$s: nie wiemy, do czego służy."
+
+#. translators: %s: name of the site
+#: includes/scanner/class-wpog-scan-weekly.php
+#, php-format
+msgid "Something new on %s"
+msgstr "Coś nowego w witrynie %s"
+
+#: includes/scanner/class-wpog-scan-weekly.php
+msgid ""
+"The weekly look at your pages found something that was not there before:"
+msgstr "Cotygodniowy przegląd stron wykrył coś, czego wcześniej nie było:"
+
+#: includes/scanner/class-wpog-scan-weekly.php
+msgid ""
+"If you added it, check that the description is right. If you did not, find "
+"out which plugin or page brought it."
+msgstr ""
+"Jeśli to twoja zmiana, sprawdź, czy opis jest poprawny. Jeśli nie, ustal, z "
+"jakiej wtyczki lub strony to pochodzi."
+
+#: includes/scanner/class-wpog-scan-weekly.php
+msgid "Look at the list"
+msgstr "Zobacz listę"
+
+#: includes/scanner/class-wpog-scan-weekly.php
+msgid ""
+"You are told about each item once. You can switch these messages off in the "
+"settings of OpenGDPR."
+msgstr ""
+"O każdym elemencie informujemy tylko raz. Te wiadomości możesz wyłączyć w "
+"ustawieniach OpenGDPR."
 
 #: includes/scanner/class-wpog-scanner.php
 msgid "This item is no longer in the list."
@@ -2227,18 +2864,9 @@ msgid "Fill in this field."
 msgstr "Wypełnij to pole."
 
 #: includes/services/class-wpog-connections.php
-#, php-format
-msgid "This does not look right. It should look like %s."
-msgstr "Coś się nie zgadza. Prawidłowy przykład: %s."
-
-#: includes/services/class-wpog-connections.php
 #: includes/services/class-wpog-services.php
 msgid "This service does not exist."
 msgstr "Ta usługa nie istnieje."
-
-#: includes/services/class-wpog-connections.php
-msgid "Check the highlighted fields."
-msgstr "Sprawdź wyróżnione pola."
 
 #: includes/services/class-wpog-services.php
 msgid ""
@@ -3516,10 +4144,6 @@ msgstr ""
 "Tak jak na twoich fakturach, na przykład „Rossi S.r.l.” lub twoje imię i "
 "nazwisko. Odwiedzający muszą wiedzieć, kto odpowiada za ich dane."
 
-#: includes/setup/class-wpog-setup.php src/admin/pages/settings.jsx
-msgid "Country"
-msgstr "Kraj"
-
 #: includes/setup/class-wpog-setup.php
 msgid ""
 "It decides which law your documents refer to and which authority people can "
@@ -4343,9 +4967,534 @@ msgstr ""
 msgid "The site did not answer. Check your connection and try again."
 msgstr "Witryna nie odpowiedziała. Sprawdź połączenie i spróbuj ponownie."
 
-#: src/admin/hooks.js
+#: src/admin/hooks.js src/admin/pages/advertising.jsx
 msgid "Changes saved"
 msgstr "Zmiany zapisane"
+
+#: src/admin/pages/advertising.jsx
+msgid "On"
+msgstr "Włączone"
+
+#: src/admin/pages/advertising.jsx
+msgid "Off"
+msgstr "Wyłączone"
+
+#: src/admin/pages/advertising.jsx src/admin/pages/overview.jsx
+msgid "Good to know"
+msgstr "Warto wiedzieć"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"These hear the choice of the visitor at once, also when it is withdrawn: %s."
+msgstr ""
+"Te usługi od razu dowiadują się o wyborze odwiedzającego, także gdy zostanie "
+"wycofany: %s."
+
+#: src/admin/pages/advertising.jsx
+msgid "These have no way to be told, so they are only blocked: %s."
+msgstr "Tych usług nie da się powiadomić, więc są tylko blokowane: %s."
+
+#: src/admin/pages/advertising.jsx src/admin/pages/services.jsx
+msgid "Connect a service"
+msgstr "Połącz usługę"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"No advertising or statistics service yet. When you connect one, it hears the "
+"choices of your visitors by itself."
+msgstr ""
+"Nie masz jeszcze usługi reklamowej ani statystycznej. Gdy ją połączysz, sama "
+"będzie otrzymywać wybory odwiedzających."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"The code of Google starts only after consent, so it needs no other setting. "
+"More choices appear here if you let it start earlier, in Settings."
+msgstr ""
+"Kod Google uruchamia się dopiero po uzyskaniu zgody, więc nie wymaga innych "
+"ustawień. Więcej opcji pojawi się tutaj, jeśli w Ustawieniach pozwolisz mu "
+"działać wcześniej."
+
+#: src/admin/pages/advertising.jsx
+msgid "Before the visitor chooses, Google hears “denied”"
+msgstr "Zanim odwiedzający dokona wyboru, Google otrzymuje sygnał „denied”"
+
+#: src/admin/pages/advertising.jsx src/admin/pages/records.jsx
+msgid "Everywhere"
+msgstr "Wszędzie"
+
+#: src/admin/pages/advertising.jsx
+msgid "Only in Europe"
+msgstr "Tylko w Europie"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Europe means the European Economic Area, the United Kingdom and Switzerland. "
+"Google works out where the visitor is. With “Only in Europe”, elsewhere "
+"Google uses cookies from the first page, until the visitor refuses."
+msgstr ""
+"Europa oznacza Europejski Obszar Gospodarczy, Wielką Brytanię i Szwajcarię. "
+"To Google ustala, gdzie jest odwiedzający. Przy opcji „Tylko w Europie” w "
+"innych miejscach Google używa plików cookie od pierwszej strony, dopóki "
+"odwiedzający nie odmówi."
+
+#: src/admin/pages/advertising.jsx
+msgid "Follow clicks on adverts without cookies"
+msgstr "Śledź kliknięcia reklam bez plików cookie"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"When cookies are refused, Google adds a code to the links of your site to "
+"recognise the click on the advert. Ask your lawyer first: some authorities "
+"treat it like a cookie."
+msgstr ""
+"Gdy pliki cookie zostaną odrzucone, Google dodaje do linków w witrynie kod, "
+"aby rozpoznać kliknięcie reklamy. Najpierw zapytaj prawnika: niektóre organy "
+"traktują to jak plik cookie."
+
+#: src/admin/pages/advertising.jsx
+msgid "Adverts of AdSense and Ad Manager"
+msgstr "Reklamy AdSense i Ad Manager"
+
+#: src/admin/pages/advertising.jsx
+msgid "Google decides"
+msgstr "Decyduje Google"
+
+#: src/admin/pages/advertising.jsx
+msgid "Personalised where Google allows it."
+msgstr "Spersonalizowane tam, gdzie Google na to pozwala."
+
+#: src/admin/pages/advertising.jsx
+msgid "Not personalised"
+msgstr "Niespersonalizowane"
+
+#: src/admin/pages/advertising.jsx
+msgid "Chosen from the page, not from the person."
+msgstr "Dobierane na podstawie strony, a nie osoby."
+
+#: src/admin/pages/advertising.jsx
+msgid "Limited"
+msgstr "Ograniczone"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"The least data. Only for Ad Manager; AdSense shows adverts that are not "
+"personalised."
+msgstr ""
+"Najmniej danych. Tylko dla Ad Managera; AdSense pokazuje reklamy "
+"niespersonalizowane."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Also adverts that are not personalised use cookies, so all of them wait "
+"until the visitor agrees."
+msgstr ""
+"Reklamy niespersonalizowane też używają plików cookie, więc wszystkie "
+"czekają na zgodę odwiedzającego."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Connect a service first, for example Google Analytics or Meta. Then you can "
+"choose here who hears about purchases."
+msgstr ""
+"Najpierw połącz usługę, na przykład Google Analytics lub Meta. Potem możesz "
+"tu wybrać, kto dowiaduje się o zakupach."
+
+#: src/admin/pages/advertising.jsx
+msgid "This part needs WooCommerce."
+msgstr "Ta część wymaga WooCommerce."
+
+#: src/admin/pages/advertising.jsx
+msgid "Label of the conversion"
+msgstr "Etykieta konwersji"
+
+#: src/admin/pages/advertising.jsx
+msgid "Name of the conversion in your account"
+msgstr "Nazwa konwersji na twoim koncie"
+
+#: src/admin/pages/advertising.jsx
+msgid "You can paste the whole code that Google Ads shows for the conversion."
+msgstr "Możesz wkleić cały kod, który Google Ads pokazuje dla konwersji."
+
+#: src/admin/pages/advertising.jsx
+msgid "Without it nothing is sent."
+msgstr "Bez tego nic nie jest wysyłane."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"%s may already send purchases. To avoid counting them twice we send none to "
+"this service."
+msgstr ""
+"Możliwe, że zakupy są już wysyłane przez: %s. Aby nie liczyć ich podwójnie, "
+"nie wysyłamy żadnych do tej usługi."
+
+#: src/admin/pages/advertising.jsx
+msgid "Count an order"
+msgstr "Licz zamówienie"
+
+#: src/admin/pages/advertising.jsx
+msgid "As soon as it is placed"
+msgstr "Od razu po złożeniu"
+
+#: src/admin/pages/advertising.jsx
+msgid "Only if it is already paid"
+msgstr "Tylko jeśli jest już opłacone"
+
+#: src/admin/pages/advertising.jsx
+msgid "Also send the names of the products"
+msgstr "Wysyłaj też nazwy produktów"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Leave it off if a name can say something about health, beliefs or private "
+"life."
+msgstr ""
+"Pozostaw wyłączone, jeśli nazwa może ujawniać coś o zdrowiu, przekonaniach "
+"lub życiu prywatnym."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"We send the number, the amounts and the products of the order. Never name, "
+"address, e-mail or telephone. Purchases of visitors who refuse are not "
+"counted, so the totals are lower than in your shop."
+msgstr ""
+"Wysyłamy numer, kwoty i produkty z zamówienia. Nigdy imienia i nazwiska, "
+"adresu, e-maila ani telefonu. Zakupy odwiedzających, którzy odmówili, nie są "
+"liczone, więc sumy są niższe niż w twoim sklepie."
+
+#: src/admin/pages/advertising.jsx
+msgid "Offer the opt-out"
+msgstr "Oferuj możliwość sprzeciwu"
+
+#: src/admin/pages/advertising.jsx
+msgid "It works for every visitor, whatever the country."
+msgstr "Działa dla każdego odwiedzającego, niezależnie od kraju."
+
+#: src/admin/pages/advertising.jsx
+msgid "Link at the bottom of every page"
+msgstr "Link na dole każdej strony"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Put the link where everybody finds it: the block “Do not sell or share”, the "
+"code [wpog_optout], or any link to #wpog-optout."
+msgstr ""
+"Umieść link tam, gdzie każdy go znajdzie: blok „Nie sprzedawaj ani nie "
+"udostępniaj”, kod [wpog_optout] lub dowolny link do #wpog-optout."
+
+#: src/admin/pages/advertising.jsx
+msgid "Name of the link"
+msgstr "Nazwa linku"
+
+#: src/admin/pages/advertising.jsx
+msgid "After an opt-out"
+msgstr "Po wniesieniu sprzeciwu"
+
+#: src/admin/pages/advertising.jsx
+msgid "Stop advertising services"
+msgstr "Zatrzymaj usługi reklamowe"
+
+#: src/admin/pages/advertising.jsx
+msgid "The simplest and the safest."
+msgstr "Najprostsze i najbezpieczniejsze."
+
+#: src/admin/pages/advertising.jsx
+msgid "Limit those that can be limited"
+msgstr "Ogranicz te, które można ograniczyć"
+
+#: src/admin/pages/advertising.jsx
+msgid "%s go on with limited use of the data. The others stop."
+msgstr ""
+"Nadal działają, z ograniczonym wykorzystaniem danych: %s. Pozostałe się "
+"zatrzymują."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"It works only for services connected here. Check that your contract with "
+"each provider covers limited use."
+msgstr ""
+"Działa tylko dla usług połączonych tutaj. Sprawdź, czy twoja umowa z każdym "
+"dostawcą obejmuje ograniczone wykorzystanie danych."
+
+#: src/admin/pages/advertising.jsx
+msgid "Tell the advertising exchanges too"
+msgstr "Informuj też giełdy reklamowe"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Sends the opt-out in the format of the Global Privacy Platform, read by "
+"Google Ad Manager and others. The country lookup of this site finds the "
+"state."
+msgstr ""
+"Wysyła sprzeciw w formacie Global Privacy Platform, który odczytują Google "
+"Ad Manager i inni. Stan ustala wyszukiwanie kraju działające w tej witrynie."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"A browser that sends Global Privacy Control counts as an opt-out, also after "
+"an earlier yes. For 13 months the banner does not come back by itself to who "
+"opted out, and a new yes needs a second confirmation. The signal for "
+"exchanges covers 16 states; Maryland, Indiana, Kentucky and Rhode Island are "
+"not included yet. Whether these laws apply to you depends on your size and "
+"your customers."
+msgstr ""
+"Sygnał Global Privacy Control z przeglądarki liczy się jako sprzeciw, także "
+"po wcześniejszej zgodzie. Przez 13 miesięcy baner nie pojawia się sam "
+"osobom, które wniosły sprzeciw, a nowa zgoda wymaga drugiego potwierdzenia. "
+"Sygnał dla giełd obejmuje 16 stanów; Maryland, Indiana, Kentucky i Rhode "
+"Island nie są jeszcze uwzględnione. To, czy te przepisy cię dotyczą, zależy "
+"od wielkości twojej firmy i od twoich klientów."
+
+#: src/admin/pages/advertising.jsx
+msgid "%d vendor chosen"
+msgid_plural "%d vendors chosen"
+msgstr[0] "Wybrano %d dostawcę"
+msgstr[1] "Wybrano %d dostawców"
+msgstr[2] "Wybrano %d dostawców"
+
+#: src/admin/pages/advertising.jsx src/admin/pages/services.jsx
+msgid "Remove %s"
+msgstr "Usuń %s"
+
+#: src/admin/pages/advertising.jsx
+msgid "Already on your site: %s."
+msgstr "Już w twojej witrynie: %s."
+
+#: src/admin/pages/advertising.jsx
+msgid "Look for a vendor"
+msgstr "Szukaj dostawcy"
+
+#: src/admin/pages/advertising.jsx
+msgid "Name or number"
+msgstr "Nazwa lub numer"
+
+#: src/admin/pages/advertising.jsx
+msgid "No vendor with this name."
+msgstr "Nie ma dostawcy o tej nazwie."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Nobody can judge so many vendors. Keep only those that really show adverts "
+"on your site."
+msgstr ""
+"Nikt nie jest w stanie ocenić tylu dostawców. Zostaw tylko tych, którzy "
+"naprawdę pokazują reklamy w twojej witrynie."
+
+#: src/admin/pages/advertising.jsx
+msgid "IAB Europe signal"
+msgstr "Sygnał IAB Europe"
+
+#: src/admin/pages/advertising.jsx src/admin/pages/connect.jsx
+#: src/admin/pages/document-countries.jsx src/admin/pages/documents.jsx
+#: src/admin/pages/records.jsx src/admin/pages/requests.jsx
+#: src/admin/pages/services.jsx src/admin/pages/settings.jsx
+#: src/admin/ui/index.jsx
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: src/admin/pages/advertising.jsx src/admin/pages/connect.jsx
+#: src/admin/pages/document-countries.jsx src/admin/pages/requests.jsx
+msgid "Save"
+msgstr "Zapisz"
+
+#: src/admin/pages/advertising.jsx
+msgid "Verify and download the vendors"
+msgstr "Zweryfikuj i pobierz dostawców"
+
+#: src/admin/pages/advertising.jsx
+msgid "Number of your consent platform (CMP ID)"
+msgstr "Numer twojej platformy zgody (CMP ID)"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"IAB Europe gives it after registration. We look it up in its public list."
+msgstr ""
+"IAB Europe nadaje go po rejestracji. Sprawdzamy go na publicznej liście tej "
+"organizacji."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"I am registered with IAB Europe with this number, and its policies allow me "
+"to use it on this site."
+msgstr ""
+"Mam rejestrację w IAB Europe pod tym numerem, a zasady IAB Europe pozwalają "
+"mi używać go w tej witrynie."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Next, your server downloads the list of vendors from IAB Europe and keeps it "
+"up to date. No data of your visitors is sent."
+msgstr ""
+"Następnie twój serwer pobierze listę dostawców z IAB Europe i będzie ją "
+"aktualizować. Nie są wysyłane żadne dane odwiedzających."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Leave it off unless you have registered a consent platform with IAB Europe "
+"yourself. This plugin has no registration of its own and no certification by "
+"Google, so with it alone Google does not show personalised adverts in Europe."
+msgstr ""
+"Pozostaw wyłączone, chyba że masz własną platformę zgody zarejestrowaną w "
+"IAB Europe. Ta wtyczka nie ma własnej rejestracji ani certyfikatu Google, "
+"więc jeśli masz tylko ją, Google nie pokazuje w Europie spersonalizowanych "
+"reklam."
+
+#: src/admin/pages/advertising.jsx
+msgid "Consent platform"
+msgstr "Platforma zgody"
+
+#: src/admin/pages/advertising.jsx
+msgid "Vendors"
+msgstr "Dostawcy"
+
+#: src/admin/pages/advertising.jsx
+msgid "List of vendors"
+msgstr "Lista dostawców"
+
+#: src/admin/pages/advertising.jsx
+msgid "number %1$d, taken on %2$s"
+msgstr "numer %1$d, pobrana %2$s"
+
+#: src/admin/pages/advertising.jsx
+msgid "%d vendor has left the list and is no longer asked for."
+msgid_plural "%d vendors have left the list and are no longer asked for."
+msgstr[0] "%d dostawca zniknął z listy i nie prosimy już o zgodę dla niego."
+msgstr[1] "%d dostawcy zniknęli z listy i nie prosimy już o zgodę dla nich."
+msgstr[2] "%d dostawców zniknęło z listy i nie prosimy już o zgodę dla nich."
+
+#: src/admin/pages/advertising.jsx
+msgid "Change number or vendors"
+msgstr "Zmień numer lub dostawców"
+
+#: src/admin/pages/advertising.jsx
+msgid "I have a number, set it up"
+msgstr "Mam numer, skonfiguruj"
+
+#: src/admin/pages/advertising.jsx
+msgid "List updated"
+msgstr "Lista zaktualizowana"
+
+#: src/admin/pages/advertising.jsx
+msgid "Update the list now"
+msgstr "Zaktualizuj listę teraz"
+
+#: src/admin/pages/advertising.jsx
+msgid "Switch the signal off"
+msgstr "Wyłącz sygnał"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"With this signal a longer window replaces your banner: visitors choose "
+"purposes and vendors one by one, with the texts set by IAB Europe. Before "
+"you go live, have it checked by IAB Europe."
+msgstr ""
+"Gdy ten sygnał jest włączony, zamiast banera pojawia się dłuższe okno: "
+"odwiedzający wybierają cele i dostawców pojedynczo, a teksty ustala IAB "
+"Europe. Przed uruchomieniem w witrynie poproś IAB Europe o sprawdzenie okna."
+
+#: src/admin/pages/advertising.jsx
+msgid "Switch off the signal?"
+msgstr "Wyłączyć sygnał?"
+
+#: src/admin/pages/advertising.jsx
+msgid "Signal switched off"
+msgstr "Sygnał wyłączony"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Your ordinary banner comes back. The list of vendors is deleted from your "
+"site; your choice of vendors stays."
+msgstr ""
+"Wraca zwykły baner. Lista dostawców zostanie usunięta z witryny; twój wybór "
+"dostawców zostanie zachowany."
+
+#: src/admin/pages/advertising.jsx
+msgid "Signals to the providers"
+msgstr "Sygnały dla dostawców"
+
+#: src/admin/pages/advertising.jsx
+msgid "Google, Meta and the others hear what the visitor chose."
+msgstr "Google, Meta i inni dowiadują się, co wybrał odwiedzający."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Your services hear the real choice of each visitor, and hear it again when "
+"it changes. This works by itself."
+msgstr ""
+"Twoje usługi otrzymują rzeczywisty wybór każdego odwiedzającego i dowiadują "
+"się o każdej jego zmianie. To działa samo."
+
+#: src/admin/pages/advertising.jsx src/admin/pages/connect.jsx
+#: src/admin/pages/services.jsx src/admin/pages/setup.jsx
+msgid "%d service"
+msgid_plural "%d services"
+msgstr[0] "%d usługa"
+msgstr[1] "%d usługi"
+msgstr[2] "%d usług"
+
+#: src/admin/pages/advertising.jsx
+msgid "Ready"
+msgstr "Gotowe"
+
+#: src/admin/pages/advertising.jsx
+msgid "Purchases"
+msgstr "Zakupy"
+
+#: src/admin/pages/advertising.jsx
+msgid "Know which advert or visit led to an order."
+msgstr "Dowiedz się, która reklama lub wizyta doprowadziła do zamówienia."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"After an order, the services you choose hear how much it was. Only for "
+"visitors who allow that service."
+msgstr ""
+"Po zamówieniu wybrane usługi dowiadują się, jaka była jego kwota. Tylko w "
+"przypadku odwiedzających, którzy zezwalają na daną usługę."
+
+#: src/admin/pages/advertising.jsx
+msgid "Visitors from the United States"
+msgstr "Odwiedzający ze Stanów Zjednoczonych"
+
+#: src/admin/pages/advertising.jsx
+msgid "The link “Do not sell or share my personal information”."
+msgstr "Link „Do Not Sell or Share My Personal Information”."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"Several states give people the right to stop the sale and sharing of their "
+"data for advertising."
+msgstr ""
+"Kilka stanów daje ludziom prawo do zatrzymania sprzedaży i udostępniania ich "
+"danych na potrzeby reklamy."
+
+#: src/admin/pages/advertising.jsx
+msgid "IAB Europe signal (TCF)"
+msgstr "Sygnał IAB Europe (TCF)"
+
+#: src/admin/pages/advertising.jsx
+msgid "Only for publishers registered with IAB Europe."
+msgstr "Tylko dla wydawców zarejestrowanych w IAB Europe."
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"The language in which advertising exchanges read consent in Europe. Few "
+"sites need it."
+msgstr ""
+"Język, w którym giełdy reklamowe odczytują zgodę w Europie. Niewiele witryn "
+"go potrzebuje."
+
+#: src/admin/pages/advertising.jsx
+msgid "Not running"
+msgstr "Nie działa"
+
+#: src/admin/pages/advertising.jsx
+msgid ""
+"What advertising companies hear from your site, and what your visitors can "
+"stop."
+msgstr ""
+"Czego firmy reklamowe dowiadują się z twojej witryny i co mogą zatrzymać "
+"odwiedzający."
 
 #: src/admin/pages/codes.jsx
 msgid "Added to the menu"
@@ -4561,10 +5710,6 @@ msgid "Count visits and show how the site is used."
 msgstr "Licz wizyty i sprawdzaj, jak używana jest witryna."
 
 #: src/admin/pages/connect.jsx
-msgid "Advertising"
-msgstr "Reklama"
-
-#: src/admin/pages/connect.jsx
 msgid "Show adverts, or measure the ones you pay for."
 msgstr "Pokazuj reklamy lub mierz te, za które płacisz."
 
@@ -4615,17 +5760,6 @@ msgstr "Połącz: %s"
 #: src/admin/pages/connect.jsx
 msgid "Disconnect"
 msgstr "Rozłącz"
-
-#: src/admin/pages/connect.jsx src/admin/pages/documents.jsx
-#: src/admin/pages/records.jsx src/admin/pages/requests.jsx
-#: src/admin/pages/services.jsx src/admin/pages/settings.jsx
-#: src/admin/ui/index.jsx
-msgid "Cancel"
-msgstr "Anuluj"
-
-#: src/admin/pages/connect.jsx src/admin/pages/requests.jsx
-msgid "Save"
-msgstr "Zapisz"
 
 #: src/admin/pages/connect.jsx
 msgid "Connect"
@@ -4743,14 +5877,6 @@ msgstr "Pokaż"
 #: src/admin/pages/requests.jsx src/admin/pages/services.jsx
 msgid "All"
 msgstr "Wszystkie"
-
-#: src/admin/pages/connect.jsx src/admin/pages/services.jsx
-#: src/admin/pages/setup.jsx
-msgid "%d service"
-msgid_plural "%d services"
-msgstr[0] "%d usługa"
-msgstr[1] "%d usługi"
-msgstr[2] "%d usług"
 
 #: src/admin/pages/connect.jsx
 msgid "Already on the site"
@@ -5419,7 +6545,8 @@ msgstr "Zmień"
 msgid "Choose image"
 msgstr "Wybierz obrazek"
 
-#: src/admin/pages/design.jsx
+#: src/admin/pages/design.jsx src/admin/pages/document-countries.jsx
+#: src/admin/pages/services.jsx
 msgid "Remove"
 msgstr "Usuń"
 
@@ -5756,6 +6883,10 @@ msgid "E-mails to customers"
 msgstr "E-maile do klientów"
 
 #: src/admin/pages/design.jsx
+msgid "IAB Europe window"
+msgstr "Okno IAB Europe"
+
+#: src/admin/pages/design.jsx
 msgid "Part"
 msgstr "Część"
 
@@ -5806,6 +6937,188 @@ msgstr "Tablet"
 #: src/admin/pages/design.jsx
 msgid "Undo"
 msgstr "Cofnij"
+
+#: src/admin/pages/document-countries.jsx src/admin/pages/setup.jsx
+msgid "published"
+msgstr "opublikowano"
+
+#: src/admin/pages/document-countries.jsx
+msgid "changed since published"
+msgstr "zmieniono od publikacji"
+
+#: src/admin/pages/document-countries.jsx
+msgid "not published"
+msgstr "nieopublikowane"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Country the text is for"
+msgstr "Kraj, dla którego jest tekst"
+
+#: src/admin/pages/document-countries.jsx
+msgid "All countries"
+msgstr "Wszystkie kraje"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Add a country"
+msgstr "Dodaj kraj"
+
+#: src/admin/pages/document-countries.jsx
+msgid "This country"
+msgstr "Ten kraj"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Who reads which"
+msgstr "Kto co czyta"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Country added. Read the text, then publish it."
+msgstr "Dodano kraj. Przeczytaj tekst, a potem go opublikuj."
+
+#: src/admin/pages/document-countries.jsx
+msgid "Prepare the texts"
+msgstr "Przygotuj teksty"
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"The general document already covers everybody. A version for a country adds "
+"what people there have to know: their authority, their rights, their rules. "
+"You can then change its words without touching the others."
+msgstr ""
+"Dokument ogólny obejmuje już wszystkich. Wersja dla kraju dodaje to, co "
+"muszą wiedzieć mieszkające tam osoby: ich organ, prawa i zasady. Potem "
+"możesz zmieniać jej treść bez ruszania pozostałych."
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"For a shop, a version for a country also shows that you address people "
+"there: their consumer law then protects them, whatever your terms say."
+msgstr ""
+"W przypadku sklepu wersja dla kraju pokazuje też, że kierujesz ofertę do "
+"tamtejszych osób: chroni je wtedy ich prawo konsumenckie, niezależnie od "
+"treści twojego regulaminu."
+
+#: src/admin/pages/document-countries.jsx
+msgid "Search for a country or a state"
+msgstr "Szukaj kraju lub stanu"
+
+#: src/admin/pages/document-countries.jsx
+msgid "You deliver to these countries:"
+msgstr "Dostarczasz do tych krajów:"
+
+#: src/admin/pages/document-countries.jsx
+msgid "No country has this name."
+msgstr "Nie ma kraju o tej nazwie."
+
+#: src/admin/pages/document-countries.jsx
+msgid "Write them also in: %s"
+msgstr "Napisz je także w tych językach: %s"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Remove the version for %s?"
+msgstr "Usunąć wersję: %s?"
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"People there will read the general document. The versions already published "
+"stay in the history, because a proof may refer to them. Your words for this "
+"country come back if you add it again."
+msgstr ""
+"Tamtejsze osoby będą czytać dokument ogólny. Opublikowane już wersje "
+"pozostają w historii, ponieważ może się do nich odnosić dowód. Twoje teksty "
+"dla tego kraju wrócą, jeśli dodasz go ponownie."
+
+#: src/admin/pages/document-countries.jsx
+msgid "Documents with a version of their own"
+msgstr "Dokumenty z własną wersją"
+
+#: src/admin/pages/document-countries.jsx
+msgid "The list of networks in the plugin"
+msgstr "Lista sieci we wtyczce"
+
+#: src/admin/pages/document-countries.jsx
+msgid "The web server (GeoIP module)"
+msgstr "Serwer WWW (moduł GeoIP)"
+
+#: src/admin/pages/document-countries.jsx
+msgid "The web server (MaxMind module)"
+msgstr "Serwer WWW (moduł MaxMind)"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Who reads which version"
+msgstr "Kto czyta którą wersję"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Somebody connects from a country with its own version"
+msgstr "Ktoś łączy się z kraju, który ma własną wersję"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Show it at once"
+msgstr "Pokaż ją od razu"
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"They can always choose another one. In the checkout the country of the order "
+"decides."
+msgstr "Zawsze można wybrać inną. W kasie decyduje kraj zamówienia."
+
+#: src/admin/pages/document-countries.jsx
+msgid "Show the general document and offer it"
+msgstr "Pokaż dokument ogólny i zaproponuj ją"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Only list the versions"
+msgstr "Tylko pokaż listę wersji"
+
+#: src/admin/pages/document-countries.jsx
+msgid "Nobody asks where visitors are."
+msgstr "Nikt nie sprawdza, gdzie są odwiedzający."
+
+#: src/admin/pages/document-countries.jsx
+msgid "Where the country comes from"
+msgstr "Skąd pochodzi informacja o kraju"
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"Choose a content network only if your site can be reached through it alone."
+msgstr ""
+"Wybierz sieć dostarczania treści (CDN) tylko wtedy, gdy witryna jest "
+"dostępna wyłącznie przez nią."
+
+#: src/admin/pages/document-countries.jsx
+msgid "We see you in: %s."
+msgstr "Według nas jesteś tutaj: %s."
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"Your site is behind a proxy or a content network, so the address of visitors "
+"is hidden. Choose which one above, otherwise everybody reads the general "
+"document."
+msgstr ""
+"Twoja witryna działa za serwerem proxy lub siecią dostarczania treści (CDN), "
+"więc adres odwiedzających jest ukryty. Wybierz powyżej, za którą, inaczej "
+"wszyscy będą czytać dokument ogólny."
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"Your own country cannot be found. On a test site or in an office network "
+"this is normal."
+msgstr ""
+"Nie można ustalić twojego kraju. W witrynie testowej lub w sieci biurowej to "
+"normalne."
+
+#: src/admin/pages/document-countries.jsx
+msgid ""
+"The address is shortened and looked up on your own site, in a list of %s. "
+"Nothing is sent to others. Only the country stays, beside a choice or a "
+"request."
+msgstr ""
+"Adres jest skracany i wyszukiwany w twojej własnej witrynie, na liście z %s. "
+"Nic nie jest wysyłane na zewnątrz. Zostaje tylko kraj, zapisany przy wyborze "
+"lub wniosku."
+
+#: src/admin/pages/document-countries.jsx
+msgid "IP geolocation by DB-IP"
+msgstr "Geolokalizacja IP: DB-IP"
 
 #: src/admin/pages/document-texts.jsx
 msgid ""
@@ -6063,6 +7376,10 @@ msgstr ""
 "opublikujesz go ponownie."
 
 #: src/admin/pages/documents.jsx
+msgid "Version for %s"
+msgstr "Wersja: %s"
+
+#: src/admin/pages/documents.jsx
 msgid "Still missing:"
 msgstr "Jeszcze brakuje:"
 
@@ -6221,7 +7538,7 @@ msgstr "Przeczytaj wersję %s"
 msgid "Read"
 msgstr "Przeczytaj"
 
-#: src/admin/pages/documents.jsx
+#: src/admin/pages/documents.jsx src/admin/pages/services.jsx
 msgid "Added"
 msgstr "Dodano"
 
@@ -6229,7 +7546,7 @@ msgstr "Dodano"
 msgid "Changed"
 msgstr "Zmieniono"
 
-#: src/admin/pages/documents.jsx
+#: src/admin/pages/documents.jsx src/admin/pages/services.jsx
 msgid "Removed"
 msgstr "Usunięto"
 
@@ -6487,8 +7804,128 @@ msgid "Can be better"
 msgstr "Można ulepszyć"
 
 #: src/admin/pages/overview.jsx
-msgid "Good to know"
-msgstr "Warto wiedzieć"
+msgid "Page being tried"
+msgstr "Sprawdzana strona"
+
+#: src/admin/pages/overview.jsx
+msgid "Before the choice"
+msgstr "Przed dokonaniem wyboru"
+
+#: src/admin/pages/overview.jsx
+msgid "After a refusal"
+msgstr "Po odmowie"
+
+#: src/admin/pages/overview.jsx
+msgid "See what a first visit really sends out"
+msgstr "Zobacz, co naprawdę wysyła pierwsza wizyta"
+
+#: src/admin/pages/overview.jsx
+msgid "Try the first visit again"
+msgstr "Wypróbuj pierwszą wizytę ponownie"
+
+#: src/admin/pages/overview.jsx
+msgid "Your cache serves an old copy"
+msgstr "Pamięć podręczna podaje starą kopię"
+
+#: src/admin/pages/overview.jsx
+msgid "Something starts before permission"
+msgstr "Coś uruchamia się przed uzyskaniem zgody"
+
+#: src/admin/pages/overview.jsx
+msgid "The notice does not work on some pages"
+msgstr "Komunikat nie działa na niektórych stronach"
+
+#: src/admin/pages/overview.jsx
+msgid "Nothing we know starts before permission"
+msgstr ""
+"Żaden ze znanych nam elementów nie uruchamia się przed uzyskaniem zgody"
+
+#: src/admin/pages/overview.jsx
+msgid "Nothing starts before permission"
+msgstr "Nic nie uruchamia się przed uzyskaniem zgody"
+
+#: src/admin/pages/overview.jsx
+msgid "Trying page %1$d of %2$d"
+msgstr "Sprawdzanie strony %1$d z %2$d"
+
+#: src/admin/pages/overview.jsx
+msgid "Choosing the pages to try"
+msgstr "Wybieranie stron do sprawdzenia"
+
+#: src/admin/pages/overview.jsx
+msgid ""
+"We open it as somebody who has not chosen yet, press “refuse”, and open it "
+"again."
+msgstr ""
+"Otwieramy ją jako osoba, która nie dokonała jeszcze wyboru, klikamy „odrzuć” "
+"i otwieramy ją ponownie."
+
+#: src/admin/pages/overview.jsx
+msgid "Tried on %1$s on %2$d page."
+msgid_plural "Tried on %1$s on %2$d pages."
+msgstr[0] "Próba: %1$s, na %2$d stronie."
+msgstr[1] "Próba: %1$s, na %2$d stronach."
+msgstr[2] "Próba: %1$s, na %2$d stronach."
+
+#: src/admin/pages/overview.jsx
+msgid ""
+"We open a few pages as a new visitor, then as somebody who refused, and list "
+"what leaves the site all the same. Your own cookie choice does not change."
+msgstr ""
+"Otwieramy kilka stron jako nowy odwiedzający, a potem jako osoba, która "
+"odmówiła, i pokazujemy, co mimo to opuszcza witrynę. Twój własny wybór "
+"plików cookie się nie zmienia."
+
+#: src/admin/pages/overview.jsx
+msgid "Not tried"
+msgstr "Nie wypróbowano"
+
+#: src/admin/pages/overview.jsx
+msgid "cookie"
+msgid_plural "cookies"
+msgstr[0] "plik cookie"
+msgstr[1] "pliki cookie"
+msgstr[2] "plików cookie"
+
+#: src/admin/pages/overview.jsx
+msgid "outside service"
+msgid_plural "outside services"
+msgstr[0] "usługa zewnętrzna"
+msgstr[1] "usługi zewnętrzne"
+msgstr[2] "usług zewnętrznych"
+
+#: src/admin/pages/overview.jsx
+msgid "before the choice"
+msgstr "przed dokonaniem wyboru"
+
+#: src/admin/pages/overview.jsx
+msgid "after a refusal"
+msgstr "po odmowie"
+
+#: src/admin/pages/overview.jsx
+msgid "in the page your server sends"
+msgstr "na stronie wysłanej przez serwer"
+
+#: src/admin/pages/overview.jsx
+msgid "in the browser"
+msgstr "w przeglądarce"
+
+#: src/admin/pages/overview.jsx
+msgid "(written by %s)"
+msgstr "(zapisane przez: %s)"
+
+#: src/admin/pages/overview.jsx
+msgid "We do not know:"
+msgstr "Nie znamy tych elementów:"
+
+#: src/admin/pages/overview.jsx
+msgid ""
+"Your server cannot open its own pages, so we saw them only in your browser, "
+"where you are logged in. Pages for visitors who are not logged in may differ."
+msgstr ""
+"Twój serwer nie może otwierać własnych stron, więc widzieliśmy je tylko w "
+"twojej przeglądarce, po zalogowaniu. Strony dla niezalogowanych "
+"odwiedzających mogą się różnić."
 
 #: src/admin/pages/overview.jsx
 msgid "Accepted all"
@@ -6501,6 +7938,37 @@ msgstr "Wybrano pojedynczo"
 #: src/admin/pages/overview.jsx
 msgid "Refused all"
 msgstr "Odrzucono wszystkie"
+
+#: src/admin/pages/overview.jsx
+msgid "The banner was shown to %d new visit: too few to say how many answer."
+msgid_plural ""
+"The banner was shown to %d new visits: too few to say how many answer."
+msgstr[0] ""
+"Baner pokazano podczas %d nowej wizyty: to za mało, aby określić, ile osób "
+"odpowiada."
+msgstr[1] ""
+"Baner pokazano podczas %d nowych wizyt: to za mało, aby określić, ile osób "
+"odpowiada."
+msgstr[2] ""
+"Baner pokazano podczas %d nowych wizyt: to za mało, aby określić, ile osób "
+"odpowiada."
+
+#: src/admin/pages/overview.jsx
+msgid "Closed the banner"
+msgstr "Zamknięto baner"
+
+#. translators: 1: percentage, 2: number of visits
+#: src/admin/pages/overview.jsx
+msgid "About %1$d%% of %2$d new visits gave an answer"
+msgstr "Odpowiedzi udzielono podczas około %1$d%% nowych wizyt (łącznie: %2$d)"
+
+#. translators: %s: day
+#: src/admin/pages/overview.jsx
+msgid ""
+"Counted since %s. A person who comes back without answering counts again."
+msgstr ""
+"Liczone od: %s. Osoba, która wraca bez udzielenia odpowiedzi, jest liczona "
+"ponownie."
 
 #: src/admin/pages/overview.jsx
 msgid "What visitors chose in the last 30 days"
@@ -6862,15 +8330,6 @@ msgid "Where"
 msgstr "Gdzie"
 
 #: src/admin/pages/records.jsx
-msgid "Everywhere"
-msgstr "Wszędzie"
-
-#: src/admin/pages/records.jsx src/admin/pages/requests.jsx
-#: src/admin/pages/setup.jsx src/admin/ui/index.jsx
-msgid "Try again"
-msgstr "Spróbuj ponownie"
-
-#: src/admin/pages/records.jsx
 msgid "%1$d proof for %2$s"
 msgid_plural "%1$d proofs for %2$s"
 msgstr[0] "%1$d dowód dla %2$s"
@@ -6968,6 +8427,10 @@ msgid "%d since you started keeping proofs."
 msgstr "%d od początku przechowywania dowodów."
 
 #: src/admin/pages/records.jsx
+msgid "What the visitor read"
+msgstr "Co przeczytał odwiedzający"
+
+#: src/admin/pages/records.jsx
 msgid "Proof of a cookie choice"
 msgstr "Dowód wyboru plików cookie"
 
@@ -6984,6 +8447,15 @@ msgstr "%s odwiedzający odrzucił w banerze wszystkie opcjonalne pliki cookie."
 msgid "On %s a visitor chose one by one which cookies to allow."
 msgstr "%s odwiedzający wybrał pojedynczo, na które pliki cookie zezwala."
 
+#. translators: %s: date and time
+#: src/admin/pages/records.jsx
+msgid ""
+"On %s a visitor closed the banner without accepting. Only what the site "
+"needs to work was used."
+msgstr ""
+"%s odwiedzający zamknął baner bez akceptacji. Użyto tylko tego, czego "
+"witryna potrzebuje do działania."
+
 #: src/admin/pages/records.jsx
 msgid "Allowed"
 msgstr "Dozwolone"
@@ -6998,8 +8470,32 @@ msgid "Refused"
 msgstr "Odrzucone"
 
 #: src/admin/pages/records.jsx
+msgid "Services allowed"
+msgstr "Dozwolone usługi"
+
+#: src/admin/pages/records.jsx
+msgid "Services refused"
+msgstr "Odrzucone usługi"
+
+#: src/admin/pages/records.jsx
 msgid "Version of the question"
 msgstr "Wersja pytania"
+
+#: src/admin/pages/records.jsx
+msgid "Privacy signal of the browser"
+msgstr "Sygnał prywatności przeglądarki"
+
+#: src/admin/pages/records.jsx
+msgid "on (Global Privacy Control)"
+msgstr "włączony (Global Privacy Control)"
+
+#: src/admin/pages/records.jsx
+msgid ""
+"This proof arrived later than the choice, because the first attempt to send "
+"it failed."
+msgstr ""
+"Ten dowód dotarł później niż wybór, ponieważ pierwsza próba wysłania się nie "
+"powiodła."
 
 #: src/admin/pages/records.jsx
 msgid ""
@@ -7036,6 +8532,32 @@ msgstr "Żaden wybór nie pasuje do tych filtrów."
 #: src/admin/pages/records.jsx
 msgid "only the necessary ones"
 msgstr "tylko niezbędne"
+
+#: src/admin/pages/records.jsx
+msgid "Evidence for an authority"
+msgstr "Dowody dla organu"
+
+#: src/admin/pages/records.jsx
+msgid "Download the ZIP file"
+msgstr "Pobierz plik ZIP"
+
+#: src/admin/pages/records.jsx
+msgid ""
+"One file with everything about consent: cookie choices, the banner as people "
+"saw it, consents from forms, your services today, and a fingerprint of each "
+"file."
+msgstr ""
+"Jeden plik ze wszystkim, co dotyczy zgód: wybory plików cookie, baner w "
+"postaci, w jakiej go widziano, zgody z formularzy, twoje obecne usługi i "
+"cyfrowy odcisk każdego pliku."
+
+#: src/admin/pages/records.jsx
+msgid ""
+"It holds data about people, without names. Send it only to those who may ask "
+"for it."
+msgstr ""
+"Zawiera dane o osobach, bez imion i nazwisk. Wysyłaj go tylko tym, którzy "
+"mają prawo o niego prosić."
 
 #: src/admin/pages/records.jsx
 msgid ""
@@ -7675,11 +9197,11 @@ msgstr "Wyślij i przedłuż"
 
 #: src/admin/pages/requests.jsx
 msgid ""
-"You get two more months, but only for difficult requests. Explain why: the "
-"law wants the reason."
+"You can answer by %s, but only for difficult requests. Explain why: the law "
+"wants the reason."
 msgstr ""
-"Zyskujesz dwa dodatkowe miesiące, ale tylko w przypadku trudnych wniosków. "
-"Wyjaśnij dlaczego: prawo wymaga podania przyczyny."
+"Możesz odpowiedzieć do %s, ale tylko w przypadku trudnych wniosków. Wyjaśnij "
+"dlaczego: prawo wymaga podania przyczyny."
 
 #: src/admin/pages/requests.jsx
 msgid "I refuse"
@@ -7849,6 +9371,10 @@ msgstr "Wszystkie wnioski"
 #: src/admin/pages/requests.jsx
 msgid "Arrived through"
 msgstr "Sposób otrzymania"
+
+#: src/admin/pages/requests.jsx
+msgid "Version of the documents"
+msgstr "Wersja dokumentów"
 
 #: src/admin/pages/requests.jsx
 msgid "Received"
@@ -8074,8 +9600,8 @@ msgstr ""
 "podania przyczyny. Od 19 czerwca 2026 r. sklepy sprzedające konsumentom w UE "
 "muszą umożliwiać to w witrynie, bez logowania."
 
-#: src/admin/pages/requests.jsx src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: src/admin/pages/requests.jsx src/admin/pages/services.jsx
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "%d day"
 msgid_plural "%d days"
 msgstr[0] "%d dzień"
@@ -8408,10 +9934,6 @@ msgid "Nothing here. Visitors do not see this category."
 msgstr "Nic tu nie ma. Odwiedzający nie widzą tej kategorii."
 
 #: src/admin/pages/services.jsx
-msgid "Page being scanned"
-msgstr "Skanowana strona"
-
-#: src/admin/pages/services.jsx
 msgid "the home page"
 msgstr "strona główna"
 
@@ -8434,6 +9956,71 @@ msgstr "Wczytuje style lub czcionki z tego adresu"
 #: src/admin/pages/services.jsx
 msgid "Exchanges data with this address"
 msgstr "Wymienia dane z tym adresem"
+
+#: src/admin/pages/services.jsx
+msgid "Database in the browser"
+msgstr "Baza danych w przeglądarce"
+
+#: src/admin/pages/services.jsx
+msgid "Files stored in the browser"
+msgstr "Pliki przechowywane w przeglądarce"
+
+#: src/admin/pages/services.jsx
+msgid "The main pages"
+msgstr "Główne strony"
+
+#: src/admin/pages/services.jsx
+msgid "Also one page of every kind"
+msgstr "Także po jednej stronie każdego rodzaju"
+
+#: src/admin/pages/services.jsx
+msgid "Every page"
+msgstr "Wszystkie strony"
+
+#: src/admin/pages/services.jsx
+msgid "%d year"
+msgid_plural "%d years"
+msgstr[0] "%d rok"
+msgstr[1] "%d lata"
+msgstr[2] "%d lat"
+
+#: src/admin/pages/services.jsx
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d godzina"
+msgstr[1] "%d godziny"
+msgstr[2] "%d godzin"
+
+#: src/admin/pages/services.jsx
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] "%d minuta"
+msgstr[1] "%d minuty"
+msgstr[2] "%d minut"
+
+#: src/admin/pages/services.jsx
+msgid "lasts %s"
+msgstr "czas przechowywania: %s"
+
+#: src/admin/pages/services.jsx
+msgid "lasts until the browser closes"
+msgstr "przechowywane do zamknięcia przeglądarki"
+
+#: src/admin/pages/services.jsx
+msgid "set by your server"
+msgstr "ustawione przez twój serwer"
+
+#: src/admin/pages/services.jsx
+msgid "written by code in the page"
+msgstr "zapisane przez kod na stronie"
+
+#: src/admin/pages/services.jsx
+msgid "written by %s"
+msgstr "zapisane przez: %s"
+
+#: src/admin/pages/services.jsx
+msgid "only seen while logged in"
+msgstr "widoczne tylko po zalogowaniu"
 
 #: src/admin/pages/services.jsx
 msgid "I know the purpose"
@@ -8544,6 +10131,71 @@ msgid "See the list"
 msgstr "Zobacz listę"
 
 #: src/admin/pages/services.jsx
+msgid "No longer seen"
+msgstr "Już niewykrywane"
+
+#: src/admin/pages/services.jsx
+msgid ""
+"The last two complete scans did not meet these. If you stopped using them, "
+"remove them, so that your cookie list stays true."
+msgstr ""
+"Ostatnie dwa pełne skanowania ich nie wykryły. Jeśli już ich nie używasz, "
+"usuń je, aby lista plików cookie była zgodna z prawdą."
+
+#: src/admin/pages/services.jsx
+msgid "Last seen on %s"
+msgstr "Ostatnio wykryto: %s"
+
+#: src/admin/pages/services.jsx
+msgid "Kept in your list"
+msgstr "Zachowano na twojej liście"
+
+#: src/admin/pages/services.jsx
+msgid "Keep %s"
+msgstr "Zachowaj: %s"
+
+#: src/admin/pages/services.jsx
+msgid "Still in use"
+msgstr "Nadal używane"
+
+#: src/admin/pages/services.jsx
+msgid ""
+"Your server cannot open its own pages, so we only saw them in your browser. "
+"What the scan found is right, but it cannot tell when something is no longer "
+"used."
+msgstr ""
+"Twój serwer nie może otwierać własnych stron, więc widzieliśmy je tylko w "
+"twojej przeglądarce. To, co wykryło skanowanie, jest prawidłowe, ale nie "
+"pozwala ono stwierdzić, że coś nie jest już używane."
+
+#: src/admin/pages/services.jsx
+msgid ""
+"Your site has more kinds of pages than this scan reads. Choose a larger scan "
+"to see them all."
+msgstr ""
+"Twoja witryna ma więcej rodzajów stron, niż odczytuje to skanowanie. Aby "
+"zobaczyć wszystkie, wybierz większe skanowanie."
+
+#: src/admin/pages/services.jsx
+msgid ""
+"Some pages could not be read, so the scan cannot tell when something is no "
+"longer used."
+msgstr ""
+"Niektórych stron nie udało się odczytać, więc skanowanie nie pozwala "
+"stwierdzić, że coś nie jest już używane."
+
+#: src/admin/pages/services.jsx
+msgid "%d page"
+msgid_plural "%d pages"
+msgstr[0] "%d strona"
+msgstr[1] "%d strony"
+msgstr[2] "%d stron"
+
+#: src/admin/pages/services.jsx
+msgid "Page being scanned"
+msgstr "Skanowana strona"
+
+#: src/admin/pages/services.jsx
 msgid "Scan finished. %d page could not be read."
 msgid_plural "Scan finished. %d pages could not be read."
 msgstr[0] "Skanowanie zakończone. Nie udało się odczytać %d strony."
@@ -8578,8 +10230,35 @@ msgid "Pages read"
 msgstr "Odczytane strony"
 
 #: src/admin/pages/services.jsx
-msgid "Keep this page open. You can work in another tab."
-msgstr "Nie zamykaj tej strony. Możesz pracować w innej karcie."
+msgid ""
+"Keep this page open. You can work in another tab. If you stop, you can go on "
+"later."
+msgstr ""
+"Nie zamykaj tej strony. Możesz pracować w innej karcie. Jeśli przerwiesz, "
+"możesz kontynuować później."
+
+#: src/admin/pages/services.jsx
+msgid "The scan stopped with %d page left"
+msgid_plural "The scan stopped with %d pages left"
+msgstr[0] "Skanowanie przerwane, pozostała %d strona"
+msgstr[1] "Skanowanie przerwane, pozostały %d strony"
+msgstr[2] "Skanowanie przerwane, pozostało %d stron"
+
+#: src/admin/pages/services.jsx
+msgid ""
+"What it found so far is below. Go on, and it reads only the pages that are "
+"missing."
+msgstr ""
+"Poniżej jest to, co dotąd wykryto. Jeśli wznowisz, odczytane zostaną tylko "
+"brakujące strony."
+
+#: src/admin/pages/services.jsx
+msgid "Go on"
+msgstr "Wznów"
+
+#: src/admin/pages/services.jsx
+msgid "Start again from the beginning"
+msgstr "Zacznij od początku"
 
 #: src/admin/pages/services.jsx
 msgid "Last scan on %s"
@@ -8615,6 +10294,14 @@ msgstr ""
 "listę plików cookie z GitHuba."
 
 #: src/admin/pages/services.jsx
+msgid "Pages to read"
+msgstr "Strony do odczytania"
+
+#: src/admin/pages/services.jsx
+msgid "(at most %d)"
+msgstr "(maksymalnie %d)"
+
+#: src/admin/pages/services.jsx
 msgid "Scan again"
 msgstr "Skanuj ponownie"
 
@@ -8627,6 +10314,31 @@ msgid "Everything we found is sorted. Nothing is left to decide."
 msgstr ""
 "Wszystko, co znaleźliśmy, jest uporządkowane. Nie zostało nic do "
 "rozstrzygnięcia."
+
+#: src/admin/pages/services.jsx
+msgid "%d item seen only in your browser"
+msgid_plural "%d items seen only in your browser"
+msgstr[0] "%d element widziany tylko w twojej przeglądarce"
+msgstr[1] "%d elementy widziane tylko w twojej przeglądarce"
+msgstr[2] "%d elementów widzianych tylko w twojej przeglądarce"
+
+#: src/admin/pages/services.jsx
+msgid ""
+"They were there before the scan and no page was seen writing them. They "
+"usually come from the administration or from earlier visits. Add one only if "
+"your visitors get it too."
+msgstr ""
+"Były tam przed skanowaniem i nie zauważono strony, która by je zapisywała. "
+"Zwykle pochodzą z kokpitu lub z wcześniejszych wizyt. Dodaj element tylko "
+"wtedy, gdy otrzymują go też odwiedzający."
+
+#: src/admin/pages/services.jsx
+msgid "Visitors get %s too"
+msgstr "Odwiedzający też to otrzymują: %s"
+
+#: src/admin/pages/services.jsx
+msgid "Visitors get it too"
+msgstr "Odwiedzający też to otrzymują"
 
 #: src/admin/pages/services.jsx
 msgid "%d ignored item"
@@ -8882,10 +10594,6 @@ msgstr "Zapisz skrypt"
 msgid "What do you have?"
 msgstr "Co masz?"
 
-#: src/admin/pages/services.jsx src/admin/pages/settings.jsx
-msgid "Address"
-msgstr "Adres"
-
 #: src/admin/pages/services.jsx
 msgid "Where it goes"
 msgstr "Gdzie umieścić"
@@ -8999,10 +10707,6 @@ msgid "Site removed"
 msgstr "Witryna usunięta"
 
 #: src/admin/pages/services.jsx
-msgid "Remove %s"
-msgstr "Usuń %s"
-
-#: src/admin/pages/services.jsx
 msgid "Code for the other site"
 msgstr "Kod dla innej witryny"
 
@@ -9036,10 +10740,6 @@ msgid ""
 msgstr ""
 "Wszystko, co witryna wczytuje od innych, oraz to, co czeka na zgodę "
 "odwiedzającego."
-
-#: src/admin/pages/services.jsx
-msgid "Connect a service"
-msgstr "Połącz usługę"
 
 #: src/admin/pages/services.jsx
 msgid "Scan"
@@ -9144,6 +10844,18 @@ msgid ""
 msgstr ""
 "Usługi pozostają na tych stronach zablokowane: ukryty jest tylko baner. "
 "Zakończ adres znakiem *, aby objąć wszystko, co się pod nim znajduje."
+
+#: src/admin/pages/settings.jsx
+msgid "Logged-in people who do not see the banner"
+msgstr "Zalogowane osoby, które nie widzą banera"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Useful for people who work on the site. They count as people who refused: "
+"services stay blocked for them."
+msgstr ""
+"Przydatne dla osób, które pracują nad witryną. Są traktowane jak osoby, "
+"które odmówiły: usługi pozostają dla nich zablokowane."
 
 #: src/admin/pages/settings.jsx
 msgid ""
@@ -9273,6 +10985,21 @@ msgid "Search engines read your page without the banner in front of it."
 msgstr "Wyszukiwarki czytają stronę bez zasłaniającego jej banera."
 
 #: src/admin/pages/settings.jsx
+msgid "Show it even when a content blocker hides it"
+msgstr "Pokazuj baner, nawet gdy ukrywa go program blokujący treści"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Without the banner these visitors cannot answer, and services that need "
+"consent stay off for them. If the normal banner cannot appear, a small one "
+"does. Some people hide banners on purpose: that is why this is off at first."
+msgstr ""
+"Bez banera ci odwiedzający nie mogą odpowiedzieć, a usługi wymagające zgody "
+"pozostają dla nich wyłączone. Jeśli zwykły baner nie może się pojawić, "
+"pojawia się mały. Niektórzy celowo ukrywają banery: dlatego ta opcja jest "
+"początkowo wyłączona."
+
+#: src/admin/pages/settings.jsx
 msgid "Listen to the privacy signal of the browser"
 msgstr "Uwzględniaj sygnał prywatności przeglądarki"
 
@@ -9345,6 +11072,18 @@ msgid ""
 msgstr ""
 "Gdy odwiedzasz własne strony jako administrator, wszystko, co nowe, trafia "
 "do wyników skanowania. Nie wpływa to na odwiedzających."
+
+#: src/admin/pages/settings.jsx
+msgid "Look at your pages every week"
+msgstr "Przeglądaj strony co tydzień"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"After your first scan, the server reads up to 30 pages a week. You get an e-"
+"mail only if there is something new."
+msgstr ""
+"Po pierwszym skanowaniu serwer odczytuje do 30 stron tygodniowo. E-maila "
+"otrzymasz tylko wtedy, gdy pojawi się coś nowego."
 
 #: src/admin/pages/settings.jsx
 msgid "This address is not complete. Example: info@yourshop.com"
@@ -9864,6 +11603,18 @@ msgid "Forms, checkout and registration"
 msgstr "Formularze, kasa i rejestracja"
 
 #: src/admin/pages/settings.jsx
+msgid "Count how often the banner is shown"
+msgstr "Licz, jak często pokazywany jest baner"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Only a number per day, so that you see how many people answer. Nothing about "
+"the visitor is stored."
+msgstr ""
+"Tylko liczba na dzień, aby było widać, ile osób odpowiada. Nic o "
+"odwiedzającym nie jest zapisywane."
+
+#: src/admin/pages/settings.jsx
 msgid "Move settings to another site"
 msgstr "Przenieś ustawienia do innej witryny"
 
@@ -9927,6 +11678,31 @@ msgstr ""
 "dowody: możesz później musieć je okazać."
 
 #: src/admin/pages/settings.jsx
+msgid "Nothing held back so far."
+msgstr "Na razie niczego nie wstrzymano."
+
+#: src/admin/pages/settings.jsx
+msgid "Held back lately"
+msgstr "Ostatnio wstrzymane"
+
+#. translators: 1: service, 2: page, 3: day
+#: src/admin/pages/settings.jsx
+msgid "%1$s, on %2$s, %3$s"
+msgstr "%1$s, na stronie %2$s, %3$s"
+
+#: src/admin/pages/settings.jsx
+msgid "Report copied"
+msgstr "Raport skopiowany"
+
+#: src/admin/pages/settings.jsx
+msgid "Copy a report for support"
+msgstr "Kopiuj raport dla pomocy technicznej"
+
+#: src/admin/pages/settings.jsx
+msgid "Report for support"
+msgstr "Raport dla pomocy technicznej"
+
+#: src/admin/pages/settings.jsx
 msgid "Code of your own"
 msgstr "Własny kod"
 
@@ -9965,6 +11741,42 @@ msgstr "Po zapisaniu wrócą skrypty dodane wcześniej."
 #: src/admin/pages/settings.jsx
 msgid "Open your scripts"
 msgstr "Otwórz swoje skrypty"
+
+#: src/admin/pages/settings.jsx
+msgid "Cookies from your server"
+msgstr "Pliki cookie z twojego serwera"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"A few plugins set cookies on the server, where blocking the page does not "
+"reach. Turn this on if the trial of a first visit finds one."
+msgstr ""
+"Kilka wtyczek zapisuje pliki cookie na serwerze, dokąd nie sięga blokowanie "
+"strony. Włącz tę opcję, jeśli próba pierwszej wizyty wykryje taki plik."
+
+#: src/admin/pages/settings.jsx
+msgid "Hold back cookies sent by your server"
+msgstr "Wstrzymuj pliki cookie wysyłane przez serwer"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Only cookies of services in your list that need permission. Logins, carts "
+"and payments always pass."
+msgstr ""
+"Tylko pliki cookie usług z twojej listy, które wymagają zgody. Logowanie, "
+"koszyk i płatności zawsze działają."
+
+#: src/admin/pages/settings.jsx
+msgid "If you ask for help"
+msgstr "Gdy prosisz o pomoc"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Versions, settings and results of the checks, to paste in a message. No "
+"visitor data, no address, no key."
+msgstr ""
+"Wersje, ustawienia i wyniki kontroli do wklejenia w wiadomości. Bez danych "
+"odwiedzających, adresów i kluczy."
 
 #: src/admin/pages/settings.jsx
 msgid "Behaviour"
@@ -10505,10 +12317,6 @@ msgid "already up to date"
 msgstr "już aktualny"
 
 #: src/admin/pages/setup.jsx
-msgid "published"
-msgstr "opublikowano"
-
-#: src/admin/pages/setup.jsx
 msgid "%d service added"
 msgid_plural "%d services added"
 msgstr[0] "Dodano %d usługę"
@@ -10773,6 +12581,36 @@ msgstr "Zablokowana treść: wczytaj raz"
 #: includes/i18n/texts.php
 msgid "Blocked content: always allow"
 msgstr "Zablokowana treść: zawsze zezwalaj"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Versions by country: the general one"
+msgstr "Wersje według kraju: ogólna"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Versions by country: version you are reading"
+msgstr "Wersje według kraju: wersja, którą czytasz"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Versions by country: open the list"
+msgstr "Wersje według kraju: otwarcie listy"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Versions by country: chosen automatically"
+msgstr "Wersje według kraju: wybrana automatycznie"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Versions by country: suggestion"
+msgstr "Wersje według kraju: propozycja"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Versions by country: link of the suggestion"
+msgstr "Wersje według kraju: link w propozycji"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
@@ -11561,6 +13399,11 @@ msgstr "Prawo do skargi, odstąpienie od umowy"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
+msgid "Appeal, for people in the United States"
+msgstr "Odwołanie, dla osób w Stanach Zjednoczonych"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
 msgid "Message: subject"
 msgstr "Wiadomość: temat"
 
@@ -11706,8 +13549,219 @@ msgstr "Weryfikacja antybotowa: bez JavaScriptu"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
+msgid "Link, with the other name"
+msgstr "Link, z drugą nazwą"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Title of the window"
+msgstr "Tytuł okna"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Text of the window"
+msgstr "Tekst okna"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Switch"
+msgstr "Przełącznik"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "State: opted out"
+msgstr "Stan: wniesiono sprzeciw"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "State: not opted out"
+msgstr "Stan: nie wniesiono sprzeciwu"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "State: the browser asked for it by itself"
+msgstr "Stan: przeglądarka sama wysłała sprzeciw"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Title when somebody wants to undo the opt-out"
+msgstr "Tytuł, gdy ktoś chce cofnąć sprzeciw"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Text when somebody wants to undo the opt-out"
+msgstr "Tekst, gdy ktoś chce cofnąć sprzeciw"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Button: undo the opt-out"
+msgstr "Przycisk: cofnij sprzeciw"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Button: stay opted out"
+msgstr "Przycisk: zachowaj sprzeciw"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Button: close"
+msgstr "Przycisk: zamknij"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "First screen: who and what"
+msgstr "Pierwszy ekran: kto i co"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "First screen: link to the vendors"
+msgstr "Pierwszy ekran: link do dostawców"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "First screen: legitimate interest"
+msgstr "Pierwszy ekran: prawnie uzasadniony interes"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "First screen: link to object"
+msgstr "Pierwszy ekran: link do sprzeciwu"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "First screen: where it counts"
+msgstr "Pierwszy ekran: gdzie obowiązuje"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Title of the second screen"
+msgstr "Tytuł drugiego ekranu"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Purposes"
+msgstr "Cele"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Special features"
+msgstr "Funkcje specjalne"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Special purposes"
+msgstr "Cele specjalne"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Services outside the framework"
+msgstr "Usługi spoza systemu"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Services outside the framework: note"
+msgstr "Usługi spoza systemu: uwaga"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Switch: consent"
+msgstr "Przełącznik: zgoda"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Switch: legitimate interest"
+msgstr "Przełącznik: prawnie uzasadniony interes"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendors of a purpose"
+msgstr "Dostawcy danego celu"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Open the details"
+msgstr "Otwarcie szczegółów"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Examples"
+msgstr "Przykłady"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "How long the choice is kept"
+msgstr "Jak długo pamiętany jest wybór"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: data"
+msgstr "Dostawca: dane"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: retention"
+msgstr "Dostawca: okres przechowywania"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: retention, title"
+msgstr "Dostawca: okres przechowywania, tytuł"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: cookies"
+msgstr "Dostawca: pliki cookie"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: cookies are renewed"
+msgstr "Dostawca: odnawianie plików cookie"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: other storage"
+msgstr "Dostawca: inne przechowywanie"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: link on legitimate interest"
+msgstr "Dostawca: link o prawnie uzasadnionym interesie"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Vendor: link on storage"
+msgstr "Dostawca: link o przechowywaniu"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Button: back"
+msgstr "Przycisk: wstecz"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
 msgid "Line shown when the services changed"
 msgstr "Wiersz pokazywany po zmianie usług"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Small notice, shown when a content blocker stops the normal one"
+msgstr ""
+"Mały komunikat, pokazywany, gdy program blokujący treści zatrzymuje zwykły"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Blocked content without buttons: text"
+msgstr "Zablokowana treść bez przycisków: tekst"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Blocked content without buttons: link"
+msgstr "Zablokowana treść bez przycisków: link"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Blocked content without buttons, when the service has no name"
+msgstr "Zablokowana treść bez przycisków, gdy usługa nie ma nazwy"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php

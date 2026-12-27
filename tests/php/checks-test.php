@@ -123,6 +123,46 @@ $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.7';
 wpog_eq( 'warn', $status( 'proxy' ), 'visitors behind one address are noticed' );
 unset( $_SERVER['HTTP_X_FORWARDED_FOR'] );
 
+// Other banners, payments, captcha and the theme, as the scan met them.
+$scan = WPOG_Scanner::table();
+wpog_own_table( $scan );
+$base = $status( 'other_plugins' );
+WPOG_Services::activate( 'cookiebot', 'scan' );
+$row = array_column( WPOG_Checks::run()['items'], null, 'id' )['other_plugins'];
+wpog_ok( 'warn' === $row['status'] && false !== strpos( $row['why'], 'Cookiebot' ), 'a second banner met by the scan is noticed' );
+WPOG_Services::forget( 'cookiebot' );
+WPOG_Services::activate( 'iubenda', 'scan' );
+wpog_eq( $base, $status( 'other_plugins' ), 'a policy kept at iubenda is no banner' );
+WPOG_Scanner::ingest( home_url( '/' ), array( array( 'type' => 'inline', 'value' => 'iubenda' ) ) );
+wpog_eq( 'warn', $status( 'other_plugins' ), 'its code in the page is' );
+WPOG_Services::forget( 'iubenda' );
+if ( class_exists( 'WooCommerce' ) ) {
+	wpog_eq( array( '', '' ), array( (string) $status( 'captcha_checkout' ), (string) $status( 'payment_everywhere' ) ), 'nothing to say about payments' );
+	WPOG_Scanner::ingest( wc_get_page_permalink( 'checkout' ), array( array( 'type' => 'script', 'value' => 'https://www.google.com/recaptcha/api.js' ), array( 'type' => 'script', 'value' => 'https://js.stripe.com/v3/' ) ) );
+	wpog_eq( array( 'warn', '' ), array( $status( 'captcha_checkout' ), (string) $status( 'payment_everywhere' ) ), 'a captcha that waits at the checkout' );
+	$plain = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Chi siamo', 'post_content' => 'x' ) );
+	WPOG_Scanner::ingest( get_permalink( $plain ), array( array( 'type' => 'script', 'value' => 'https://js.stripe.com/v3/' ) ) );
+	wpog_eq( 'info', $status( 'payment_everywhere' ), 'a payment service on a page that sells nothing' );
+	wp_delete_post( $plain, true );
+}
+$wpdb->query( "DELETE FROM $scan" );
+add_filter( 'pre_option_' . WPOG_Theme_Scripts::OPTION, $theme = function () {
+	return array( 'theme' => get_stylesheet(), 'scripts' => array( 'theme-main' => 'google-maps' ) );
+} );
+wpog_eq( 'info', $status( 'theme_scripts' ), 'a theme script that expects a map' );
+remove_filter( 'pre_option_' . WPOG_Theme_Scripts::OPTION, $theme );
+
+// Scripts of the theme do not wait only because of a library.
+$s = wp_scripts();
+wp_register_script( 't-maps', 'https://maps.googleapis.com/maps/api/js?key=x', array(), null );
+wp_register_script( 't-main', get_stylesheet_directory_uri() . '/main.js', array( 't-maps' ), null );
+wp_register_script( 't-other', plugins_url( 'x/other.js' ), array( 't-maps' ), null );
+wpog_eq( array( null, 'google-maps', 'google-maps', null ), array( WPOG_Theme_Scripts::release( 'google-maps', 't-main' ), WPOG_Theme_Scripts::release( 'google-maps', 't-other' ), WPOG_Theme_Scripts::release( 'google-maps', 't-maps' ), WPOG_Theme_Scripts::release( null, 't-main' ) ), 'only the script of the theme is let through' );
+remove_action( 'shutdown', array( 'WPOG_Theme_Scripts', 'remember' ) );
+foreach ( array( 't-maps', 't-main', 't-other' ) as $h ) {
+	wp_deregister_script( $h );
+}
+
 // Late requests and old links.
 $wpdb->insert( WPOG_Requests::table(), array( 'reference' => 'TEST-CHECK', 'type' => 'access', 'status' => 'new', 'received_at' => '2026-01-01 00:00:00', 'due_at' => '2026-02-01 00:00:00' ) );
 $request = $wpdb->insert_id;
@@ -148,7 +188,7 @@ if ( class_exists( 'WooCommerce' ) ) {
 	$is( array( 'accessibility' => '' ), array( 'small_business' => 'yes' ), 'very small businesses are exempt' );
 	$is( array( 'cancel_button' => 'warn', 'mediator' => 'info', 'guarantee_period' => '' ), array( 'country' => 'DE', 'sells' => array( 'subscriptions' ) ), 'German subscriptions' );
 	$is( array( 'cancel_button' => '', 'mediator' => '' ), array( 'country' => 'DE', 'adr_takes_part' => 'no' ), 'German shop without subscriptions that answered' );
-	$is( array( 'guarantee_period' => 'info', 'order_retention' => 'info', 'mediator' => '' ), array( 'country' => 'AT' ), 'periods we do not know' );
+	$is( array( 'guarantee_period' => 'info', 'order_retention' => 'info', 'mediator' => '' ), array( 'country' => 'GR' ), 'periods we do not know' );
 	$is( array( 'order_retention' => '' ), array( 'country' => 'AT', 'retention' => array( 'orders' => 84 ) ), 'period entered by the owner' );
 	$is( array( 'guarantee_notice' => '', 'guarantee_period' => '', 'cancel_button' => '', 'mediator' => '', 'accessibility' => '' ), array( 'country' => 'DE', 'sells_to' => 'business', 'sells' => array( 'physical', 'subscriptions' ) ), 'a shop for companies' );
 	$with( array( 'country' => 'FR', 'adr_name' => '', 'adr_address' => '', 'adr_url' => '' ) );

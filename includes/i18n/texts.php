@@ -55,6 +55,14 @@ return array(
 	'embed_once'        => $wpog_t( 'embeds', 'Blocked content: load once', 'Show this time', 'Mostra solo ora' ),
 	'embed_always'      => $wpog_t( 'embeds', 'Blocked content: always allow', 'Always allow “{category}”', 'Consenti sempre “{category}”' ),
 
+	// Versions of the documents for single countries.
+	'edition_general'   => $wpog_t( 'documents', 'Versions by country: the general one', 'General version', 'Versione generale' ),
+	'edition_for'       => $wpog_t( 'documents', 'Versions by country: version you are reading', 'Version for {country}', 'Versione per {country}' ),
+	'edition_choose'    => $wpog_t( 'documents', 'Versions by country: open the list', 'Choose another country', 'Scegli un altro Paese' ),
+	'edition_found'     => $wpog_t( 'documents', 'Versions by country: chosen automatically', 'Chosen from the country you are connected from.', 'Scelta in base al Paese da cui ti colleghi.' ),
+	'edition_offer'     => $wpog_t( 'documents', 'Versions by country: suggestion', 'There is a version for {country}.', 'C’è una versione per {country}.' ),
+	'edition_read'      => $wpog_t( 'documents', 'Versions by country: link of the suggestion', 'Read it', 'Leggila' ),
+
 	// Forms.
 	'consent_required'  => $wpog_t( 'forms', 'Default error message', 'Tick this box to continue.', 'Spunta questa casella per continuare.' ),
 	'optional'          => $wpog_t( 'forms', 'Optional marker', 'optional', 'facoltativo' ),

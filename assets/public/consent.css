@@ -9,7 +9,7 @@
 @layer ui, lock;
 
 @layer ui {
-	:host(wpog-ui) {
+	:host(:not(.wpog-embed)) {
 		all: initial !important;
 		font-family: inherit !important;
 		position: relative !important;
@@ -352,7 +352,7 @@
 
 	/* Blocked embeds */
 
-	:host(:not(wpog-ui)) { display: grid !important; }
+	:host(.wpog-embed) { display: grid !important; }
 	.wpog-under, .wpog-embed { grid-area: 1 / 1; min-width: 0; }
 	.wpog-under { visibility: hidden; }
 	.wpog-embed { display: grid; place-items: center; container-type: inline-size; min-height: 180px; border-radius: min(var(--wpog-radius), 16px); overflow: auto; }

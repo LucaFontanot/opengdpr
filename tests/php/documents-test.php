@@ -100,7 +100,10 @@ $says( 'terms', array( 'country' => 'NL' ), 'legge olandese', 'Dutch law sets no
 $says( 'terms', array( 'country' => 'PL' ), 'entro 14 giorni, per email o su carta', 'the complaint is considered accepted', 'Poland: answer to complaints' );
 $says( 'terms', array( 'country' => 'DE', 'adr_takes_part' => 'no' ), 'né disposti a partecipare', 'neither obliged nor willing', 'Germany: no arbitration' );
 $says( 'terms', array( 'country' => 'FR', 'adr_name' => 'Médiateur Exemple', 'adr_address' => '1 rue Exemple' ), 'vizi nascosti', 'consumer mediator: Médiateur Exemple, 1 rue Exemple', 'France: mediator and hidden defects' );
-$says( 'terms', array( 'country' => 'SE' ), 'salvo periodi più lunghi', 'unless the law of your country provides for a longer period', 'another country: general text' );
+$says( 'terms', array( 'country' => 'GR' ), 'salvo periodi più lunghi', 'unless the law of your country provides for a longer period', 'another country: general text' );
+$says( 'terms', array( 'country' => 'SE' ), 'entro tre anni dalla consegna', 'within two months of discovering it', 'Sweden: three years', 'within two years' );
+$says( 'terms', array( 'country' => 'FI' ), 'la legge non fissa una durata', 'the law sets no single period', 'Finland: no fixed period', 'within two years' );
+$says( 'terms', array( 'country' => 'DE' ), 'dodici mesi in più, una sola volta', 'twelve months longer, once only', 'Germany: guarantee after a repair' );
 $says( 'terms', array( 'country' => 'GB', 'uk_law' => 'scotland' ), 'diritto della Scozia', 'the law of Scotland', 'Scotland has its own law', 'England and Wales.' );
 $says( 'terms', array( 'country' => 'IT', 'sells' => array( 'digital' ) ), 'I contenuti e i servizi digitali devono', 'within two years of supply', 'digital content alone', 'must also conform' );
 $says( 'terms', array( 'country' => 'IT', 'accessibility_url' => 'https://example.test/a11y' ), 'pagina sull’accessibilità', 'accessibility page', 'accessibility page' );

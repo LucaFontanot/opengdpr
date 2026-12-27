@@ -17,15 +17,21 @@ class WPOG_Checks {
 	const CHECKS = array(
 		// Area => checks, in the order they are listed.
 		'banner'    => array( 'banner_on', 'reject', 'close', 'reopen', 'consent_duration' ),
-		'services'  => array( 'blocking', 'unknown_trackers', 'scan_age', 'advanced_mode', 'remote_fonts', 'avatars' ),
+		'services'  => array( 'blocking', 'first_visit', 'unknown_trackers', 'scan_age', 'advanced_mode', 'remote_fonts', 'avatars', 'captcha_checkout', 'payment_everywhere', 'theme_scripts' ),
 		'documents' => array( 'privacy_page', 'cookie_page', 'terms_page', 'withdrawal_page', 'own_texts', 'odr_link' ),
 		'profile'   => array( 'details' ),
 		'consents'  => array( 'forms', 'registration', 'mandatory_consent', 'broken_links', 'newsletter' ),
 		'shop'      => array( 'checkout_terms', 'withdrawal_function', 'order_button', 'guarantee_notice', 'guarantee_period', 'cancel_button', 'mediator', 'accessibility' ),
 		'requests'  => array( 'requests_page', 'requests_overdue' ),
 		'records'   => array( 'proof', 'retention', 'order_retention' ),
-		'site'      => array( 'https', 'proxy', 'other_plugins', 'processors', 'beyond_checks' ),
+		'site'      => array( 'https', 'proxy', 'tables', 'cron', 'cache_plugin', 'other_plugins', 'processors', 'beyond_checks' ),
 	);
+
+	/** Services that show a banner of their own. The host of iubenda also serves policies, so only its plugin or its code counts. */
+	const CONSENT_TOOLS = array( 'iubenda', 'cookiebot', 'usercentrics', 'cookieyes', 'onetrust', 'didomi', 'axeptio', 'osano', 'termly', 'consentmanager', 'cookie-information', 'civic-cookie-control', 'cookiehub', 'cookiefirst', 'cookie-script', 'trustcommander', 'sirdata-cmp', 'inmobi-cmp', 'sourcepoint', 'trustarc', 'complianz', 'real-cookie-banner', 'cookie-notice', 'gdpr-cookie-compliance', 'wplp-cookie-consent' );
+
+	const PAYMENTS = array( 'paypal', 'stripe', 'klarna', 'satispay', 'nexi', 'scalapay', 'mollie', 'amazon-pay', 'google-pay', 'adyen', 'braintree', 'square', 'sumup' );
+	const CAPTCHAS = array( 'recaptcha', 'hcaptcha', 'turnstile' );
 
 	/** Without these the site breaks a basic rule for every visitor. */
 	const ESSENTIAL = array( 'banner_on', 'blocking', 'privacy_page', 'cookie_page', 'https', 'mandatory_consent', 'withdrawal_function', 'terms_page', 'details' );
@@ -224,7 +230,7 @@ class WPOG_Checks {
 	}
 
 	private static function fix_consent_duration() {
-		WPOG_Settings::update( 'general', array( 'consent_duration' => 190 ) );
+		WPOG_Settings::update( 'general', array( 'consent_duration' => 184 ) );
 	}
 
 	/* ---------------------------------------------------------- Services */
@@ -239,6 +245,62 @@ class WPOG_Checks {
 
 	private static function fix_blocking() {
 		WPOG_Settings::update( 'general', array( 'blocking' => 1 ) );
+	}
+
+	/** What a page did before the choice or after a refusal, seen from the server and in a browser. */
+	/** Blocking works on the page, so a cookie sent along with it needs the other setting. */
+	private static function by_server( $items ) {
+		if ( WPOG_Settings::get( 'general', 'server_cookies' ) || ! wp_list_filter( $items, array( 'level' => 'fail', 'type' => 'cookie', 'view' => 'server' ) ) ) {
+			return '';
+		}
+		return ' ' . __( 'Your own server sends a cookie: switch on “Hold back cookies sent by your server” in the settings, under Advanced.', 'opengdpr' );
+	}
+
+	private static function check_first_visit() {
+		if ( ! WPOG_Settings::get( 'general', 'enabled' ) || ! WPOG_Settings::get( 'general', 'blocking' ) ) {
+			// Other checks already say so.
+			return null;
+		}
+		$r   = WPOG_First_Visit::result();
+		$law = self::law( 'Art. 122 D.Lgs. 196/2003', 'Art. 5(3) Directive 2002/58/EC', 'PECR, regulation 6' );
+		$try = self::link( __( 'Try a first visit', 'opengdpr' ), admin_url( 'admin.php?page=wpog#first-visit' ) );
+		switch ( $r['state'] ) {
+			case 'never':
+				return self::row( 'info', __( 'Nobody has tried a first visit yet', 'opengdpr' ), __( 'We open a few pages as somebody who has not chosen yet, then as somebody who refused, and see what leaves the site all the same.', 'opengdpr' ), '', $try );
+			case 'old':
+				return self::row( 'info', __( 'The last trial of a first visit is old', 'opengdpr' ), __( 'The plugin or the site may have changed since then.', 'opengdpr' ), '', $try );
+			case 'stale':
+				return self::row( 'fail', __( 'Your cache serves an old copy of the pages', 'opengdpr' ), __( 'Visitors get pages stored before your last changes, and the notice may not work on them. Empty the caches. If this comes back, the copy is kept by your host or by a network in front of the site.', 'opengdpr' ), $law, self::auto( __( 'Empty the caches', 'opengdpr' ) ) );
+			case 'fail':
+				$names = wp_list_pluck( wp_list_filter( $r['items'], array( 'level' => 'fail' ) ), 'name' );
+				return $names
+					/* translators: %s: names of services */
+					? self::row( 'fail', __( 'Something starts before the choice', 'opengdpr' ), sprintf( __( 'On a first visit, or after a refusal, we saw %s at work. The list below shows where.', 'opengdpr' ), self::names( $names ) ) . self::by_server( $r['items'] ), $law, $try )
+					: self::row( 'fail', __( 'The cookie notice does not work on some pages', 'opengdpr' ), self::notice_fault( $r['faults'][0]['fault'] ), $law, $try );
+			case 'info':
+				/* translators: %s: hosts or names of cookies */
+				return self::row( 'info', __( 'On a first visit there are things we do not know', 'opengdpr' ), sprintf( __( 'They may be harmless, but only you can tell: %s.', 'opengdpr' ), self::names( wp_list_pluck( $r['items'], 'value' ) ) ), '', self::page( __( 'Say what they are', 'opengdpr' ), 'wpog-services#scan' ) );
+		}
+		return self::ok( __( 'Nothing starts before the choice on the pages we tried', 'opengdpr' ) );
+	}
+
+	private static function notice_fault( $fault ) {
+		$texts = array(
+			'none'    => __( 'Our script is not in the page. Another plugin or the cache may have removed it.', 'opengdpr' ),
+			'twice'   => __( 'Our script is in the page twice. Look for another copy of the plugin or for a cache that joins pages.', 'opengdpr' ),
+			'late'    => __( 'Other scripts run before ours, or a plugin delays it. Exclude “wpog-gate” from the options that delay, defer or merge scripts.', 'opengdpr' ),
+			'notice'  => __( 'The script that shows the notice is missing or delayed. Exclude “opengdpr” from the options that delay, defer or merge scripts.', 'opengdpr' ),
+			'missing' => __( 'The script that shows the notice did not run. Another script may have failed before it, or a plugin delays it.', 'opengdpr' ),
+			'hidden'  => __( 'The notice is in the page but nobody can see it. Something covers it, or a style of the theme hides it.', 'opengdpr' ),
+		);
+		return isset( $texts[ $fault ] ) ? $texts[ $fault ] : '';
+	}
+
+	private static function fix_first_visit() {
+		WPOG_Caches::purge();
+		foreach ( WPOG_First_Visit::result()['pages'] as $url ) {
+			WPOG_First_Visit::read( $url );
+		}
 	}
 
 	private static function check_unknown_trackers() {
@@ -285,6 +347,79 @@ class WPOG_Checks {
 
 	private static function fix_advanced_mode() {
 		WPOG_Settings::update( 'general', array( 'consent_mode_advanced' => 0 ) );
+	}
+
+	/** Pages where the last scan met one of these services: { service: addresses }. */
+	private static function met_on( $slugs ) {
+		$out = array();
+		foreach ( WPOG_Scanner::findings() as $f ) {
+			if ( 'resolved' === $f['status'] && in_array( $f['service'], $slugs, true ) ) {
+				$out[ $f['service'] ] = array_unique( array_merge( isset( $out[ $f['service'] ] ) ? $out[ $f['service'] ] : array(), $f['pages'] ) );
+			}
+		}
+		return $out;
+	}
+
+	/** Who refuses must still be able to buy. */
+	private static function check_captcha_checkout() {
+		if ( ! function_exists( 'wc_get_page_permalink' ) || wc_get_page_id( 'checkout' ) < 1 ) {
+			return null;
+		}
+		$path = function ( $url ) {
+			return untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		};
+		$checkout = $path( wc_get_page_permalink( 'checkout' ) );
+		$waiting  = array();
+		foreach ( self::met_on( self::CAPTCHAS ) as $slug => $pages ) {
+			if ( WPOG_Services::needs_consent( $slug ) && in_array( $checkout, array_map( $path, $pages ), true ) ) {
+				$waiting[] = WPOG_Services::get( $slug )['name'];
+			}
+		}
+		if ( ! $waiting ) {
+			return null;
+		}
+		/* translators: %s: names of services */
+		return self::row( 'warn', __( 'Who refuses cookies may not be able to buy', 'opengdpr' ), sprintf( __( 'On the checkout we met %s, which waits for permission. If the shop asks for that answer, the order of somebody who refused cannot be sent. Try it in a private window. If it fails, take this protection away from the checkout or use one that stores nothing.', 'opengdpr' ), self::names( $waiting ) ), '', self::page( __( 'See the service', 'opengdpr' ), 'wpog-services' ) );
+	}
+
+	/** Paying needs the service only where something is paid. */
+	private static function check_payment_everywhere() {
+		if ( ! function_exists( 'wc_get_page_id' ) ) {
+			return null;
+		}
+		$paid = array();
+		foreach ( array( 'shop', 'cart', 'checkout', 'myaccount' ) as $page ) {
+			$paid[] = wc_get_page_id( $page );
+		}
+		$names = array();
+		foreach ( self::met_on( self::PAYMENTS ) as $slug => $pages ) {
+			foreach ( $pages as $url ) {
+				$id = url_to_postid( $url );
+				// Nothing is said of archives and other pages that cannot be recognised.
+				if ( $id && ! in_array( $id, $paid, true ) && in_array( get_post_type( $id ), array( 'post', 'page' ), true ) && ! has_shortcode( get_post( $id )->post_content, 'woocommerce_checkout' ) ) {
+					$names[] = WPOG_Services::get( $slug )['name'];
+					break;
+				}
+			}
+		}
+		if ( ! $names ) {
+			return null;
+		}
+		/* translators: %s: names of payment services */
+		return self::row( 'info', __( 'A payment service loads where nothing is paid', 'opengdpr' ), sprintf( __( '%s loads also on pages without a cart or a checkout. It counts as necessary only for paying: look in the options of its plugin for the pages where its buttons and messages appear.', 'opengdpr' ), self::names( $names ) ), self::law( 'Art. 122 D.Lgs. 196/2003', 'Art. 5(3) Directive 2002/58/EC', 'PECR, regulation 6' ) );
+	}
+
+	private static function check_theme_scripts() {
+		$scripts = WPOG_Theme_Scripts::known();
+		if ( ! $scripts ) {
+			return null;
+		}
+		$names = array_map( function ( $slug ) {
+			$s = WPOG_Services::get( $slug );
+			return $s ? $s['name'] : $slug;
+		}, $scripts );
+		/* translators: 1: names of scripts, 2: names of services */
+		return self::row( 'info', __( 'Your theme expects a service that waits for permission', 'opengdpr' ), sprintf( __( 'The scripts %1$s of your theme run at once, so that menus work, while %2$s waits. Before the choice, look at a page with a map or similar content in a private window: if something else does not work, tell the maker of the theme.', 'opengdpr' ), self::names( array_keys( $scripts ) ), self::names( $names ) ) );
 	}
 
 	private static function check_remote_fonts() {
@@ -794,6 +929,47 @@ class WPOG_Checks {
 		return self::row( 'warn', __( 'All visitors seem to have the same address', 'opengdpr' ), __( 'Your site is behind a proxy, a cache or a protection service that hides who is visiting. The limits against abuse then count all visitors together and may stop real ones, and some cookie choices are not recorded. Ask your hosting company to pass the address of the visitor on to the site.', 'opengdpr' ), '', self::link( __( 'Open Site Health', 'opengdpr' ), admin_url( 'site-health.php' ) ) );
 	}
 
+	private static function check_tables() {
+		$missing = WPOG_Site_Health::missing_tables();
+		if ( ! $missing ) {
+			return null;
+		}
+		/* translators: %s: names of database tables */
+		return self::row( 'fail', __( 'A part of the database is missing', 'opengdpr' ), sprintf( __( 'Proofs or requests cannot be stored. Missing: %s. If you moved the site, these tables were left out of the copy.', 'opengdpr' ), self::names( $missing ) ), '', self::auto( __( 'Create them again', 'opengdpr' ) ) );
+	}
+
+	private static function fix_tables() {
+		foreach ( WPOG_Core::TABLE_OWNERS as $class ) {
+			call_user_func( array( $class, 'install' ) );
+		}
+		return true;
+	}
+
+	/** Old proofs are deleted, and reminders leave, only if the tasks of WordPress run. */
+	private static function check_cron() {
+		$next = wp_next_scheduled( 'wpog_daily_event' );
+		if ( ! $next || $next > time() - 2 * DAY_IN_SECONDS ) {
+			return null;
+		}
+		return self::row( 'warn', __( 'The daily maintenance does not run', 'opengdpr' ), __( 'Old proofs are not deleted and reminders about requests do not leave. WordPress starts these tasks when somebody visits the site, or your host does it. Ask your hosting company to check the scheduled tasks (cron) of WordPress.', 'opengdpr' ), '', self::link( __( 'Open Site Health', 'opengdpr' ), admin_url( 'site-health.php' ) ) );
+	}
+
+	/** Only when a cache refused: visitors would go on getting old pages. */
+	private static function check_cache_plugin() {
+		$last = WPOG_Caches::last();
+		$bad  = isset( $last['caches'] ) ? wp_list_pluck( wp_list_filter( $last['caches'], array( 'ok' => false ) ), 'name' ) : array();
+		if ( ! $bad ) {
+			return null;
+		}
+		/* translators: %s: names of cache plugins */
+		return self::row( 'warn', __( 'A cache could not be emptied', 'opengdpr' ), sprintf( __( 'After your last change, %s did not drop the stored pages, so visitors may still get the old ones. Empty it by hand in its own settings.', 'opengdpr' ), self::names( $bad ) ), '', self::auto( __( 'Try again', 'opengdpr' ) ) );
+	}
+
+	private static function fix_cache_plugin() {
+		WPOG_Caches::purge();
+		return true;
+	}
+
 	private static function check_other_plugins() {
 		if ( ! function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -805,11 +981,37 @@ class WPOG_Checks {
 				$found[] = $data['Name'];
 			}
 		}
+		$fix = self::link( __( 'Open the plugins', 'opengdpr' ), admin_url( 'plugins.php' ) );
+		// Then those known by the files or the code of their maker.
+		foreach ( self::CONSENT_TOOLS as $slug ) {
+			$s = WPOG_Services::get( $slug );
+			if ( ! $s ) {
+				continue;
+			}
+			$files = array_filter( $s['plugins'], 'is_plugin_active' );
+			if ( $files ) {
+				$known = get_plugins();
+				$named = array_filter( $files, function ( $file ) use ( $known, $found ) {
+					return isset( $known[ $file ] ) && in_array( $known[ $file ]['Name'], $found, true );
+				} );
+				if ( ! $named ) {
+					$found[] = $s['name'];
+				}
+			} elseif ( $s['active'] && in_array( $s['source'], array( 'scan', 'page' ), true ) && ( 'iubenda' !== $slug || self::has_inline( $slug ) ) ) {
+				$fix     = $found ? $fix : self::page( __( 'See the service', 'opengdpr' ), 'wpog-services' );
+				$found[] = $s['name'];
+			}
+		}
 		if ( ! $found ) {
 			return self::ok( __( 'No other plugin manages cookies', 'opengdpr' ) );
 		}
-		/* translators: %s: plugin names */
-		return self::row( 'warn', __( 'Another plugin seems to manage cookies too', 'opengdpr' ), sprintf( __( 'Two banners confuse visitors, and one may let through what the other blocks. Keep only one of them: %s.', 'opengdpr' ), self::names( $found ) ), '', self::link( __( 'Open the plugins', 'opengdpr' ), admin_url( 'plugins.php' ) ) );
+		/* translators: %s: names of plugins and services */
+		return self::row( 'warn', __( 'Another tool seems to manage cookies too', 'opengdpr' ), sprintf( __( 'Two banners confuse visitors, and one may let through what the other blocks. Keep only one of them: %s.', 'opengdpr' ), self::names( $found ) ), '', $fix );
+	}
+
+	/** Whether the scan met the code of a service written in a page, and not only its address. */
+	private static function has_inline( $slug ) {
+		return (bool) wp_list_filter( WPOG_Scanner::findings(), array( 'type' => 'script', 'value' => $slug, 'service' => $slug ) );
 	}
 
 	private static function check_processors() {

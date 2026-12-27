@@ -46,6 +46,26 @@
 .og-o-todo details li { display: flex; gap: 8px; margin: 0; padding: 4px 0; break-inside: avoid; }
 .og-o-todo details .og-icon { margin-top: 3px; color: var(--ok); }
 
+.og-o-first { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: center; margin-bottom: 20px; padding: 26px 30px; border-radius: var(--r); background: var(--petrol-deep); color: #fff; scroll-margin-top: 60px; }
+.og-app .og-o-first h2 { font-size: 23px; }
+.og-app .og-o-first p { max-width: 68ch; margin: 6px 0 0; color: #cfe2db; }
+.og-app .og-o-first a { color: #fff; }
+.og-o-first .og-btn { background: #fff; color: var(--petrol-deep); }
+.og-o-first .og-btn:hover { background: #dcebe5; }
+.og-o-first .og-btn:focus-visible { outline-color: #fff; }
+.og-o-first__sums, .og-o-first__list, .og-app .og-o-first__more { grid-column: 1 / -1; }
+.og-o-first__sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0; }
+.og-o-first__sums > div { display: flex; flex-wrap: wrap; gap: 4px 26px; padding: 14px 18px; border-radius: 8px; background: rgb(255 255 255 / .09); }
+.og-o-first__sums dt { width: 100%; color: #cfe2db; font-weight: 550; }
+.og-o-first__sums dd { display: flex; gap: 8px; align-items: baseline; margin: 0; }
+.og-o-first__sums strong { font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.og-o-first__sums .is-ok strong { color: #5fd0ad; }
+.og-o-first__sums .is-fail strong { color: #ffb4a0; }
+.og-o-first__list { margin: 0; padding: 0; list-style: none; }
+.og-o-first__list li { margin: 0; padding: 10px 0; border-top: 1px solid rgb(255 255 255 / .18); overflow-wrap: anywhere; }
+.og-app .og-o-first__list code { padding: 0; background: none; color: #fff; font-size: 13.5px; }
+.og-o-first__list span { display: block; color: #cfe2db; font-size: 14px; }
+
 .og-o-pair { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .og-o-pair .og-section { margin: 0; }
 
@@ -78,6 +98,16 @@
 	.og-o-invite { padding-top: 32px; }
 }
 @media (max-width: 782px) {
+	.og-o-first { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }
+	.og-o-first .og-btn { justify-self: start; }
 	.og-o-todo ol > li { grid-template-columns: 22px minmax(0, 1fr); }
 	.og-o-todo ol > li > .og-btn { grid-column: 2; justify-self: start; margin-top: 8px; }
 }
+
+.og-o-answers { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.og-o-answers h3 { margin: 0 0 10px; font-size: 16px; }
+.og-o-answers dl { display: grid; gap: 7px; margin: 0 0 10px; }
+.og-o-answers dl > div { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); gap: 14px; align-items: center; }
+.og-o-answers dd { display: flex; gap: 10px; align-items: center; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.og-o-answers i { flex: 1; overflow: hidden; height: 10px; border-radius: 5px; background: var(--tint); }
+.og-o-answers i b { display: block; height: 100%; border-radius: 5px; }

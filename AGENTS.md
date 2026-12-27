@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Technical map of the **OpenGDPR** plugin, version 2.0.0, for people and automated agents who change the code.
+Technical map of the **OpenGDPR** plugin, version 2.1.0, for people and automated agents who change the code.
 
 ## Self-update rule
 
@@ -48,25 +48,27 @@ includes/
   services/           Library of services, the site's own choices, cookie database, adverts
     connections/      Services that need only an ID: what to ask and the provider's code
   blocker/            Rewriting of the page, the owner's custom scripts
+  geo/                Country of a visitor from the address: lists of networks and their reader
   signals/            Google Consent Mode, WP Consent API
+  advertising/        Signals to providers, purchases, opt-out for the USA, signal of IAB Europe
   frontend/           Cookie and its log, design, banner, links and buttons, external sites
-  scanner/            Search for services and cookies in use
+  scanner/            Search for services and cookies in use, plan of the pages, weekly look
   consents/           Consent boxes, labels, presets, proofs, signature key
   integrations/       Base class and register; one file per host plugin in adapters/
   documents/          Facts about the site, the four documents, versions
   requests/           Requests register, forms, e-mails, withdrawal, account area, privacy tools
   captcha/            Optional check against robots by an outside service
-  checks/             Compliance checks, order button
+  checks/             Compliance checks, order button, trial of a first visit, Site Health
   setup/              Guided setup
   admin/              Menu, page shell, data for the app
-  i18n/texts.php      Catalogue of the texts for visitors
+  i18n/               Catalogue of the texts for visitors; buttons whose words are set by law, in all the languages of the EU
 src/admin/            Sources of the admin app (JSX and CSS)
 assets/
   admin/              Built from src/admin: do not edit app.js and style.css. fonts/ is a source
   public/             Scripts and styles for visitors. consent.min.* and gate.min.js are built
   checkout/           Classic and block checkout, consents in the order screen
 languages/            Translations (section 13)
-tools/                Build, translation, cookie list and version scripts
+tools/                Build, translation, cookie list, country list and version scripts
 tests/                php/ (WP-CLI), e2e/ (Playwright), env/ (test site and scripts of the checks)
 .github/workflows/    Checks and release
 .wordpress-org/       Icons, banners and screenshots for the plugin directory
@@ -97,17 +99,32 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_Services` | Library plus the site's changes and custom services; matches addresses and inline code to a service |
 | `WPOG_Connections` | Services connected with an ID: catalogue, check of the values, code in the page, services loaded twice |
 | `WPOG_Ads` | Places for adverts, `[wpog_ad]` |
+| `WPOG_Advertising` | Settings of the page "Advertising", kind of Google adverts, its checks, data for `advertising.js` |
+| `WPOG_Vendor_Signals` | Repeats the choice to the providers that have a call for it |
+| `WPOG_Conversions` | Purchases, told to the chosen services on the page that thanks for the order |
+| `WPOG_Opt_Out`, `WPOG_GPP` | Opt-out of sale and sharing for the USA, `[wpog_optout]`; the same as a signal for US exchanges |
+| `WPOG_TCF`, `WPOG_GVL` | Signal of IAB Europe, only with the owner's own registration; list of its vendors |
 | `WPOG_Cookie_Database` | Descriptions of cookies: loads the included `includes/services/cookies.json` into its table at installation and once per version of the plugin (`maybe_load()`), then takes from the Open Cookie Database only what is new or changed |
 | `WPOG_Blocker`, `WPOG_HTML` | Rewrite the finished page; print `gate.js` and its configuration |
 | `WPOG_Scripts` | The owner's own snippets, each with a category |
 | `WPOG_Signals` | Consent signals for Google tags and the WP Consent API |
 | `WPOG_Consent` | Cookie format, `POST /consent`, list and export of cookie choices |
 | `WPOG_Logger` | Table of cookie choices; shortens IP addresses |
+| `WPOG_Notices` | Copies of the cookie notice as visitors saw it, one per different content and language |
 | `WPOG_Design` | CSS variables from the design settings, ready-made designs, contrast |
 | `WPOG_Public` | Banner script and style, preview, `[wpog_settings]`, `[wpog_cookie_table]` |
 | `WPOG_Links` | Links and buttons to the preferences and the legal pages, row in the footer, entries for menus, data of the page "Buttons & codes" |
 | `WPOG_Cross_Domain` | The same banner on the owner's other sites |
 | `WPOG_Scanner` | Reads pages on the server and in a hidden frame of the administrator's browser |
+| `WPOG_Scan_Plan`, `WPOG_Scan_Weekly`, `WPOG_Set_Cookie` | Which pages are read; weekly look by the server, with an e-mail only when there is something new; reader of `Set-Cookie` |
+| `WPOG_Caches` | Empties the page caches of plugins and hosts, remembers what failed |
+| `WPOG_Server_Cookies` | Takes cookies that need consent out of the server's answer, if the owner asks |
+| `WPOG_Theme_Scripts` | Releases scripts of the active theme that waited only because they depend on a blocked one |
+| `WPOG_First_Visit` | What a first visit receives before a choice and after a refusal |
+| `WPOG_Site_Health` | Test in Site Health, report for support, missing tables |
+| `WPOG_Notice_Stats` | Daily counters of the notice |
+| `WPOG_Evidence` | ZIP of the proofs for an authority |
+| `WPOG_CLI` | The `wp opengdpr` commands |
 | `WPOG_Consents`, `WPOG_Label`, `WPOG_Presets` | Consent boxes, their texts with links, ready-made boxes |
 | `WPOG_Consent_Renderer` | Boxes as HTML, validation, signed list of what was shown |
 | `WPOG_Records` | Proof of consent: write, withdraw, search, anonymise, delete when old |
@@ -117,9 +134,13 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_Documents` | The four documents: sections, versions, publishing, block, shortcode |
 | `WPOG_Phrases` | The owner's version of any sentence of the documents: safe HTML, list for the editor, checks before saving |
 | `WPOG_Facts` | What the documents know about the site; retention periods, transfers |
-| `WPOG_National` | What changes with the country of the owner: guarantee, complaints, mediation, age of consent, years for orders, e-mails to customers |
+| `WPOG_National` | What changes with the country of the owner: guarantee, complaints, mediation, age of consent, years for orders, e-mails to customers; what a buyer from another country keeps (`BUYER`), national rules on cookies |
 | `WPOG_Document_Privacy`, `WPOG_Document_Cookie`, `WPOG_Document_Terms`, `WPOG_Document_Withdrawal` | Sections of each document |
 | `WPOG_Document_Instructions` | Official model instructions on withdrawal (Annex I.A of Directive 2011/83/EU), filled in with the facts; the wording is in `includes/documents/withdrawal-instructions.php` |
+| `WPOG_Editions` | Versions of the documents for single countries: which exist, address of each, which one a visitor or an order gets, chooser in the page |
+| `WPOG_Document_Reader` | The section that an edition adds for the people of its country |
+| `WPOG_World` | Privacy laws outside Europe (`LAWS`): rights, days to answer, appeal, age, authority; the part for the United States with categories, sale and sharing |
+| `WPOG_Geo`, `WPOG_Geo_Database` | Country, and for the USA and Canada the state, of a visitor; reader of the `.dat` lists |
 | `WPOG_Requests` | Register of requests: workflow, deadlines, reminders |
 | `WPOG_Request_Dates`, `WPOG_Request_Form`, `WPOG_Request_Mail` | Legal dates and holidays; public form, blocks, built-in addresses; e-mails |
 | `WPOG_Withdrawal`, `WPOG_Withdrawal_Form`, `WPOG_Withdrawal_Admin` | Online withdrawal: rules; public steps; exceptions and order screen |
@@ -130,7 +151,7 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_Setup` | Detects what the site has, asks the rest, applies the answers |
 | `WPOG_Admin` | Menu "OpenGDPR", page shell, `window.wpogAdmin` |
 
-Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (Connect services), `wpog-codes` (Buttons & codes), `wpog-consents`, `wpog-documents`, `wpog-requests`, `wpog-records`, `wpog-settings`, and `wpog-setup`, which is not in the menu. The pages are in `src/admin/pages/`, shared parts in `src/admin/ui/`.
+Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (Connect services), `wpog-advertising`, `wpog-codes` (Buttons & codes), `wpog-consents`, `wpog-documents`, `wpog-requests`, `wpog-records`, `wpog-settings`, and `wpog-setup`, which is not in the menu. The pages are in `src/admin/pages/`, shared parts in `src/admin/ui/`.
 
 ### Multilingual plugins
 
@@ -155,11 +176,13 @@ All have the site prefix. Dates are in UTC, except `wpog_consent_log`, which use
 
 | Table | Owner | Content |
 |---|---|---|
-| `wpog_consent_log` | `WPOG_Logger` | Cookie choices: random id, categories, services (`allowed.~refused`; empty in rows older than 2.0.4), action, policy version, shortened IP, browser |
+| `wpog_consent_log` | `WPOG_Logger` | Cookie choices: random id, categories, services (`allowed.~refused`; empty in rows older than 2.0.4), action, policy version, shortened IP, browser. Also `given_at` (UTC), `method` (`accept`, `refuse`, `close`, `preferences`, `embed`, `api`, `small`), `notice`, `page` (path only), `site`, `gpc`, `late`, `country`, `region`: a new column is one line in `WPOG_Logger::CONTEXT` |
+| `wpog_notices` | `WPOG_Notices` | Content of each notice shown (texts, services, purposes, colours) with its SHA-256 hash. Copies older than 90 days that no proof names are deleted, except the latest of each language |
 | `wpog_records` | `WPOG_Records` | Proofs: item and version, kind, purpose, action, exact text, documents with version and hash, place, order or entry, person as a pseudonym, language |
 | `wpog_requests` | `WPOG_Requests` | Requests and withdrawals: reference, type, status, channel, person, statement with hash, log, dates. `owed` holds the messages still to send (`OWES_RECEIPT`, `OWES_NOTICE`) |
-| `wpog_document_versions` | `WPOG_Documents` | Every version of every document per language, with SHA-256 hash |
-| `wpog_scan` | `WPOG_Scanner` | What the scan found and what the owner decided |
+| `wpog_document_versions` | `WPOG_Documents` | Every version of every document per country (`''` is the general document) and language, with SHA-256 hash |
+| `wpog_scan` | `WPOG_Scanner` | What the scan found (`detail`, `missed`) and what the owner decided. Status: `new`, `resolved`, `ignored`, `gone`, `kept`, `aside` |
+| `wpog_notice_stats` | `WPOG_Notice_Stats` | Number per day and event (`visit`, `page`), 400 days, no personal data |
 | `wpog_open_cookie_db` | `WPOG_Cookie_Database` | Cookie descriptions. Ids that start with `local-` are not from the Open Cookie Database |
 
 `wpog_records.action`: `given`, `unconfirmed` (ticked by somebody who has not proved to read an address that had left; no consent until confirmed), `refused`, `shown`, `withdrawn`, `objected`, `lifted`.
@@ -179,10 +202,18 @@ Left by 1.x: `wpog_form_consent_log` and `wpog_terms_consent_log` are copied to 
 | `wpog_connections`, `wpog_connections_twice` | Connected services `{ slug: { active, values } }`; pages where one of them was met a second time |
 | `wpog_languages` | Last list of languages given by the multilingual plugin, for the moments when it cannot answer yet |
 | `wpog_cross_domains` | Other sites that may load the banner |
-| `wpog_documents` | For each document: order, hidden sections, own sections and texts added to a section (`custom`), rewritten sentences (`phrases`, `{ locale: { built-in text: the owner's } }`) |
+| `wpog_documents` | For each document: order, hidden sections, own sections and texts added to a section (`custom`), rewritten sentences (`phrases`, `{ locale: { built-in text: the owner's } }`). What differs in the version for a country is under `countries`, `{ code: … }` |
+| `wpog_editions` | Versions for single countries `{ code: { types, languages } }`; the code is `DE`, or `US-CA` for a state |
+| `wpog_geo` | Setting group: where the country comes from (`source`), what a visitor from a country with its own version sees (`suggest`) |
 | `wpog_captcha_secret`, `wpog_captcha_state` | Secret key of the check against robots, never sent to a browser, shown or exported; mark of the keys that were tried, last failure |
+| `wpog_notices_known`, `wpog_proofs_lost`, `wpog_rewrite_errors` | Latest notices; choices refused by the register per day, thirty days; last ten failures of the rewriting |
+| `wpog_cookie_since` | When the sites of a network got a cookie of their own; 0 on a new site |
+| `wpog_advertising` | Setting group of the page "Advertising" |
+| `wpog_tcf_state`, `wpog_gvl` | Verified number of the platform and chosen vendors, never exported; list of the vendors, not autoloaded |
 | `wpog_n_<end>_<md5>` | Counters of the limits. `<end>` is when the window ends. Written only by `WPOG_REST::hit()`, deleted every day |
-| `wpog_scan_state` | Progress of the scan |
+| `wpog_scan_state`, `wpog_scan_weekly` | Progress of the scan with the result of each page; of the weekly look |
+| `wpog_first_visit`, `wpog_theme_scripts`, `wpog_server_cookies` | Last trial of a first visit; theme scripts that were released; last 20 cookies held back |
+| `wpog_caches_version`, `wpog_caches_last` | Version whose caches were emptied; last result |
 | `wpog_cookie_db_loaded`, `wpog_cookie_db_last_fetch` | Version of the plugin whose cookie list was loaded; date of the list, that of the file or of the last download |
 | `wpog_secret` | Signature key. Never exported, never shown |
 | `wpog_setup_offered` | The setup has been offered |
@@ -190,7 +221,7 @@ Left by 1.x: `wpog_form_consent_log` and `wpog_terms_consent_log` are copied to 
 
 Export and import cover the options in `WPOG_REST::PORTABLE`. Options of 1.x (`wpog_banner`, `wpog_popup`, `wpog_categories`, `wpog_translations`, `wpog_form_consent`, `wpog_terms_consent`, `wpog_blocker_rules`, `wpog_cookie_policy`) are read once and left alone, so that a return to 1.x is possible.
 
-Transients: `wpog_open_setup`, `wpog_cookie_db_failed`, `wpog_captcha_down` (one minute), `wpog_captcha_up` (five).
+Transients: `wpog_open_setup`, `wpog_cookie_db_failed`, `wpog_captcha_down` (one minute), `wpog_captcha_up` (five), `wpog_tcf_<md5>` (vendors of the window, one day).
 
 ## 6. Meta
 
@@ -222,14 +253,19 @@ Order data is read and written through the WooCommerce order object, never throu
 | `/services`, `/services/{slug}`, `/custom-services/{slug}` | GET; POST; PUT, DELETE |
 | `/scripts` | GET, PUT (also needs `unfiltered_html` and the setting `advanced`) |
 | `/connections`, `/connections/{slug}` | GET; PUT, DELETE (also need `unfiltered_html`) |
+| `/advertising`; `/tcf`, `/tcf/refresh` | GET, POST; GET, POST, and POST |
 | `/codes`, `/codes/menu` | GET; POST (also needs `edit_theme_options`) |
 | `/scan`, `/scan/start`, `/scan/url`, `/scan/ingest`, `/scan/finish`, `/scan/findings/{id}` | GET; the others POST |
-| `/cookie-log`, `/cookie-log/export` | GET |
+| `/first-visit`; `/first-visit/start`, `/first-visit/server`, `/first-visit/browser` | GET; POST. `/scan/start` accepts `size` (`quick`, `normal`, `all`) and `resume` |
+| `/server-cookies`, `/notice-stats`, `/evidence`, `/report` | GET |
+| `/cookie-log`, `/cookie-log/export`, `/cookie-log/notice/{id}` | GET |
 | `/cross-domains` | GET, PUT |
 | `/consents`, `/consents/preview` | GET, PUT; POST |
 | `/records`, `/records/export`, `/records/withdraw` | GET; GET; POST |
 | `/documents`, `/documents/{type}/preview`, `/documents/{type}/versions`, `/documents/{type}/versions/{id}` | GET |
 | `/documents/{type}/publish`, `/documents/{type}/sections`, `/documents/{type}/texts` | POST |
+| `/editions`, `/editions/{code}` | GET; PUT, DELETE |
+| `/geo` | GET |
 | `/checks`, `/checks/{id}/fix` | GET; POST |
 | `/setup`, `/setup/apply` | GET; POST |
 | `/captcha`, `/captcha/test` | GET, POST; POST |
@@ -243,7 +279,12 @@ Registered with `WPOG_REST::open()` and limited per address and hour. An IPv6 ne
 | Route | Rules |
 |---|---|
 | `POST wpog/v2/consent` | Same origin, strict check of the body. Writes the log and sets the cookie again, because browsers shorten the life of cookies set by scripts |
+| `POST wpog/v2/seen` | `visit` or `page`: adds one to a daily number, answers 204 |
+| `POST wpog/v2/ui` | The same as `/consent`, tried when that one does not get through. A proof with `late` is accepted for seven days and sets no cookie |
 | `GET wpog/v2/consents/current` | Boxes of a place with a fresh signature, for cached pages |
+| `POST wpog/v2/where` | `{ n, country, region, by }`, never cached. The browser sends a random word `n` and believes only an answer that repeats it |
+| `POST wpog/v2/opt-out` | Same origin. Renews the cookie of the opt-out, stores nothing |
+| `GET wpog/v2/tcf/vendors` | The chosen vendors, the same for everybody, cacheable; 404 when the signal is off |
 | `POST wpog/v2/account/consent` | Logged-in person, own consents only; the nonce identifies the user |
 | `GET wpog/v1/consent-bridge`, `POST wpog/v1/consent-bridge/log` | Only for the origins in `wpog_cross_domains`. Still v1, because other sites embed the address |
 
@@ -259,15 +300,20 @@ There are no `admin-ajax.php` or `admin-post.php` actions. Public forms post to 
 | `[wpog_link to="settings\|privacy\|cookie\|terms\|withdrawal\|requests" label="" type="link\|button" class=""]` | A link or button; nothing if the page does not exist |
 | `[wpog_links]` | All the links in a row. The setting `footer_links` prints it at the bottom of every page. For shops in Portugal that sell to consumers it ends with the electronic complaints book |
 | `[wpog_ad slot=""]`, `[wpog_ad unit="" sizes="300x250"]` | An advert of the connected AdSense or Ad Manager account |
+| `[wpog_optout label="" type="link\|button" class=""]` | Opt-out of sale and sharing for the USA. A link to `#wpog-optout` or the class `wpog-optout` does the same |
 | `[wpog_cookie_table category=""]` | Table of the cookies in use |
-| `[wpog_document type="privacy\|cookie\|terms\|withdrawal"]` | A document |
+| `[wpog_document type="privacy\|cookie\|terms\|withdrawal" country="" lang=""]` | A document; with `country` always the version for that country |
 | `[wpog_consents form="" items=""]` | Consent boxes for a form without an adapter |
 | `[wpog_requests]`, `[wpog_withdrawal]`, `[wpog_account]` | Requests form, online withdrawal, privacy area |
 | `[wpog_withdrawal_link]` | Link to the online withdrawal |
 
 Contact Form 7 tags: `[wpog_consents]`, `[wpog_consent item_id]`, and from 1.x `[wpog_privacy_consent]` and `[wpog_marketing_consent]`.
 
-Blocks: `wpog/link`, `wpog/document`, `wpog/requests`, `wpog/withdrawal`, `wpog/account`, and `opengdpr/checkout-consents`, an inner block of the block checkout that the plugin places by itself.
+Blocks: `wpog/link`, `wpog/document`, `wpog/requests`, `wpog/withdrawal`, `wpog/account`, `wpog/optout`, and `opengdpr/checkout-consents`, an inner block of the block checkout that the plugin places by itself.
+
+The page of a document answers to `?wpog_country=de` (`any` for the general version) and `?wpog_lang=de_DE`.
+
+`?wpog_view=ui` serves the script of the notice, and with `&as=css` its style, when the normal files are refused.
 
 Without a page of their own, the two forms answer at `?wpog_view=requests` and `?wpog_view=withdrawal`.
 
@@ -276,6 +322,8 @@ Without a page of their own, the two forms answer at `?wpog_view=requests` and `
 | `wpog_consents_html( $form )` | Markup of the boxes |
 | `wpog_consents_errors( $form, $values )` | Missing mandatory boxes as `{ id: message }` |
 | `wpog_consents_record( $form, $ctx, $values )` | Stores the proof |
+
+WP-CLI: `wp opengdpr status | checks | scan [--pages] | first-visit [--page=] | export | import <file> | purge-cache | log export --from --to`. `checks` ends with code 1 if something fails; `import` needs `--user`.
 
 `WPOG_Consent::allowed()` and `WPOG_Consent::current()` read the visitor's choice in PHP. Use them only in answers that are never cached.
 
@@ -302,13 +350,14 @@ Filters:
 | Area | Filters |
 |---|---|
 | Settings and texts | `wpog_multilingual_adapter`, `wpog_schema`, `wpog_texts_catalog`, `wpog_visitor_texts`, `wpog_page_url`, `wpog_design_presets`, `wpog_menu_badge` |
-| Services and blocking | `wpog_services_library`, `wpog_connections_catalogue`, `wpog_own_hosts`, `wpog_blocker_runs`, `wpog_block_dependent`, `wpog_gate_script`, `wpog_public_config`, `wpog_used_categories`, `wpog_scan_urls` |
-| Consents | `wpog_consent_must_confirm`, `wpog_consents_for_location`, `wpog_integrations`, `wpog_custom_forms` |
+| Services and blocking | `wpog_services_library`, `wpog_connections_catalogue`, `wpog_own_hosts`, `wpog_blocker_runs`, `wpog_block_dependent`, `wpog_gate_script`, `wpog_public_config`, `wpog_used_categories`, `wpog_scan_urls`, `wpog_shared_host` (sites of a network that share a host), `wpog_caches`, `wpog_first_visit_urls`, `wpog_containers` (elements where a script draws a map) |
+| Consents | `wpog_consent_context` (more columns of the register of choices), `wpog_consent_must_confirm`, `wpog_consents_for_location`, `wpog_integrations`, `wpog_custom_forms` |
 | Documents | `wpog_document_sections`, `wpog_document_facts`, `wpog_document_fingerprint`, `wpog_dpf_valid` |
 | Requests and withdrawal | `wpog_request_due`, `wpog_public_holidays`, `wpog_order_delivered_at`, `wpog_withdrawal_deadline`, `wpog_vat_meta_keys`, `wpog_order_document_emails` (ids of the WooCommerce e-mails that can carry the documents of the order) |
+| Country | `wpog_geo_location` (`{ country, region, by }`), `wpog_geo_needed` (`true` when an extension needs `/where` in the browser) |
 | Checks, setup, network | `wpog_checks`, `wpog_setup_services`, `wpog_trust_proxy_headers` (off: the address of the connection is used. `true` for one proxy, or the number of proxies: the address is the one the first of them added at the right of `X-Forwarded-For`) |
 
-Scheduled: `wpog_daily_event` (retention of the three registers, reminders, end of the 1.x logs) and the single event `wpog_withdrawal_deliver`, which sends the acknowledgement of a withdrawal if the first attempt was interrupted. `wpog_withdrawal_retry` runs every hour while messages about withdrawals are owed, for seven days at most.
+Scheduled: `wpog_scan_step` (next ten pages of the weekly look), `wpog_daily_event` (retention of the three registers, reminders, end of the 1.x logs) and the single event `wpog_withdrawal_deliver`, which sends the acknowledgement of a withdrawal if the first attempt was interrupted. `wpog_withdrawal_retry` runs every hour while messages about withdrawals are owed, for seven days at most.
 
 ---
 
@@ -318,13 +367,15 @@ Scheduled: `wpog_daily_event` (retention of the three registers, reminders, end 
 |---|---|
 | `WPOG` | `open()`, `close()`, `get()`, `set( categories, action, services )`, `allowed( category or service )`, `reset()` |
 | `WPOG_GATE` | Inline, first script of the page: configuration, matching, restoring of blocked elements |
-| `WPOG_CONFIG`, `WPOG_PREVIEW`, `WPOG_DOCS`, `WPOG_BOXES`, `WPOG_CAPTCHA`, `WPOG_DOCUMENT_BLOCK`, `WPOG_LINK_BLOCK`, `WPOG_PROBE`, `wpogCheckoutBlock`, `wpogAdmin` | Data for one script each. Internal |
+| `WPOG_OPTOUT` | `open()`, `set( true or false )`, `opted()`, `denies()`: opt-out for the USA |
+| `__gpp`, `__tcfapi` | Interfaces defined by the advertising industry, only when switched on |
+| `WPOG_ADVERTISING`, `WPOG_GPP_CONFIG`, `WPOG_TCF`, `WPOG_LAYER`, `WPOG_OPTOUT_BLOCK`, `WPOG_CONFIG`, `WPOG_PREVIEW`, `WPOG_DOCS`, `WPOG_BOXES`, `WPOG_CAPTCHA`, `WPOG_DOCUMENT_BLOCK`, `WPOG_EDITION_LINKS`, `WPOG_LINK_BLOCK`, `WPOG_PROBE`, `wpogCheckoutBlock`, `wpogAdmin` | Data for one script each. Internal |
 
-Events: `wpog:consent` on `document` after every choice (`detail` is the content of the cookie); `wpog_consent_update` in the `dataLayer` of Google tags; `wp_consent_type_defined` for the WP Consent API. Between frames of the admin interface: messages `wpog:design`, `wpog:ready` and `wpog-scan`.
+Events: `wpog:consent` on `document` after every choice (`detail` is the content of the cookie); `wpog_consent_update` in the `dataLayer` of Google tags; `wp_consent_type_defined` for the WP Consent API. Between frames of the admin interface: messages `wpog:design`, `wpog:ready`, `wpog-scan` and `wpog-first`.
 
 ### Cookie
 
-There is one: `wpog_consent`, `Path=/`, `SameSite=Lax`, `Secure` on HTTPS, 190 days by default and never under 184.
+For the choices there is one: `wpog_consent`, `Path=/`, `SameSite=Lax`, `Secure` on HTTPS, 184 days by default, six calendar months, and never less.
 
 ```
 { "id": "…", "date": "…", "version": "1.0",
@@ -333,7 +384,9 @@ There is one: `wpog_consent`, `Path=/`, `SameSite=Lax`, `Secure` on HTTPS, 190 d
   "action": "accept_all | reject_all | custom" }
 ```
 
-`services` holds the choice for every service that needs consent; a category is `true` only when none of its services was refused. If the encoded value grows beyond 3000 bytes, the list takes its short form: `"services": { "*": "allowed.allowed.~refused.refused" }`. PHP and JavaScript both read the two forms. A new `version` (`policy_version`) asks everybody again.
+`services` holds the choice for every service that needs consent; a category is `true` only when none of its services was refused. If the encoded value grows beyond 3000 bytes, the list takes its short form: `"services": { "*": "allowed.allowed.~refused.refused" }`. PHP and JavaScript both read the two forms. The sites of a network in subdirectories use `wpog_consent_<blog id>`. `localStorage.wpog_unsent` holds one proof that could not be sent. A new `version` (`policy_version`) asks everybody again.
+
+With the opt-out for the USA there is also `wpog_optout` (`1` opted out, `0` a yes confirmed later; 395 days). In the storage of the browser: `wpog_sent` (purchases already told), `wpog_tcf`, and `wpog_region` for the session.
 
 ### Blocking
 
@@ -345,19 +398,27 @@ There is one: `wpog_consent`, `Path=/`, `SameSite=Lax`, `Secure` on HTTPS, 190 d
    - A page without known services comes out unchanged, apart from the gate.
    - The regular expressions of the blocker and of `gate.js` read text of strangers. At every character only one alternative may fit, or a short text can stop the browser. Tests repeat hostile pieces and measure the time. If a call fails because the text is too long, the whole style or script waits.
 3. `gate.js` does the same for what scripts add later, also in shadow roots and in frames without an address, and stops `fetch`, `WebSocket`, `EventSource`, workers, fonts and forms sent by a script into a frame. It restores what the visitor allows, in the original order, also in copies of a `<template>` and in open shadow roots. Requests without an element are not sent again.
+   A page sends `X-WPOG-Key` when something was blocked: the gate learns from it the key of content that arrives later. If the rewriting fails, `WPOG_Blocker::minimal()` still blocks with plain patterns. AMP pages go through `rewrite_amp()`, which removes instead of blocking.
 4. Embeds show a notice of the same size (`.wpog-embed`), with "load once" and "always load".
 
 On the owner's other sites nothing rewrites the page. Code written by hand there waits when it is marked `<script type="text/plain" data-wpog-key="bridge" data-wpog-service="slug" data-wpog-url="https://…">`.
 
-Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page builder editors. A service first met on a public page is added to the list by itself when `detections` is on.
+Not touched: the admin area, feeds, REST, embeds, the customizer and page builder editors. A service first met on a public page is added to the list by itself when `detections` is on.
 
 ---
 
 ## 11. Rules for changes
 
+- **A module does not read settings inside `init()`**: that closes the list of fields before the other modules have added theirs. Wait for the `init` of WordPress.
+- **Evidence of the scan.** A cookie name of one to three characters proves no service, except `_ga`. What was in the browser before the scan is `aside`. Only two complete scans can say that something is gone.
+- **A cookie held back on the server never changes the body of the page.**
 - **Same page for everybody.** No output that depends on the visitor's cookie. What differs is decided in the browser or in an uncached answer.
 - **Languages are asked only to `WPOG_Languages`.** `current()` is the visitor's, `owner()` that of who runs the site. `get_locale()` and `determine_locale()` can be either on a translated site: only the screens for administrators use them. A language never says which country's law applies.
 - **A document does not depend on the page that asks for it.** It is built inside `WPOG_Languages::in()`, and `WPOG_Facts::site()` reads the site in the language of the owner. Otherwise every visit in another language would write a new version (`multilingual-test.php`).
+- **The country is a guess, and never changes the page.** PHP uses it only in answers that are never cached (`/where`, the registers). An unknown country means the general document and the strictest rules. Consent is asked in the same way everywhere: an owner in the EU, the EEA or the United Kingdom owes it to every visitor.
+- **An edition adds, it does not replace.** Identity, governing law, tax periods and authority of the owner stay. `WPOG_Document_Reader` adds what the reader's country gives. A value not read in an official text is left out (`WPOG_National::BUYER`, `null`).
+- **A law outside Europe is quoted only if its text was read** (`WPOG_World::LAWS`); of the others there is only the authority. Many bind only large companies, so the text says "where this law applies to us". A law with `from` counts by itself from that day. In a request, `data.place` is the edition the person was under, and can only make the deadline shorter.
+- **For an order the country of the invoice decides,** not the address of the connection (`WPOG_Editions::place_of()`). An edition is named in a proof only if the person could read it: when editions are only offered, the proof has the general document.
 - **What another plugin would translate once more is marked** with `WPOG_Languages::mark()`: the text shown must be the text in the proof.
 - **Proofs are never edited.** A withdrawal is a new row. Only two things touch old rows: erasure of a person, which blanks IP, browser and account, and the retention period.
 - **What was shown is signed.** A form sends the signed version and language of its texts, so the proof holds the text that was really on the page.
@@ -366,7 +427,14 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 - **What a request says about itself is not trusted.** Whether it is a draft, a page of a form, a payment or an update is decided the way the host decides it, never from a field alone.
 - **An accepted form always has its proof.** Limits refuse a form before it is accepted.
 - **IP addresses are always shortened** before they are stored. The person in a proof is an HMAC of the e-mail address.
-- **No request to third parties** from the visitor's browser or from the server, except the news of the cookie list, downloaded when an administrator starts a scan and the list is older than 90 days, and the check against robots, if the owner switches it on.
+- **Closing the banner is stored as `reject_all` with the method `close`**: nobody said the word no.
+- **What comes with a proof never enters the cookie.** `WPOG_Consent::context()` checks it apart from `validate()`.
+- **The marks of another page prove nothing without its key.** Only the address of a known service is taken from them.
+- **Who hides the banner with a content blocker is left alone** unless the owner switches on `general.persistent_notice`. Without an answer nothing that needs consent starts.
+- **After an opt-out or the signal of the browser** the notice does not come back by itself, and a yes needs a second confirmation (`WPOG_OPTOUT.denies()`).
+- **The signal of IAB Europe never starts from settings or an import**, only from `POST /tcf` with a number found in the public list. The four categories are never translated into its purposes.
+- **The page of an order carries no personal data for advertising**: numbers of the order only, and names of products only if the owner wants them.
+- **No request to third parties** from the visitor's browser or from the server, except the news of the cookie list, downloaded when an administrator starts a scan and the list is older than 90 days, the lists of vendors and platforms of IAB Europe, taken by the server only while that signal is on, and the check against robots, if the owner switches it on.
 - **The withdrawal form is public, so its sender is a stranger** unless a signed link or the account of the order says otherwise (`WPOG_Withdrawal::is_proven()`). A statement of a stranger is stored and acknowledged within limits, but does not change the status of the order or the quantities left, and the page never tells whether the order exists. Statements without an order have a list of their own (`WPOG_Requests::LOOSE`) and are deleted after the retention period, counted from the day they arrived.
 - **The personal link of an order proves who is writing**, so a page prints it only for the logged-in customer or with the key of the order in the address (`WPOG_Withdrawal_Form::holds()`); the public order tracking page has the plain form. An order takes statements only while something is left, at most thirty a day, one at a time (`WPOG_Withdrawal::store()`).
 - **The customer keeps the texts of the order.** The first e-mail about an order (`WPOG_WooCommerce_Order_Documents::EMAILS`) has one HTML file for the terms and one for the information on withdrawal, made from the stored version, never from the present text. The version is the one whose hash is in the proof of the order; without a proof, the one published last before the order. If the accepted page is not a document of the plugin, or a stored copy does not match its hash, nothing is attached and the message does not mention it. Later messages do not repeat the files, unless a newer version was accepted when paying or the owner sends the order again. Renewals carry none. The files are in a folder of the system's temporary directory with a random name, deleted when the message has left, at the end of the request and once a day. A failure is written in the WooCommerce log and never stops the message.
@@ -394,6 +462,8 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 - **An integration:** `includes/integrations/adapters/class-wpog-<name>.php` with a class that extends `WPOG_Integration` (`WPOG_Adapter` for forms, `WPOG_Audience` for newsletters). Implement `key()`, `name()`, `available()` and `register()`; `forms()`, `lists()` with `standing()`, `add()`, `ask()` and `unsubscribe()` (`WPOG_Adapter::subscribe()` chooses between adding and asking; call `confirmed()` when the host reports the click), `group()` and `note()` when they apply. The file is found by itself. A box is placed with `key` or `key:*` for all forms, `key:12` for one.
 - **A multilingual plugin:** a class that extends `WPOG_Multilingual` in `includes/multilingual/adapters/` and its key in `WPOG_Languages::ORDER`. `publish_page()` never replaces what the owner wrote. From another plugin: `wpog_multilingual_adapter`.
 - **A service:** one `$add( … )` in `includes/services/library.php`; the head of the file explains the fields. From another plugin: `wpog_services_library`. `shares` names services that use the same addresses: the addresses count for the one that is active. Set `verified` only after a check against the vendor's own documentation.
+- **The lists of countries:** `npm run geo` before a release, not at every change: each version adds five megabytes to the history. It downloads DB-IP Lite, checks the sums, some known addresses and the size, and writes `includes/geo/country.dat` and `region.dat`. The licence (CC BY 4.0) asks for the credit: `LICENSE-data.txt`, the panel, the privacy policy and `readme.txt`.
+- **A rule for the readers of a country:** outside Europe in `WPOG_World::LAWS`; in Europe in `WPOG_National` (`BUYER`, `COOKIES`, `AGE`) with a value read in an official text, or in `WPOG_Document_Reader`.
 - **The cookie list:** `npm run cookies` before a release. `includes/services/cookies.json` is built, do not edit it by hand: the entries of the Open Cookie Database are copied as they are, those with an id `local-…` only add names it does not have and are kept from one build to the next. `npm run cookies -- open.json more.json` adds another list; an entry that says only the service has no category and no description. Sites load the new file when `WPOG_VERSION` changes. `includes/services/cookies-license.txt` is the licence of the Open Cookie Database and must stay beside it.
 - **A connection** (a service that needs only an ID): the service must be in the library. Add its slug to a file in `includes/services/connections/` with `group`, `fields`, `code`, `place`, `link` to the help page of the provider and, when the owner must know something, `note`. Each field has `label`, `example`, `pattern` and `find`, which takes the value from a pasted snippet. For a field with `options`, `find` is a list `{ option: expression }`, so that a pasted snippet also sets the region. `case` is `lower`, or `host` to change only the name of the server. The delimiter of the expressions is `~`. The code must be the one the provider documents, without `<noscript>`, comments, `document.write` or `document.currentScript`, because it runs later. `connections-test.php` and `connect.spec.js` check every entry. From another plugin: `wpog_connections_catalogue`.
 - **A check:** an id in `WPOG_Checks::CHECKS` and a method `check_<id>()`; `fix_<id>()` if it can be fixed automatically. From another plugin: `wpog_checks`.
@@ -415,6 +485,7 @@ npm run build        # src/admin to assets/admin, consent.min.* and gate.min.js
 npm run watch
 npm run i18n         # needs GNU gettext and the test site
 npm run cookies      # includes/services/cookies.json from the present Open Cookie Database
+npm run geo          # includes/geo/*.dat from the present DB-IP Lite
 npm run test:e2e     # all browser tests; add a file name for one of them
 ./build.sh           # dist/opengdpr.zip
 ```
@@ -431,16 +502,16 @@ tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both ch
 - The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
 
 ```
-# PHP: blocker, captcha, checks, connections, consents, cookies, core, documents, forms, frontend, instructions, language, multilingual, order-documents, requests, scanner, services, setup, woocommerce
+# PHP: advertising, blocker, caches, captcha, checks, connections, consents, cookies, core, diagnosis, documents, editions, first-visit, forms, frontend, instructions, language, multilingual, order-documents, requests, scanner, services, setup, woocommerce
 docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```
 
-`tests/env/php.sh` runs them all. The suites can run at the same time, except `order-documents` with `documents` and `setup`: those two delete every document version that appeared while they ran.
+`tests/env/php.sh` runs them all. The suites can run at the same time, except `order-documents` with `documents`, `editions` and `setup`: those three delete every document version that appeared while they ran.
 
-`tests/php/helpers.php` has the assertions; `tests/php/sandbox.php` keeps options in memory, so a test leaves the site as it was.
+`tests/vectors/` has strings made with the reference libraries of the advertising signals. `tests/php/helpers.php` has the assertions; `tests/php/sandbox.php` keeps options in memory, so a test leaves the site as it was, and `wpog_own_table()` gives it an empty table.
 
-Browser tests are in `tests/e2e/` (banner, blocker, captcha, checkout, connect, documents, forms, requests) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active, so also on GitHub: the plugin directory has closed its page (December 2026). Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
+Browser tests are in `tests/e2e/` (advertising, banner, blocker, captcha, checkout, connect, countries, documents, fallback, forms, requests, scan) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active, so also on GitHub: the plugin directory has closed its page (December 2026). Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
 
 ### On GitHub
 
@@ -485,18 +556,30 @@ The host plugins are installed in their latest version, so the checks can fail a
 - A complaint of the United Kingdom is acknowledged after the person has opened the link in the first e-mail. Those never confirmed stay in the register for thirty days: the owner has to look at them.
 - The rules in `WPOG_National` were read in official sources in December 2026 and not checked by lawyers of each country. The extension of the guarantee after a repair (Directive (EU) 2024/1799) is written in full only for Italy; elsewhere the text says that the law may extend the period. Codes of conduct and the cancellation button for subscriptions of German law are not provided.
 - The adapters for OpenTranslate 2.1 and Polylang were tried on the real plugins. Those for WPML, Weglot, TranslatePress, qTranslate-XT and GTranslate are written against their public functions and not yet tried. With the free GTranslate the browser translates and the server never learns the language.
-- One profile, one country and one set of documents per site, also when the site has several languages.
+- One owner and one country of establishment per site. The versions for other countries add the rights of the readers; they are not documents for a second company.
+- The country of an address is right most of the time, not always: VPNs, mobile networks and company networks can be elsewhere. The lists were not tried on 32-bit PHP. The headers of the content networks follow their documentation.
+- Laws outside Europe were read in December 2026, some in archived copies, and not by lawyers of each country. The plugin does not know whether they bind the owner. Special duties are not covered: representatives, registrations, transfer procedures, the table of transmissions of Japan, separate consents of China and Korea, health data in Washington.
+- For BE, BG, HR, CY, CZ, EE, GR, HU, LT and RO the national period of the guarantee was not read in an official text: their versions only say that the law of the country stays valid.
 - FluentCRM can only ask people who receive nothing yet, so a subscriber who is not on a list is not added to it by a form. Mailchimp does not tell the site who confirmed: the proof stays `unconfirmed`. It also asks once per audience, so a box connected to several audiences sends several messages. Newsletter asks unsubscribed people only when its own setting for them allows it.
 - `[wpog_consents]` cannot notice a form sent without its hidden field. Code that handles the form should call `wpog_consents_errors()`.
 - `gate.js` cannot stop: `location` of a frame changed by a script, an address that a script computes and passes to `import()`, imports inside external module files, requests made by a worker other than the scripts it imports by name, `@import` inside a CSS file of the site, WebRTC and service workers. In Safari, images in a document made with `DOMParser` load when they are copied into the page. In Chrome, a background set through `element.style` loads if the script forces a layout in the same step.
 - WordPress reads the `<title>` and the `<style>` of a drawing as plain text, browsers do not: an element hidden there is left to `gate.js`, which can come too late (a script in Firefox).
 - What was blocked in a closed shadow root written in HTML (`<template shadowrootmode="closed">`) does not come back after the choice.
+- Without the key of its page, content loaded later gets back frames, images and links, but not scripts, `srcset`, styles or backgrounds.
+- Maps drawn by a script have a notice only where `WPOG_Blocker::CONTAINERS` names their element, and the page loads again after the choice.
+- If the server cannot open its own address, the weekly look and the server half of the first visit do not work. The browser half does.
+- PHP allows one `header_register_callback`: another plugin that uses it switches off `server_cookies`. Cookies added by the web server or a content network are out of reach.
+- The cache plugins were tested with stand-ins only. The choice is not shared between subdomains.
+- AMP and the cookie of subdirectory networks were not tried on real installations.
 - The addresses in `<a ping>` are not held back.
 - An own module that imports a blocked name fails, and runs only on the next page view after the choice.
 - Cookies set by the server with an HTTP header cannot be held back by rewriting the page. Neither can what a browser extension or another domain does.
 - WooCommerce does not know when a parcel was delivered. Without a date, the withdrawal period starts from the completed order plus a margin.
 - Most services in the library have commonly observed cookie durations; `verified` marks those checked with the vendor.
-- Connected services measure page views and what the provider's code finds by itself. Purchases and other events of the shop are not sent.
+- Connected services measure page views and what the provider's code finds by itself. Purchases are sent only to the services chosen in Advertising; other events of the shop are not. Reddit and Criteo purchases are left out, because their calls could not be confirmed.
 - The codes of connected services were read in the documentation of the providers and run in tests with invented IDs, not with real accounts. For Mouseflow, Brevo Conversations, ActiveCampaign, GetResponse, X, Quora, Reddit, Outbrain, Amazon Ads, AdRoll and Teads the full code is not in a public page: it follows the provider's public script, its template for tag managers, or common use.
-- The banner has no IAB TCF signal and no certification by Google. In the EEA, the United Kingdom and Switzerland, Google AdSense and Ad Manager therefore show at most non-personalised or limited adverts; Teads, The Trade Desk and Outbrain also ask for that signal. The page says so next to each service.
+- The signal of IAB Europe needs the owner's own registration as a platform: the plugin has none, and no certification by Google. Without it, in the EEA, the United Kingdom and Switzerland, Google AdSense and Ad Manager show at most non-personalised or limited adverts; Teads, The Trade Desk and Outbrain also ask for that signal. Google Additional Consent and publisher restrictions are not provided.
+- The signal for US exchanges covers sixteen states, not `usnat`, Maryland, Indiana, Kentucky and Rhode Island. No advertising signal or purchase was tried with a real account.
+- "Your Privacy Choices" needs the official icon in `assets/public/optout-icon.svg`, which is not included. Without the file the option is hidden.
+- A visitor whose browser sends the signal does not see the banner when the opt-out is on, so statistics stay off until they open the preferences.
 - The transfer data (`dpf`) are a snapshot of the date in `dpf_checked`.

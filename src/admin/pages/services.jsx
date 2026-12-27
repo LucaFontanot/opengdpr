@@ -5,6 +5,7 @@ import { Page, Section, Mark, Tabs, useTab, Button, Text, Area, Select, Switch, 
 import { countryName, COUNTRIES } from './settings';
 import { CopyCode } from './requests';
 import { pageUrl } from './setup';
+import { readFrame } from '../frame';
 
 const admin = window.wpogAdmin;
 
@@ -159,36 +160,6 @@ function InUse( { data, update, busy, onEdit, go } ) {
 
 /* Scan */
 
-const FRAME_TIMEOUT = 25000;
-
-// Open one page in the hidden frame and wait for its list of findings.
-const readFrame = ( holder, src, token, stop ) => new Promise( ( resolve ) => {
-	const frame = document.createElement( 'iframe' );
-	const origin = new URL( src ).origin;
-	let timer = 0;
-	const end = ( items ) => {
-		window.clearTimeout( timer );
-		window.removeEventListener( 'message', onMessage );
-		stop.current = null;
-		frame.remove();
-		resolve( items );
-	};
-	const onMessage = ( e ) => {
-		if ( e.source === frame.contentWindow && e.origin === origin && e.data && e.data.type === 'wpog-scan' && e.data.token === token ) {
-			end( e.data.items );
-		}
-	};
-	stop.current = () => end( null );
-	timer = window.setTimeout( () => end( null ), FRAME_TIMEOUT );
-	window.addEventListener( 'message', onMessage );
-	// Pages must not be able to replace this window.
-	frame.setAttribute( 'sandbox', 'allow-scripts allow-same-origin allow-forms' );
-	frame.title = __( 'Page being scanned', 'opengdpr' );
-	frame.tabIndex = -1;
-	frame.src = src;
-	holder.appendChild( frame );
-} );
-
 const pathOf = ( url ) => {
 	try {
 		const u = new URL( url );
@@ -208,6 +179,42 @@ const KINDS = {
 	img: __( 'Loads images from this address', 'opengdpr' ),
 	link: __( 'Loads styles or fonts from this address', 'opengdpr' ),
 	request: __( 'Exchanges data with this address', 'opengdpr' ),
+	indexedDB: __( 'Database in the browser', 'opengdpr' ),
+	cacheStorage: __( 'Files stored in the browser', 'opengdpr' ),
+};
+
+const SIZES = [
+	{ value: 'quick', label: __( 'The main pages', 'opengdpr' ) },
+	{ value: 'normal', label: __( 'Also one page of every kind', 'opengdpr' ) },
+	{ value: 'all', label: __( 'Every page', 'opengdpr' ) },
+];
+
+const lasting = ( seconds ) => {
+	const years = seconds / 31536000;
+	if ( years > 0.98 && Math.abs( years - Math.round( years ) ) < 0.03 ) {
+		return sprintf( _n( '%d year', '%d years', Math.round( years ), 'opengdpr' ), Math.round( years ) );
+	}
+	const [ days, hours, minutes ] = [ 86400, 3600, 60 ].map( ( length ) => Math.round( seconds / length ) );
+	if ( seconds > 84000 ) {
+		return sprintf( _n( '%d day', '%d days', days, 'opengdpr' ), days );
+	}
+	if ( seconds > 3500 ) {
+		return sprintf( _n( '%d hour', '%d hours', hours, 'opengdpr' ), hours );
+	}
+	return sprintf( _n( '%d minute', '%d minutes', Math.max( 1, minutes ), 'opengdpr' ), Math.max( 1, minutes ) );
+};
+
+// What the scan saw besides the name: lifetime, writer, audience.
+const About = ( { detail } ) => {
+	const facts = [
+		detail.seconds > 0 && sprintf( __( 'lasts %s', 'opengdpr' ), lasting( detail.seconds ) ),
+		detail.seconds === 0 && __( 'lasts until the browser closes', 'opengdpr' ),
+		detail.by === 'server' && __( 'set by your server', 'opengdpr' ),
+		detail.by === 'page' && __( 'written by code in the page', 'opengdpr' ),
+		detail.by && ! [ 'server', 'page' ].includes( detail.by ) && sprintf( __( 'written by %s', 'opengdpr' ), detail.by.replace( /^https?:\/\//, '' ) ),
+		detail.who === 'member' && __( 'only seen while logged in', 'opengdpr' ),
+	].filter( Boolean );
+	return facts.length > 0 && <p className="og-about">{ facts.join( ' · ' ) }</p>;
 };
 
 // Where an item belongs: a known service, or a new one in a category.
@@ -258,6 +265,7 @@ function Unknown( { list, data, decide, working } ) {
 						<div>
 							<code>{ f.value }</code>
 							<p>{ KINDS[ f.type ] } <Where pages={ f.pages } /></p>
+							<About detail={ f.detail } />
 							{ ( f.category || f.hint ) && <p>{ f.category && <Mark>{ sprintf( __( 'Probably %s', 'opengdpr' ), labelOf( data, f.category ) ) }</Mark> }{ f.hint && ' ' + f.hint }</p> }
 						</div>
 						<div className="og-unknown__do">
@@ -273,7 +281,7 @@ function Unknown( { list, data, decide, working } ) {
 }
 
 function Found( { findings, data, go } ) {
-	const groups = data.active.map( ( s ) => ( { s, items: findings.filter( ( f ) => f.service === s.slug && f.status === 'resolved' ) } ) ).filter( ( g ) => g.items.length );
+	const groups = data.active.map( ( s ) => ( { s, items: findings.filter( ( f ) => f.service === s.slug && [ 'resolved', 'kept' ].includes( f.status ) ) } ) ).filter( ( g ) => g.items.length );
 	if ( ! groups.length ) {
 		return null;
 	}
@@ -288,7 +296,7 @@ function Found( { findings, data, go } ) {
 					<li key={ s.slug }>
 						<details>
 							<summary><strong>{ s.name }</strong><span>{ labelOf( data, s.category ) }</span></summary>
-							<ul>{ items.map( ( f ) => <li key={ f.id }><code>{ f.value }</code> <Where pages={ f.pages } /></li> ) }</ul>
+							<ul>{ items.map( ( f ) => <li key={ f.id }><code>{ f.value }</code> <Where pages={ f.pages } /><About detail={ f.detail } /></li> ) }</ul>
 						</details>
 					</li>
 				) ) }
@@ -297,10 +305,61 @@ function Found( { findings, data, go } ) {
 	);
 }
 
+// Not met in the last two complete scans. Nothing leaves the list by itself.
+function Gone( { list, data, answer, working } ) {
+	const groups = [];
+	list.forEach( ( f ) => {
+		const key = f.service || 'item-' + f.id;
+		const group = groups.find( ( g ) => g.key === key );
+		if ( group ) {
+			group.items.push( f );
+		} else {
+			const s = data.active.concat( data.library ).find( ( x ) => x.slug === f.service );
+			groups.push( { key, name: s ? s.name : f.value, items: [ f ] } );
+		}
+	} );
+	const seen = ( items ) => items.map( ( f ) => f.last_seen ).sort().pop();
+	return (
+		<Section title={ __( 'No longer seen', 'opengdpr' ) } intro={ __( 'The last two complete scans did not meet these. If you stopped using them, remove them, so that your cookie list stays true.', 'opengdpr' ) }>
+			<ul className="og-gone">
+				{ groups.map( ( g ) => (
+					<li key={ g.key }>
+						<div>
+							<strong>{ g.name }</strong>
+							<p>{ sprintf( __( 'Last seen on %s', 'opengdpr' ), formatDate( seen( g.items ) ) ) }{ g.items.some( ( f ) => f.value !== g.name ) && ': ' + g.items.map( ( f ) => f.value ).join( ', ' ) }</p>
+						</div>
+						<Button small icon="check" disabled={ working } onClick={ () => answer( g.items, 'keep', __( 'Kept in your list', 'opengdpr' ) ) } aria-label={ sprintf( __( 'Keep %s', 'opengdpr' ), g.name ) }>{ __( 'Still in use', 'opengdpr' ) }</Button>
+						<Button small kind="ghost" icon="trash" disabled={ working } onClick={ () => answer( g.items, 'remove', __( 'Removed', 'opengdpr' ) ) } aria-label={ sprintf( __( 'Remove %s', 'opengdpr' ), g.name ) }>{ __( 'Remove', 'opengdpr' ) }</Button>
+					</li>
+				) ) }
+			</ul>
+		</Section>
+	);
+}
+
+// Why this scan cannot tell that something is gone.
+function Incomplete( { scan } ) {
+	if ( scan.status !== 'done' || scan.complete || ! scan.urls.length ) {
+		return null;
+	}
+	const text = scan.blind
+		? __( 'Your server cannot open its own pages, so we only saw them in your browser. What the scan found is right, but it cannot tell when something is no longer used.', 'opengdpr' )
+		: scan.cut
+			? __( 'Your site has more kinds of pages than this scan reads. Choose a larger scan to see them all.', 'opengdpr' )
+			: __( 'Some pages could not be read, so the scan cannot tell when something is no longer used.', 'opengdpr' );
+	return (
+		<Notice>
+			{ text }
+			{ ! scan.blind && scan.unread.length > 0 && <details><summary>{ sprintf( _n( '%d page', '%d pages', scan.unread.length, 'opengdpr' ), scan.unread.length ) }</summary>{ scan.unread.slice( 0, 30 ).map( ( u ) => <div key={ u }><a href={ u } target="_blank" rel="noreferrer">{ pathOf( u ) }</a></div> ) }</details> }
+		</Notice>
+	);
+}
+
 function Scan( { data, reloadServices, go } ) {
 	const state = useLoad( '/scan' );
 	const [ run, setRun ] = useState( null );
 	const [ working, setWorking ] = useState( false );
+	const [ size, setSize ] = useState( null );
 	const holder = useRef();
 	const skip = useRef( null );
 	const stopped = useRef( false );
@@ -320,27 +379,26 @@ function Scan( { data, reloadServices, go } ) {
 		return () => window.removeEventListener( 'beforeunload', warn );
 	}, [ ! run ] );
 
-	const start = async () => {
+	const start = async ( options ) => {
 		stopped.current = false;
-		setRun( { urls: [], at: 0, found: 0 } );
+		setRun( { urls: [], at: 0, done: 0 } );
 		try {
-			const plan = await post( '/scan/start' );
-			let found = 0;
+			const plan = await post( '/scan/start', options );
 			let unread = 0;
 			for ( let i = 0; i < plan.urls.length && ! stopped.current; i++ ) {
-				setRun( { urls: plan.urls, at: i, found } );
-				const [ page, items ] = await Promise.all( [
+				setRun( { urls: plan.urls, at: i, done: plan.done } );
+				const [ page, report ] = await Promise.all( [
 					post( '/scan/url', { url: plan.urls[ i ] } ),
-					readFrame( holder.current, plan.frames[ i ], plan.token, skip ),
+					readFrame( holder.current, { src: plan.frames[ i ], token: plan.token, title: __( 'Page being scanned', 'opengdpr' ) }, skip ),
 				] );
-				if ( items ) {
-					found += ( await post( '/scan/ingest', { url: plan.urls[ i ], items } ) ).found;
+				if ( stopped.current && ! report ) {
+					break;
 				}
-				found += page.found;
-				unread += page.read || items ? 0 : 1;
+				await post( '/scan/ingest', { url: plan.urls[ i ], ...( report ? { items: report.items } : {} ) } );
+				unread += page.read || report ? 0 : 1;
 			}
 			if ( stopped.current ) {
-				// Findings of the pages already read stay; the missing ones are not forgotten.
+				// What was found stays, and the scan can go on later from here.
 				state.reload();
 			} else {
 				state.setData( await post( '/scan/finish' ) );
@@ -377,6 +435,23 @@ function Scan( { data, reloadServices, go } ) {
 		setWorking( false );
 	};
 
+	const answer = async ( items, action, done ) => {
+		setWorking( true );
+		try {
+			let next;
+			for ( const f of items ) {
+				next = await post( '/scan/findings/' + f.id, { action } );
+			}
+			state.setData( next );
+			toast( done );
+		} catch ( e ) {
+			toast( errorText( e ), 'error' );
+			state.reload();
+		}
+		await reloadServices();
+		setWorking( false );
+	};
+
 	return (
 		<Fragment>
 			<div ref={ holder } className="og-probe" aria-hidden="true" />
@@ -384,21 +459,36 @@ function Scan( { data, reloadServices, go } ) {
 				{ ( scan ) => {
 					const unknown = scan.findings.filter( ( f ) => f.status === 'new' );
 					const ignored = scan.findings.filter( ( f ) => f.status === 'ignored' );
-					const total = run ? run.urls.length : 0;
+					const gone = scan.findings.filter( ( f ) => f.status === 'gone' );
+					const aside = scan.findings.filter( ( f ) => f.status === 'aside' );
+					const total = run && run.urls.length ? run.urls.length + run.done : 0;
+					const at = run ? run.done + run.at : 0;
+					const chosen = size || ( scan.last_scan ? scan.size : 'quick' );
 					return (
 						<Fragment>
 							<section className={ 'og-scan' + ( run ? ' is-running' : '' ) } aria-live="polite">
 								{ run ? (
 									<Fragment>
 										<div className="og-scan__text">
-											<h2>{ total ? sprintf( __( 'Reading page %1$d of %2$d', 'opengdpr' ), run.at + 1, total ) : __( 'Choosing the pages to read', 'opengdpr' ) }</h2>
+											<h2>{ total ? sprintf( __( 'Reading page %1$d of %2$d', 'opengdpr' ), at + 1, total ) : __( 'Choosing the pages to read', 'opengdpr' ) }</h2>
 											<p>{ total ? pathOf( run.urls[ run.at ] ) : ' ' }</p>
 										</div>
 										<Button onClick={ stop }>{ __( 'Stop', 'opengdpr' ) }</Button>
-										<div className="og-scan__pages" role="progressbar" aria-label={ __( 'Pages read', 'opengdpr' ) } aria-valuemin="0" aria-valuemax={ total || 1 } aria-valuenow={ run.at }>
-											{ run.urls.map( ( u, i ) => <i key={ u } className={ i < run.at ? 'is-read' : i === run.at ? 'is-now' : '' } /> ) }
+										<div className="og-scan__pages" role="progressbar" aria-label={ __( 'Pages read', 'opengdpr' ) } aria-valuemin="0" aria-valuemax={ total || 1 } aria-valuenow={ at }>
+											{ total > 60 ? <b style={ { width: `${ ( at / total ) * 100 }%` } } /> : Array.from( { length: total }, ( unused, i ) => <i key={ i } className={ i < at ? 'is-read' : i === at ? 'is-now' : '' } /> ) }
 										</div>
-										<p className="og-scan__foot">{ __( 'Keep this page open. You can work in another tab.', 'opengdpr' ) }</p>
+										<p className="og-scan__foot">{ __( 'Keep this page open. You can work in another tab. If you stop, you can go on later.', 'opengdpr' ) }</p>
+									</Fragment>
+								) : scan.left > 0 ? (
+									<Fragment>
+										<div className="og-scan__text">
+											<h2>{ sprintf( _n( 'The scan stopped with %d page left', 'The scan stopped with %d pages left', scan.left, 'opengdpr' ), scan.left ) }</h2>
+											<p>{ __( 'What it found so far is below. Go on, and it reads only the pages that are missing.', 'opengdpr' ) }</p>
+										</div>
+										<div className="og-scan__do">
+											<Button kind="primary" icon="scan" onClick={ () => start( { resume: true } ) }>{ __( 'Go on', 'opengdpr' ) }</Button>
+											<button type="button" className="og-scan__link" onClick={ () => start( { size: scan.size } ) }>{ __( 'Start again from the beginning', 'opengdpr' ) }</button>
+										</div>
 									</Fragment>
 								) : (
 									<Fragment>
@@ -407,13 +497,36 @@ function Scan( { data, reloadServices, go } ) {
 											<p>{ scan.last_scan ? __( 'Scan again after you add a plugin, a video, a map or a new tool.', 'opengdpr' ) : __( 'We open the most important pages one by one, like a visitor who accepts everything, and list the cookies and outside services we meet. It takes a few minutes and changes nothing for your visitors.', 'opengdpr' ) }</p>
 											<p className="og-scan__how">{ __( 'We open your main pages in this browser as for a visitor who accepts everything, so the outside services on them run and can set cookies in it. Your server also downloads a public list of cookies from GitHub.', 'opengdpr' ) }</p>
 										</div>
-										<Button kind="primary" icon="scan" onClick={ start }>{ scan.last_scan ? __( 'Scan again', 'opengdpr' ) : __( 'Start the scan', 'opengdpr' ) }</Button>
+										<div className="og-scan__do">
+											<label>{ __( 'Pages to read', 'opengdpr' ) }
+												<select className="og-input og-select" value={ chosen } onChange={ ( e ) => setSize( e.target.value ) }>
+													{ SIZES.map( ( o ) => <option key={ o.value } value={ o.value }>{ o.label } { sprintf( __( '(at most %d)', 'opengdpr' ), scan.sizes[ o.value ] ) }</option> ) }
+												</select>
+											</label>
+											<Button kind="primary" icon="scan" onClick={ () => start( { size: chosen } ) }>{ scan.last_scan ? __( 'Scan again', 'opengdpr' ) : __( 'Start the scan', 'opengdpr' ) }</Button>
+										</div>
 									</Fragment>
 								) }
 							</section>
-							{ ! run && scan.last_scan && ! unknown.length && <Notice tone="ok">{ __( 'Everything we found is sorted. Nothing is left to decide.', 'opengdpr' ) }</Notice> }
+							{ ! run && <Incomplete scan={ scan } /> }
+							{ ! run && scan.status === 'done' && scan.last_scan && ! unknown.length && ! gone.length && <Notice tone="ok">{ __( 'Everything we found is sorted. Nothing is left to decide.', 'opengdpr' ) }</Notice> }
 							{ ! run && unknown.length > 0 && <Unknown { ...{ list: unknown, data, decide, working } } /> }
+							{ ! run && gone.length > 0 && <Gone { ...{ list: gone, data, answer, working } } /> }
 							{ ! run && <Found { ...{ findings: scan.findings, data, go } } /> }
+							{ ! run && aside.length > 0 && (
+								<details className="og-ignored">
+									<summary>{ sprintf( _n( '%d item seen only in your browser', '%d items seen only in your browser', aside.length, 'opengdpr' ), aside.length ) }</summary>
+									<p className="og-muted">{ __( 'They were there before the scan and no page was seen writing them. They usually come from the administration or from earlier visits. Add one only if your visitors get it too.', 'opengdpr' ) }</p>
+									<ul>
+										{ aside.map( ( f ) => (
+											<li key={ f.id }>
+												<code>{ f.value }</code>
+												<Button small icon="plus" disabled={ working } onClick={ () => answer( [ f ], 'declare', __( 'Added', 'opengdpr' ) ) } aria-label={ sprintf( __( 'Visitors get %s too', 'opengdpr' ), f.value ) }>{ __( 'Visitors get it too', 'opengdpr' ) }</Button>
+											</li>
+										) ) }
+									</ul>
+								</details>
+							) }
 							{ ! run && ignored.length > 0 && (
 								<details className="og-ignored">
 									<summary>{ sprintf( _n( '%d ignored item', '%d ignored items', ignored.length, 'opengdpr' ), ignored.length ) }</summary>

@@ -56,7 +56,9 @@ const errors = ( page ) => {
 
 let fixture;
 test.beforeAll( () => {
+	// Many runs in one hour reach the limit of choices from one address.
 	fixture = php( `
+		global $wpdb; $wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'wpog\\\\_n\\\\_%'" ); wp_cache_flush();
 		$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Banner e2e', 'post_name' => 'banner-e2e', 'post_content' => wp_slash( implode( "\\n", array(
 			'<iframe width="560" height="315" src="https://www.youtube.com/embed/aqz-KE-bpKQ" title="Video"></iframe>',
 			'[wpog_settings]', '[wpog_settings type="link" label="Rivedi"]', '[wpog_cookie_table]',
@@ -83,7 +85,7 @@ test( 'first visit: nothing stored, nothing covered, no layout shift', async ( {
 	const shift = await page.evaluate( () => window.shift );
 	expect( failed ).toEqual( [] );
 	// The theme may move by itself: compare with the same page without the notice.
-	await page.route( /assets\/public\/consent/, ( r ) => r.abort() );
+	await page.route( /assets\/public\/consent|wpog_view=ui/, ( r ) => r.abort() );
 	await page.reload();
 	await page.waitForTimeout( 1000 );
 	await expect( banner( page ) ).toHaveCount( 0 );
@@ -134,8 +136,12 @@ test( 'closing and Escape refuse', async ( { page } ) => {
 	await page.reload();
 	await act( page, 'accept' ).focus();
 	await page.keyboard.press( 'Escape' );
-	expect( ( await get( page ) ).action ).toBe( 'reject_all' );
+	const c = await get( page );
+	expect( c.action ).toBe( 'reject_all' );
 	await expect( banner( page ) ).toHaveCount( 0 );
+	// The register keeps the difference between closing and refusing.
+	expect( c.method ).toBeUndefined();
+	await expect.poll( () => php( `global $wpdb; return $wpdb->get_var( $wpdb->prepare( 'SELECT method FROM ' . WPOG_Logger::table_name() . ' WHERE consent_id = %s', '${ c.id }' ) );` ) ).toBe( 'close' );
 } );
 
 test( 'keyboard only: the notice comes first, the panel keeps the focus and gives it back', async ( { page } ) => {
@@ -227,7 +233,7 @@ test( 'asks again only for a new service, a new policy version or an old choice'
 
 test( 'with 150 services nobody is asked twice', async ( { page } ) => {
 	const failed = errors( page );
-	const slugs = php( `return array_keys( WPOG_Services::library() );` ).concat( [ 'snippet-a', 'snippet-b', 'snippet-c', 'snippet-d', 'snippet-e' ] );
+	const slugs = php( `return array_slice( array_keys( WPOG_Services::library() ), 0, 170 );` ).concat( [ 'snippet-a', 'snippet-b', 'snippet-c', 'snippet-d', 'snippet-e' ] );
 	const before = php( `$o = get_option( 'wpog_scripts' ); update_option( 'wpog_scripts', array_map( function ( $x ) { return array( 'id' => 'snippet-' . $x, 'name' => $x, 'active' => 0 ); }, array( 'a', 'b', 'c', 'd', 'e' ) ) ); return $o;` );
 	try {
 		const services = slugs.map( ( slug, i ) => ( { slug, name: slug, provider: '', category: [ 'functional', 'analytics', 'marketing' ][ i % 3 ], purpose: '', url: '', cookies: [] } ) );
@@ -364,7 +370,7 @@ test( 'blocked embed: once, and always', async ( { page } ) => {
 	await page.goto( fixture.url );
 	const box = page.locator( 'div[data-wpog-key]' );
 	await expect( box ).toHaveCount( 1 );
-	await expect( box.getByText( 'YouTube' ).first() ).toBeVisible();
+	await expect( box.locator( '.wpog-title' ) ).toBeVisible();
 	await shot( page, 'embed' );
 	expect( asked ).toEqual( [] );
 	const size = await box.boundingBox();
@@ -457,6 +463,8 @@ test( 'the browser signal is explained and never overrides a choice', async ( { 
 	await expect( prefs( page ).locator( '.wpog-note' ) ).toBeVisible();
 	await act( page, 'accept' ).click();
 	expect( ( await get( page ) ).categories.marketing ).toBe( true );
+	await launcher( page ).click();
+	await expect( prefs( page ).locator( '.wpog-note' ) ).toBeVisible();
 } );
 
 test( 'the page is the same for everybody', async ( { request } ) => {

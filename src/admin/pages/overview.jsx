@@ -3,6 +3,7 @@ import { Button, Loaded, Responsibility, Icon, Section, toast, formatDate } from
 import { useLoad, errorText } from '../hooks';
 import { post } from '../api';
 import { SitePreview, pageUrl } from './setup';
+import { readFrame } from '../frame';
 
 const SEVERITY = { fail: 0, warn: 1, info: 2 };
 
@@ -78,6 +79,7 @@ function Dashboard() {
 				</div>
 			</header>
 			{ items && <ToDo items={ items } reload={ checks.reload } setChecks={ checks.setData } /> }
+			{ window.wpogAdmin.blocking && <FirstVisit onDone={ checks.reload } /> }
 			<div className="og-o-pair">
 				<Choices />
 				<OpenRequests />
@@ -177,6 +179,121 @@ function Task( { item, setChecks } ) {
 	);
 }
 
+/* What leaves the site before the choice */
+
+const STORED = [ 'cookie', 'localStorage', 'sessionStorage', 'indexedDB', 'cacheStorage' ];
+
+function FirstVisit( { onDone } ) {
+	const state = useLoad( '/first-visit' );
+	const [ run, setRun ] = useState( null );
+	const holder = useRef();
+	const skip = useRef( null );
+	const left = useRef( false );
+	useEffect( () => () => {
+		left.current = true;
+		if ( skip.current ) {
+			skip.current();
+		}
+	}, [] );
+
+	const start = async () => {
+		setRun( { at: 0, total: 0 } );
+		try {
+			const { pages } = await post( '/first-visit/start' );
+			for ( let i = 0; i < pages.length && ! left.current; i++ ) {
+				setRun( { at: i, total: pages.length } );
+				const { url, first, refused } = pages[ i ];
+				const open = ( view, name ) => readFrame( holder.current, { ...view, name, type: 'wpog-first', title: __( 'Page being tried', 'opengdpr' ) }, skip );
+				const [ , seen ] = await Promise.all( [ post( '/first-visit/server', { url } ).catch( () => null ), open( first, '' ) ] );
+				if ( seen ) {
+					await post( '/first-visit/browser', { url, report: seen } );
+					// The next page view of somebody who refused.
+					const later = seen.choice && ! left.current ? await open( refused, 'wpog:' + seen.choice ) : null;
+					if ( later ) {
+						await post( '/first-visit/browser', { url, report: later } );
+					}
+				}
+			}
+		} catch ( e ) {
+			toast( errorText( e ), 'error' );
+		}
+		if ( ! left.current ) {
+			setRun( null );
+			state.reload();
+			onDone();
+		}
+	};
+
+	return (
+		<section id="first-visit" className="og-o-first" aria-live="polite">
+			<div ref={ holder } className="og-probe" aria-hidden="true" />
+			<Loaded state={ state }>
+				{ ( d ) => <FirstVisitResult { ...{ d, run, start } } /> }
+			</Loaded>
+		</section>
+	);
+}
+
+function FirstVisitResult( { d, run, start } ) {
+	const tried = ! [ 'never', 'old' ].includes( d.state ) && ! run;
+	const views = [ [ 'first', __( 'Before the choice', 'opengdpr' ) ], [ 'refused', __( 'After a refusal', 'opengdpr' ) ] ];
+	const count = ( when, stored ) => new Set( d.items.filter( ( i ) => i.when === when && i.level === 'fail' && STORED.includes( i.type ) === stored ).map( ( i ) => i.name + ( stored ? i.value : '' ) ) ).size;
+	const bad = d.items.filter( ( i ) => i.level === 'fail' );
+	const unknown = d.items.filter( ( i ) => i.level === 'info' );
+	const title = {
+		never: __( 'See what a first visit really sends out', 'opengdpr' ),
+		old: __( 'Try the first visit again', 'opengdpr' ),
+		stale: __( 'Your cache serves an old copy', 'opengdpr' ),
+		fail: bad.length ? __( 'Something starts before permission', 'opengdpr' ) : __( 'The notice does not work on some pages', 'opengdpr' ),
+		info: __( 'Nothing we know starts before permission', 'opengdpr' ),
+		ok: __( 'Nothing starts before permission', 'opengdpr' ),
+	}[ d.state ];
+	return (
+		<Fragment>
+			<div className="og-o-first__text">
+				<h2>{ run ? ( run.total ? sprintf( __( 'Trying page %1$d of %2$d', 'opengdpr' ), run.at + 1, run.total ) : __( 'Choosing the pages to try', 'opengdpr' ) ) : title }</h2>
+				<p>{ run
+					? __( 'We open it as somebody who has not chosen yet, press “refuse”, and open it again.', 'opengdpr' )
+					: tried
+						? sprintf( _n( 'Tried on %1$s on %2$d page.', 'Tried on %1$s on %2$d pages.', d.pages.length, 'opengdpr' ), formatDate( d.at, true ), d.pages.length )
+						: __( 'We open a few pages as a new visitor, then as somebody who refused, and list what leaves the site all the same. Your own cookie choice does not change.', 'opengdpr' ) }</p>
+			</div>
+			<Button icon="eye" busy={ !! run } onClick={ start }>{ tried ? __( 'Try again', 'opengdpr' ) : __( 'Try a first visit', 'opengdpr' ) }</Button>
+			{ tried && (
+				<dl className="og-o-first__sums">
+					{ views.map( ( [ when, label ] ) => (
+						<div key={ when }>
+							<dt>{ label }</dt>
+							{ when === 'refused' && ! d.browser
+								? <dd>{ __( 'Not tried', 'opengdpr' ) }</dd>
+								: [ false, true ].map( ( stored ) => {
+									const n = count( when, stored );
+									return <dd key={ stored } className={ n ? 'is-fail' : 'is-ok' }><strong>{ n }</strong> { stored ? _n( 'cookie', 'cookies', n, 'opengdpr' ) : _n( 'outside service', 'outside services', n, 'opengdpr' ) }</dd>;
+								} ) }
+						</div>
+					) ) }
+				</dl>
+			) }
+			{ tried && bad.length > 0 && (
+				<ul className="og-o-first__list">
+					{ bad.map( ( i, k ) => (
+						<li key={ k }>
+							<strong>{ i.name }</strong> <code>{ i.value }</code>
+							<span>{ i.when === 'first' ? __( 'before the choice', 'opengdpr' ) : __( 'after a refusal', 'opengdpr' ) }, { i.view === 'server' ? __( 'in the page your server sends', 'opengdpr' ) : __( 'in the browser', 'opengdpr' ) }: <a href={ i.page } target="_blank" rel="noreferrer">{ new URL( i.page ).pathname }</a>{ i.by && ' ' + sprintf( __( '(written by %s)', 'opengdpr' ), i.by.replace( /^https?:\/\//, '' ) ) }</span>
+						</li>
+					) ) }
+				</ul>
+			) }
+			{ tried && unknown.length > 0 && (
+				<p className="og-o-first__more">
+					{ __( 'We do not know:', 'opengdpr' ) } { [ ...new Set( unknown.map( ( i ) => i.value ) ) ].slice( 0, 8 ).join( ', ' ) }. <a href={ pageUrl( 'wpog-services' ) + '#scan' }>{ __( 'Say what they are', 'opengdpr' ) }</a>
+				</p>
+			) }
+			{ tried && d.blind && <p className="og-o-first__more">{ __( 'Your server cannot open its own pages, so we saw them only in your browser, where you are logged in. Pages for visitors who are not logged in may differ.', 'opengdpr' ) }</p> }
+		</Fragment>
+	);
+}
+
 /* Consent choices */
 
 const SERIES = () => [
@@ -184,6 +301,41 @@ const SERIES = () => [
 	{ key: 'custom', color: '#bd7a12', label: __( 'Chose one by one', 'opengdpr' ) },
 	{ key: 'reject_all', color: '#5f74d6', label: __( 'Refused all', 'opengdpr' ) },
 ];
+
+// How many first visits led to an answer. Both answers have the same weight: a refusal is not a loss.
+function Answers() {
+	const { data: d } = useLoad( '/notice-stats' );
+	if ( ! d || ! d.on || ! d.log || ! d.shown ) {
+		return null;
+	}
+	if ( ! d.enough ) {
+		return <p className="og-muted og-o-answers">{ sprintf( _n( 'The banner was shown to %d new visit: too few to say how many answer.', 'The banner was shown to %d new visits: too few to say how many answer.', d.visits, 'opengdpr' ), d.visits ) }</p>;
+	}
+	const answers = Object.values( d.answers ).reduce( ( a, b ) => a + b, 0 );
+	// Not every visit reaches the counter, so the answers can be more.
+	const all = Math.max( d.visits, answers );
+	const part = ( n ) => Math.round( ( n / all ) * 100 );
+	const rows = [
+		[ 'accept', '#00846b', __( 'Accepted all', 'opengdpr' ) ],
+		[ 'refuse', '#5f74d6', __( 'Refused all', 'opengdpr' ) ],
+		[ 'custom', '#bd7a12', __( 'Chose one by one', 'opengdpr' ) ],
+		[ 'close', '#8a9691', __( 'Closed the banner', 'opengdpr' ) ],
+	];
+	return (
+		<div className="og-o-answers">
+			<h3>{ sprintf( /* translators: 1: percentage, 2: number of visits */ __( 'About %1$d%% of %2$d new visits gave an answer', 'opengdpr' ), part( answers ), all ) }</h3>
+			<dl>
+				{ rows.map( ( [ key, color, label ] ) => (
+					<div key={ key }>
+						<dt>{ label }</dt>
+						<dd><i aria-hidden="true"><b style={ { width: part( d.answers[ key ] ) + '%', background: color } } /></i>{ part( d.answers[ key ] ) }%</dd>
+					</div>
+				) ) }
+			</dl>
+			<p className="og-muted">{ sprintf( /* translators: %s: day */ __( 'Counted since %s. A person who comes back without answering counts again.', 'opengdpr' ), formatDate( d.first ) ) }</p>
+		</div>
+	);
+}
 
 function Choices() {
 	const log = useLoad( '/cookie-log', { per_page: 1 } );
@@ -218,6 +370,7 @@ function Choices() {
 					);
 				} }
 			</Loaded>
+			<Answers />
 		</Section>
 	);
 }

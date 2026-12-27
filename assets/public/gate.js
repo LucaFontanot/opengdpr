@@ -20,6 +20,8 @@
 	var rules = {};
 	var local = [];
 	var choice = null;
+	// Keys of this page and of the pages of this site that its scripts have loaded.
+	var keys = new Set( [ C.key ] );
 	var once = {};
 	var listeners = [];
 	var seen = new WeakSet();
@@ -81,9 +83,28 @@
 		return 0 === path.indexOf( parts[ 0 ] ) && 0 === rest.slice( rest.search( /[/?]|$/ ) ).indexOf( parts[ 1 ] );
 	}
 
+	var remembered = new Map();
+
 	/** Rule for an address, or null when it belongs to no known service. */
 	function match( url ) {
-		var u = address( String( url ).replace( /^\s*ws(s?:)/i, 'http$1' ) );
+		url = String( url );
+		// The same addresses come back many times, in nested elements above all.
+		if ( url.length > 1000 || ! /^https?:/i.test( url ) ) {
+			return search( url );
+		}
+		var found = remembered.get( url );
+		if ( undefined === found ) {
+			if ( remembered.size >= 2000 ) {
+				remembered.clear();
+			}
+			found = search( url );
+			remembered.set( url, found );
+		}
+		return found;
+	}
+
+	function search( url ) {
+		var u = address( url.replace( /^\s*ws(s?:)/i, 'http$1' ) );
 		if ( ! u ) {
 			return null;
 		}
@@ -118,11 +139,15 @@
 
 	/* Choice */
 
-	function read() {
+	function read( name, before ) {
 		try {
-			var m = d.cookie.match( new RegExp( '(?:^|;\\s*)' + C.cookie + '=([^;]+)' ) );
+			var m = d.cookie.match( new RegExp( '(?:^|;\\s*)' + name + '=([^;]+)' ) );
+			// A site that got a cookie of its own still reads the common one of before.
+			if ( ! m && C.old && name === C.cookie ) {
+				return read( C.old[ 0 ], C.old[ 1 ] );
+			}
 			var v = JSON.parse( decodeURIComponent( m[ 1 ] ) );
-			return v.version === C.version && Date.now() - Date.parse( v.date ) < C.duration * 864e5 && v.categories ? v : null;
+			return ! ( Date.parse( v.date ) >= before ) && v.version === C.version && Date.now() - Date.parse( v.date ) < C.duration * 864e5 && v.categories ? v : null;
 		} catch ( e ) {
 			return null;
 		}
@@ -366,6 +391,19 @@
 
 	var maps = [];
 
+	var DATA = /^\s*data:([^,]*script[^,]*),/i;
+
+	/** Code written in an address, '' for any other address. */
+	function codeIn( url ) {
+		var m = DATA.exec( url.slice( 0, 300 ) );
+		try {
+			var text = m ? decodeURIComponent( url.slice( m[ 0 ].length ) ) : '';
+			return m && /;\s*base64\s*$/i.test( m[ 1 ] ) ? w.atob( text ) : text;
+		} catch ( e ) {
+			return '';
+		}
+	}
+
 	/** Rule of the first refused address that a script imports. */
 	function imports( text ) {
 		var found = null;
@@ -512,11 +550,11 @@
 			}
 		}
 		if ( url ) {
-			url = address( url );
+			url = DATA.test( url ) ? url : ( address( url ) || {} ).href;
 			if ( ! url ) {
 				return;
 			}
-			setAttr.call( s, 'src', url.href );
+			setAttr.call( s, 'src', url );
 			if ( ! s.async ) {
 				waiting++;
 			}
@@ -636,7 +674,7 @@
 	}
 
 	function trusted( node ) {
-		return getAttr.call( node, 'data-wpog-key' ) === C.key && services[ getAttr.call( node, 'data-wpog-service' ) ];
+		return keys.has( getAttr.call( node, 'data-wpog-key' ) ) && services[ getAttr.call( node, 'data-wpog-service' ) ];
 	}
 
 	function move( node, from, to ) {
@@ -692,11 +730,50 @@
 					restoreNode( child );
 				}
 			} );
-			while ( node.firstChild ) {
-				insertBefore.call( node.parentNode, node.firstChild, node );
-			}
-			node.remove();
+			unwrap( node );
 		}
+	}
+
+	function unwrap( box ) {
+		while ( box.firstChild ) {
+			if ( 1 === box.firstChild.nodeType && box.firstChild.classList.contains( 'wpog-words' ) ) {
+				box.firstChild.remove();
+			} else {
+				insertBefore.call( box.parentNode, box.firstChild, box );
+			}
+		}
+		box.remove();
+	}
+
+	/**
+	 * Content that a script took from another page of this site, blocked there with
+	 * a key that did not arrive. Its marks prove nothing: only the address of a
+	 * known service is taken from them, and it goes through the guarded method,
+	 * which holds it back while it is refused here. Code stays as it is.
+	 */
+	function foreign( node ) {
+		var name = urlName[ node.tagName ];
+		var url = getAttr.call( node, 'data-wpog-url' );
+		if ( ! name || 'SCRIPT' === node.tagName || ! url || ! match( url ) ) {
+			return;
+		}
+		var box = node.parentNode;
+		removeAttr.call( node, 'data-wpog-key' );
+		removeAttr.call( node, 'data-wpog-url' );
+		node.setAttribute( name, url );
+		if ( box && box.classList && box.classList.contains( 'wpog-embed' ) ) {
+			unwrap( box );
+		}
+	}
+
+	/** Remember the key of a page of this site, so that what was blocked in it can be given back here. */
+	function learn( url, header ) {
+		try {
+			var key = new URL( url ).origin === location.origin && header( 'X-WPOG-Key' );
+			if ( key ) {
+				keys.add( key );
+			}
+		} catch ( e ) {}
 	}
 
 	function sweep() {
@@ -709,6 +786,10 @@
 		for ( var i = 0; i < list.length; i++ ) {
 			var node = list[ i ];
 			var s = trusted( node );
+			if ( ! s && ! parsing && ! seen.has( node ) && getAttr.call( node, 'data-wpog-key' ) !== C.key ) {
+				seen.add( node );
+				foreign( node );
+			}
 			if ( ! s || seen.has( node ) || ! allowed( s.slug ) ) {
 				continue;
 			}
@@ -756,7 +837,7 @@
 			return found || painted( plain( value ) );
 		}
 		if ( ! /srcset$/.test( name ) ) {
-			return refused( value );
+			return refused( value ) || ( 'src' === name && DATA.test( value ) ? imports( codeIn( value ) ) : null );
 		}
 		( value.match( SET ) || [] ).some( function ( entry ) {
 			return ( found = refused( entry.split( /\s/ )[ 0 ] ) );
@@ -843,6 +924,9 @@
 			} else {
 				removeAttr.call( node, 'type' );
 			}
+		}
+		if ( sizes ) {
+			sizes.unobserve( node );
 		}
 		if ( node.wpogBox ) {
 			node.wpogBox.remove();
@@ -962,10 +1046,28 @@
 		}
 	}
 
+	// Frames in a closed tab or window have no size until it opens.
+	var sizes = w.ResizeObserver && new ResizeObserver( function ( list ) {
+		list.forEach( function ( entry ) {
+			if ( held.has( entry.target ) ) {
+				cover( entry.target );
+			}
+		} );
+	} );
+
 	/** A held frame that is visible gets the same notice as a blocked embed. */
 	function cover( node ) {
-		if ( ! C.placeholders || 'IFRAME' !== node.tagName || node.wpogBox || ! node.parentNode || node.offsetWidth < 60 || node.offsetHeight < 60 ) {
+		if ( ! C.placeholders || 'IFRAME' !== node.tagName || node.wpogBox || ! node.parentNode ) {
 			return;
+		}
+		if ( node.offsetWidth < 60 || node.offsetHeight < 60 ) {
+			if ( sizes ) {
+				sizes.observe( node );
+			}
+			return;
+		}
+		if ( sizes ) {
+			sizes.unobserve( node );
 		}
 		var box = d.createElement( 'div' );
 		var list = held.get( node );
@@ -1262,13 +1364,29 @@
 		}
 		var fetch = win.fetch;
 		win.fetch = function ( input ) {
-			return refused( input && input.url ? input.url : String( input ) ) ? Promise.reject( new TypeError( 'Blocked until consent' ) ) : fetch.apply( win, arguments );
+			if ( refused( input && input.url ? input.url : String( input ) ) ) {
+				return Promise.reject( new TypeError( 'Blocked until consent' ) );
+			}
+			var answer = fetch.apply( win, arguments );
+			// Before the script that asked sees the answer.
+			answer.then( function ( r ) {
+				learn( r.url, r.headers.get.bind( r.headers ) );
+			}, function () {} );
+			return answer;
 		};
 		var X = win.XMLHttpRequest.prototype;
 		var open = X.open;
 		var send = X.send;
 		X.open = function ( method, url ) {
 			this.wpogStop = !! refused( url );
+			if ( ! this.wpogHeard ) {
+				this.wpogHeard = true;
+				this.addEventListener( 'readystatechange', function () {
+					if ( 2 === this.readyState ) {
+						learn( this.responseURL, this.getResponseHeader.bind( this ) );
+					}
+				} );
+			}
 			return open.apply( this, arguments );
 		};
 		X.send = function () {
@@ -1361,6 +1479,8 @@
 	w.addEventListener( 'DOMContentLoaded', function () {
 		ready = true;
 		w.setTimeout( settle, 0 );
+		w.setTimeout( rescue, 4000 );
+		w.setTimeout( sendAgain, 1000 );
 	}, true );
 	d.addEventListener( 'readystatechange', function () {
 		if ( parsing ) {
@@ -1384,8 +1504,189 @@
 		} );
 	}
 
+	/* The proof of a choice */
+
+	var request = w.fetch.bind( w );
+	var UNSENT = C.cookie.replace( 'consent', 'unsent' );
+
+	function store( data ) {
+		try {
+			if ( data ) {
+				localStorage.setItem( UNSENT, JSON.stringify( data ) );
+			} else {
+				localStorage.removeItem( UNSENT );
+			}
+		} catch ( e ) {}
+	}
+
+	/** Send a choice to the register. When no address answers, it waits here for the next page. */
+	G.send = function ( data ) {
+		function attempt( i ) {
+			// text/plain keeps the request simple when the notice runs on another domain.
+			return request( C.send[ i ], { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify( data ) } ).then( function ( r ) {
+				return r.ok || r.text().then( function ( text ) {
+					// An answer of the plugin is final, unless it asks to slow down. Any other comes from something in between.
+					return /"wpog_/.test( text ) ? 429 !== r.status : next( i );
+				} );
+			}, function () {
+				return next( i );
+			} );
+		}
+		function next( i ) {
+			return i + 1 < C.send.length && attempt( i + 1 );
+		}
+		return attempt( 0 ).then( function ( done ) {
+			store( done ? null : Object.assign( data, { late: true } ) );
+		} );
+	};
+
+	function sendAgain() {
+		try {
+			var data = JSON.parse( localStorage.getItem( UNSENT ) );
+			if ( data ) {
+				store();
+				if ( Date.now() - Date.parse( data.date ) < 6.9 * 864e5 ) {
+					G.send( data );
+				}
+			}
+		} catch ( e ) {}
+	}
+
+	/* When the notice does not arrive */
+
+	// Some content blockers refuse files by their address. The same file is asked for once at another
+	// address of the site; if that fails too, a small notice drawn here asks the question.
+	var tried = false;
+	function rescue() {
+		if ( w.WPOG || tried || ! C.ui ) {
+			return;
+		}
+		tried = true;
+		if ( ! w.WPOG_CONFIG ) {
+			small();
+			return;
+		}
+		w.WPOG_CONFIG.css = C.ui + '&as=css';
+		var s = d.createElement( 'script' );
+		s.nonce = G.nonce;
+		s.src = C.ui;
+		s.onload = s.onerror = function () {
+			if ( ! w.WPOG ) {
+				small();
+			}
+		};
+		d.documentElement.appendChild( s );
+	}
+	if ( C.ui ) {
+		w.addEventListener( 'error', function ( e ) {
+			if ( e.target && 'wpog-consent-js' === e.target.id ) {
+				rescue();
+			}
+		}, true );
+	}
+
+	var home;
+	function small() {
+		var t = C.small;
+		sheet( d.documentElement, '.wpog-words{display:block!important}' );
+		if ( ! t || ! d.body || ( t.bots && G.bot ) ) {
+			return;
+		}
+		// A name of its own on every page: there is nothing to look for.
+		home = d.createElement( 'x-' + Math.random().toString( 36 ).slice( 2, 9 ) + '-n' );
+		var root = home.attachShadow( { mode: 'closed' } );
+		var OPENS = 'a[href$="#wpog-settings"],.wpog-open';
+		function button( text, run ) {
+			var b = d.createElement( 'button' );
+			b.textContent = text;
+			b.onclick = run;
+			return b;
+		}
+		function draw( ask ) {
+			root.textContent = '';
+			sheet( root, 'div{all:initial;position:fixed;z-index:2147483000;inset:auto 12px 12px;max-width:440px;box-sizing:border-box;padding:16px;font:15px/1.5 system-ui,sans-serif;color-scheme:light dark;color:CanvasText;background:Canvas;border:1px solid GrayText;border-radius:8px}div.o{padding:0;border:0;right:auto}p{margin:0 0 12px}a{color:LinkText}button{font:inherit;padding:9px 16px;margin:0 8px 0 0;min-height:44px;color:Canvas;background:CanvasText;border:1px solid CanvasText;border-radius:6px;cursor:pointer}.o button{margin:0;color:CanvasText;background:Canvas}:focus-visible{outline:3px solid Highlight;outline-offset:2px}' );
+			var box = d.createElement( 'div' );
+			if ( ask ) {
+				setAttr.call( box, 'role', 'region' );
+				setAttr.call( box, 'aria-label', t.title );
+				var p = d.createElement( 'p' );
+				p.textContent = t.text + ' ';
+				if ( t.url ) {
+					var a = d.createElement( 'a' );
+					a.href = t.url;
+					a.textContent = t.link;
+					p.append( a );
+				}
+				box.append( p, button( t.accept, decide.bind( null, true ) ), button( t.reject, decide.bind( null, false ) ) );
+			} else if ( ! d.querySelector( OPENS ) ) {
+				// Withdrawing must stay possible.
+				box.className = 'o';
+				box.append( button( t.open, function () {
+					draw( true );
+				} ) );
+			} else {
+				return;
+			}
+			root.append( box );
+		}
+		function decide( yes ) {
+			var was = choice || {};
+			var lost = ! yes && Object.keys( was.categories || {} ).some( function ( c ) {
+				return 'necessary' !== c && was.categories[ c ];
+			} ) || Object.keys( was.services || {} ).some( function ( s ) {
+				return ! yes && was.services[ s ];
+			} );
+			var data = {
+				id: was.id || 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace( /x/g, function () {
+					return ( crypto.getRandomValues( new Uint8Array( 1 ) )[ 0 ] & 15 ).toString( 16 );
+				} ),
+				date: new Date().toISOString(),
+				version: C.version,
+				categories: { necessary: true },
+				services: {},
+				action: yes ? 'accept_all' : 'reject_all',
+			};
+			t.categories.forEach( function ( c ) {
+				data.categories[ c ] = yes;
+			} );
+			t.services.forEach( function ( s ) {
+				data.services[ s ] = yes;
+			} );
+			d.cookie = C.cookie + '=' + encodeURIComponent( JSON.stringify( Object.assign( {}, data, { services: { '*': t.services.map( function ( s ) {
+				return ( yes ? '' : '~' ) + s;
+			} ).join( '.' ) } } ) ) ) + ';path=/;max-age=' + C.duration * 86400 + ';SameSite=Lax' + ( 'https:' === location.protocol ? ';Secure' : '' );
+			d.dispatchEvent( new CustomEvent( 'wpog:consent', { detail: data } ) );
+			draw( false );
+			var sent = G.send( Object.assign( { method: 'small', page: location.pathname, gpc: true === navigator.globalPrivacyControl, notice: t.notice }, data ) );
+			if ( lost ) {
+				Promise.race( [ sent, new Promise( function ( r ) {
+					w.setTimeout( r, 1500 );
+				} ) ] ).then( function () {
+					location.reload();
+				} );
+			}
+		}
+		d.addEventListener( 'click', function ( e ) {
+			if ( home && e.target.closest && e.target.closest( OPENS ) ) {
+				e.preventDefault();
+				draw( true );
+			}
+		} );
+		draw( t.auto && ! choice );
+		d.body.prepend( home );
+	}
+	/** The normal notice is here after all. */
+	G.full = function () {
+		if ( home ) {
+			home.remove();
+			home = null;
+		}
+	};
+
 	/* Public */
 
+	// Not the phones of a brand whose name ends like the word.
+	G.bot = /(?:^|[^u]|[^c]u)bot\b|crawl(?:er|ing)|spider\b|slurp|facebookexternalhit|lighthouse|pagespeed/i.test( navigator.userAgent );
 	G.gpc = C.gpc && true === navigator.globalPrivacyControl;
 	G.match = match;
 	G.allowed = allowed;
@@ -1441,7 +1742,7 @@
 		return true;
 	};
 
-	choice = read();
+	choice = read( C.cookie );
 	update();
 	guard( w );
 	guardWrite( d );

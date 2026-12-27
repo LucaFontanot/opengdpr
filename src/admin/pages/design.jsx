@@ -268,6 +268,8 @@ const sectionNames = {
 	withdrawal: __( 'Withdrawal form', 'opengdpr' ),
 	account: __( 'Customer account', 'opengdpr' ),
 	request_emails: __( 'E-mails to customers', 'opengdpr' ),
+	optout: __( 'Do not sell or share', 'opengdpr' ),
+	tcf: __( 'IAB Europe window', 'opengdpr' ),
 };
 const sectionView = { preferences: 'preferences', categories: 'preferences', launcher: 'launcher', embeds: 'embed', forms: 'checkbox' };
 

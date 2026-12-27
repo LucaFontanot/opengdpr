@@ -50,6 +50,11 @@ class WPOG_Phrases {
 		return $before . ( $plain ? esc_html( wp_strip_all_tags( $own ) ) : preg_replace( '/\R/u', '<br>', $own ) ) . $after;
 	}
 
+	/** The words that stand in the document when the owner has written none. */
+	public static function built_in( $key ) {
+		return self::edges( self::text( $key ) )[1];
+	}
+
 	/** What may be stored. dress() makes it safe again when it is shown. */
 	private static function clean( $text ) {
 		$text = preg_replace( '/[\x{E000}-\x{E003}]|\r/u', '', wp_check_invalid_utf8( (string) $text ) );

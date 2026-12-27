@@ -61,6 +61,51 @@ class WPOG_Blocker {
 
 	const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
+	/** What stands in the head of a page. Anything else ends a head that was never written. */
+	const HEAD = array( 'TITLE', 'META', 'LINK', 'STYLE', 'SCRIPT', 'BASE', 'NOSCRIPT', 'TEMPLATE' );
+
+	/** Each attribute asks one family of optimisation tools not to move, merge or delay a script. */
+	const OPT_OUT = array(
+		'data-cfasync'            => 'false',
+		'data-no-optimize'        => '1',
+		'data-no-defer'           => '1',
+		'data-no-minify'          => '1',
+		'data-noptimize'          => '1',
+		'data-pagespeed-no-defer' => true,
+		'nowprocket'              => true,
+	);
+
+	/** The same request for tools that look for a text in the address or in the code. */
+	const OWN_SCRIPTS = array( 'WPOG_GATE', 'wpog-gate', 'WPOG_CONFIG', 'wpog-consent', 'public/consent.min.js' );
+
+	/** Failures while rewriting: [ { day, at, n, message, path } ], the latest first. */
+	const ERRORS = 'wpog_rewrite_errors';
+
+	/**
+	 * AMP elements that load something: the slug of their service, '' when an
+	 * address tells it, '*' when they always need consent and have no address.
+	 */
+	const AMP = array(
+		'AMP-IFRAME' => '', 'AMP-IMG' => '', 'AMP-ANIM' => '', 'AMP-VIDEO' => '', 'AMP-VIDEO-IFRAME' => '', 'AMP-AUDIO' => '', 'AMP-PIXEL' => '', 'AMP-LIST' => '',
+		'AMP-YOUTUBE' => 'youtube', 'AMP-VIMEO' => 'vimeo', 'AMP-DAILYMOTION' => 'dailymotion', 'AMP-SOUNDCLOUD' => 'soundcloud', 'AMP-WISTIA-PLAYER' => 'wistia',
+		'AMP-INSTAGRAM' => 'instagram', 'AMP-TIKTOK' => 'tiktok', 'AMP-REDDIT' => 'reddit', 'AMP-TWITTER' => '*', 'AMP-PINTEREST' => '*',
+		'AMP-FACEBOOK' => '*', 'AMP-FACEBOOK-COMMENTS' => '*', 'AMP-FACEBOOK-LIKE' => '*', 'AMP-FACEBOOK-PAGE' => '*',
+		'AMP-ANALYTICS' => '*', 'AMP-AD' => '*', 'AMP-EMBED' => '*', 'AMP-AUTO-ADS' => '*', 'AMP-STICKY-AD' => '*', 'AMP-CALL-TRACKING' => '*', 'AMP-SKIMLINKS' => '*', 'AMP-SMARTLINKS' => '*', 'AMP-ADDTHIS' => '*',
+		'AMP-GOOGLE-DOCUMENT-EMBED' => '*', 'AMP-EMBEDLY-CARD' => '*', 'AMP-GIST' => '*', 'AMP-GFYCAT' => '*', 'AMP-IMGUR' => '*', 'AMP-VK' => '*', 'AMP-YOTPO' => '*', 'AMP-PLAYBUZZ' => '*', 'AMP-RIDDLE-QUIZ' => '*', 'AMP-APESTER-MEDIA' => '*', 'AMP-BEOPINION' => '*', 'AMP-MEGAPHONE' => '*',
+		'AMP-JWPLAYER' => '*', 'AMP-BRIGHTCOVE' => '*', 'AMP-BRID-PLAYER' => '*', 'AMP-KALTURA-PLAYER' => '*', 'AMP-CONNATIX-PLAYER' => '*', 'AMP-IMA-VIDEO' => '*', 'AMP-3Q-PLAYER' => '*', 'AMP-HULU' => '*',
+	);
+
+	/**
+	 * Empty elements where a script of the site draws a map or a feed of a service.
+	 * The gate stops the requests; consent.js puts the notice in the place that would stay empty.
+	 */
+	const CONTAINERS = array(
+		'mapbox' => array( 'div.wp-block-jetpack-map' ),
+	);
+
+	/** AMP elements nobody misses: nothing is written in their place. */
+	const AMP_UNSEEN = array( 'AMP-ANALYTICS', 'AMP-AD', 'AMP-EMBED', 'AMP-AUTO-ADS', 'AMP-STICKY-AD', 'AMP-CALL-TRACKING', 'AMP-SKIMLINKS', 'AMP-SMARTLINKS', 'AMP-PIXEL', 'AMP-IMG', 'AMP-ANIM', 'AMP-LIST' );
+
 	/** @var string Collected output of the page. */
 	private static $page = '';
 
@@ -88,6 +133,9 @@ class WPOG_Blocker {
 	/** Has the buffer that rewrites this page started? */
 	private static $holds = false;
 
+	/** Is the page of this buffer an AMP page? */
+	private static $amp = false;
+
 	/** @var array Services whose code the page loads by itself, not through this plugin. */
 	private static $foreign = array();
 
@@ -101,10 +149,8 @@ class WPOG_Blocker {
 		foreach ( array( 'rocket_delay_js_exclusions', 'rocket_excluded_inline_js_content', 'rocket_defer_inline_exclusions', 'sgo_javascript_combine_excluded_inline_content', 'litespeed_optm_js_defer_exc', 'litespeed_optimize_js_excludes', 'wp_meteor_exclude' ) as $filter ) {
 			add_filter( $filter, array( __CLASS__, 'leave_gate_alone' ) );
 		}
-		add_action( 'wpog_services_updated', array( __CLASS__, 'schedule_purge' ) );
-		add_action( 'wpog_settings_updated', array( __CLASS__, 'schedule_purge' ) );
 		add_filter( 'autoptimize_filter_js_exclude', function ( $list ) {
-			return is_array( $list ) ? $list + array( 'WPOG_GATE' => '' ) : $list . ', WPOG_GATE, wpog-gate';
+			return is_array( $list ) ? $list + array_fill_keys( self::OWN_SCRIPTS, '' ) : $list . ', ' . implode( ', ', self::OWN_SCRIPTS );
 		} );
 		// Data of a restored script must be there before it.
 		add_filter( 'litespeed_optm_js_defer_exc', function ( $list ) {
@@ -129,44 +175,51 @@ class WPOG_Blocker {
 		} );
 	}
 
-	/** Cached pages contain the old settings: ask the cache plugins to drop them. */
+	/** Kept for code written before WPOG_Caches. */
 	public static function schedule_purge() {
-		if ( ! has_action( 'shutdown', array( __CLASS__, 'purge_caches' ) ) ) {
-			add_action( 'shutdown', array( __CLASS__, 'purge_caches' ), 20 );
-		}
+		WPOG_Caches::schedule_purge();
 	}
 
 	public static function purge_caches() {
-		foreach ( array( 'rocket_clean_domain', 'wp_cache_clear_cache', 'w3tc_flush_posts', 'wpfc_clear_all_cache', 'sg_cachepress_purge_cache', 'wpo_cache_flush' ) as $function ) {
-			if ( function_exists( $function ) ) {
-				$function();
-			}
-		}
-		do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions -- LiteSpeed Cache.
-		do_action( 'cache_enabler_clear_complete_cache' ); // phpcs:ignore WordPress.NamingConventions -- Cache Enabler.
-		do_action( 'breeze_clear_all_cache' ); // phpcs:ignore WordPress.NamingConventions -- Breeze.
-		do_action( 'wphb_clear_page_cache' ); // phpcs:ignore WordPress.NamingConventions -- Hummingbird.
-		do_action( 'jetpack_boost_clear_page_cache_all' ); // phpcs:ignore WordPress.NamingConventions -- Jetpack Boost.
+		WPOG_Caches::purge();
 	}
 
 	public static function leave_gate_alone( $list ) {
-		if ( is_array( $list ) ) {
-			$list[] = 'WPOG_GATE';
+		return is_array( $list ) ? array_merge( $list, self::OWN_SCRIPTS ) : $list;
+	}
+
+	/** The attributes of OPT_OUT as text, for a tag that WordPress has written. */
+	public static function opt_out() {
+		$out = '';
+		foreach ( self::OPT_OUT as $name => $value ) {
+			$out .= ' ' . $name . ( true === $value ? '' : '="' . $value . '"' );
 		}
-		return $list;
+		return $out;
 	}
 
 	/** Is this a normal page for a visitor, where the cookie module must act? */
 	public static function runs() {
-		$runs = WPOG_Settings::get( 'general', 'enabled' )
+		/** Last word on whether the cookie module acts on this page. */
+		return (bool) apply_filters( 'wpog_blocker_runs', self::is_page() && ! self::is_amp() );
+	}
+
+	private static function is_page() {
+		return WPOG_Settings::get( 'general', 'enabled' )
 			&& ! is_admin() && ! wp_doing_ajax() && ! wp_doing_cron()
 			&& ! ( defined( 'REST_REQUEST' ) && REST_REQUEST )
 			&& ! ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST )
 			&& ! is_feed() && ! is_robots() && ! is_trackback() && ! is_embed() && ! is_customize_preview()
-			&& ! self::is_editing()
-			&& ! ( function_exists( 'amp_is_request' ) && amp_is_request() );
-		/** Last word on whether the cookie module acts on this page. */
-		return (bool) apply_filters( 'wpog_blocker_runs', $runs );
+			&& ! self::is_editing();
+	}
+
+	/** AMP pages allow no scripts of ours, so nothing in them can wait for a choice. */
+	private static function is_amp() {
+		foreach ( array( 'amp_is_request', 'ampforwp_is_amp_endpoint' ) as $function ) {
+			if ( function_exists( $function ) && $function() ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Page builders load the page inside their editor. Only people who can edit may skip the blocking. */
@@ -177,9 +230,11 @@ class WPOG_Blocker {
 	}
 
 	public static function start() {
-		if ( self::runs() ) {
+		$runs      = self::runs();
+		self::$amp = ! $runs && self::is_page() && WPOG_Settings::get( 'general', 'blocking' ) && self::is_amp();
+		if ( $runs || self::$amp ) {
 			self::$page  = '';
-			self::$holds = ob_start( array( __CLASS__, 'collect' ) );
+			self::$holds = ob_start( array( __CLASS__, 'collect' ) ) && $runs;
 		}
 	}
 
@@ -219,16 +274,251 @@ class WPOG_Blocker {
 				return self::without_own( $page );
 			}
 		}
-		if ( 0 === preg_match( '/^\s*+(<!--.*?-->\s*+)*+<(!doctype html|html|[a-z])/is', substr( $page, 0, 4096 ) ) ) {
+		if ( '' === self::kind( $page ) ) {
 			return self::without_own( $page );
 		}
 		try {
-			return self::rewrite( $page );
+			$out = self::$amp ? self::rewrite_amp( $page ) : self::rewrite( $page );
+			if ( ! self::$amp && self::$found && ! headers_sent() ) {
+				// A script of another page that loads this one can then give back what was blocked here.
+				header( 'X-WPOG-Key: ' . self::$key );
+			}
+			return $out;
 		} catch ( \Throwable $e ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions -- a broken page would be worse than a missing notice.
-			error_log( '[OpenGDPR] ' . $e->getMessage() . ' ' . $e->getFile() . ':' . $e->getLine() );
-			return self::without_own( $page );
+			self::failed( $e );
 		}
+		$page = self::without_own( $page );
+		try {
+			return self::minimal( $page );
+		} catch ( \Throwable $e ) {
+			self::failed( $e );
+			return $page;
+		}
+	}
+
+	/** 'page' for a whole page, 'part' for a piece of one, '' for something that is not HTML. */
+	private static function kind( $text ) {
+		$text = substr( $text, 0, 4096 );
+		// Some themes print a byte order mark, a declaration or a warning before the page.
+		if ( preg_match( '/^(?:\xEF\xBB\xBF|\s)*+(?:<!--.*?-->\s*+)*+<(?:!doctype\s|(?:html|head|body|title|meta)\b)/is', $text ) || preg_match( '/^(?:\xEF\xBB\xBF|\s)*+(?:<\?xml[^>]*+>)?[^"\'{\[<]*+(?:<(?!!doctype\s|html\b)[^"\'{\[<]*+)*+<(?:!doctype\s+html|html)\b/i', $text ) ) {
+			return 'page';
+		}
+		return preg_match( '/^(?:\xEF\xBB\xBF|\s)*+(?:<!--.*?-->\s*+)*+<[a-z]/is', $text ) ? 'part' : '';
+	}
+
+	/** Rows [ slug, selector ] of CONTAINERS for the services that are in use and need consent. */
+	public static function containers() {
+		$out = array();
+		/** More of them: { slug: [ CSS selectors ] }. */
+		foreach ( WPOG_Settings::get( 'general', 'blocking' ) && WPOG_Settings::get( 'general', 'placeholders' ) ? (array) apply_filters( 'wpog_containers', self::CONTAINERS ) : array() as $slug => $selectors ) {
+			$s = WPOG_Services::get( $slug );
+			if ( $s && $s['active'] && self::blocks( $slug ) ) {
+				$out[] = array( $slug, implode( ',', (array) $selectors ) );
+			}
+		}
+		return $out;
+	}
+
+	/* ───────── When rewriting fails ───────── */
+
+	/** Note a failure for the checks. At most one a minute is written, however many people visit. */
+	private static function failed( $e ) {
+		$message = $e->getMessage() . ' (' . basename( $e->getFile() ) . ':' . $e->getLine() . ')';
+		error_log( '[OpenGDPR] ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- a broken page would be worse than a missing notice.
+		try {
+			$list = self::errors();
+			$row  = array( 'day' => gmdate( 'Y-m-d' ), 'at' => time(), 'n' => 1, 'message' => mb_substr( sanitize_text_field( $message ), 0, 300 ), 'path' => '' );
+			$uri  = isset( $_SERVER['REQUEST_URI'] ) ? wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
+			$row['path'] = mb_substr( (string) $uri, 0, 190 );
+			foreach ( $list as $i => $old ) {
+				if ( $old['day'] === $row['day'] && $old['message'] === $row['message'] ) {
+					if ( $row['at'] - $old['at'] < MINUTE_IN_SECONDS ) {
+						return;
+					}
+					$row['n'] = $old['n'] + 1;
+					unset( $list[ $i ] );
+				}
+			}
+			array_unshift( $list, $row );
+			update_option( self::ERRORS, array_slice( $list, 0, 10 ), false );
+		} catch ( \Throwable $ignore ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement -- the log has it already.
+			unset( $ignore );
+		}
+	}
+
+	/** Failures of the last days, see ERRORS. "n" counts the minutes with at least one. */
+	public static function errors() {
+		$list = get_option( self::ERRORS, array() );
+		return is_array( $list ) ? array_values( $list ) : array();
+	}
+
+	/**
+	 * The page after a failure: the gate, and no address of a known service in
+	 * what loads by itself. Plain patterns on purpose, because the reader of the
+	 * tags may be what failed. When not even the services can be asked, scripts
+	 * and frames of every other site wait.
+	 */
+	private static function minimal( $html ) {
+		self::reset( $html );
+		$own    = array( strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+		$ask    = function ( $function, $value, $strict ) use ( $own ) {
+			try {
+				return self::$function( $value );
+			} catch ( \Throwable $e ) {
+				return $strict && preg_match( '#^\s*(?:https?:)?//([^/?\#:]+)#i', $value, $m ) && ! in_array( strtolower( $m[1] ), $own, true ) ? 'unknown' : null;
+			}
+		};
+		$marks  = function ( $slug, $more ) {
+			try {
+				$category = self::category( $slug );
+			} catch ( \Throwable $e ) {
+				$category = '';
+			}
+			$out = '';
+			foreach ( array( 'data-wpog-key' => self::$key, 'data-wpog-service' => $slug, 'data-wpog-category' => $category ) + $more as $name => $value ) {
+				$out .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+			}
+			self::$found[ $slug ] = true;
+			return $out;
+		};
+		$out    = '';
+		$at     = 0;
+		$length = strlen( $html );
+		while ( preg_match( '#<(script|style|iframe|frame|embed|object|img|image|use|link|video|audio|source|track|input)(?=[\s/>])#i', $html, $m, PREG_OFFSET_CAPTURE, $at ) ) {
+			// Quotes count only after an equals sign, as in browsers.
+			if ( ! preg_match( '#\G((?:=\s*+(?:"[^"]*+"|\'[^\']*+\')|[^>])*+)>#', $html, $inner, PREG_OFFSET_CAPTURE, $m[0][1] + strlen( $m[0][0] ) ) ) {
+				break; // Never closed: browsers show nothing of what follows.
+			}
+			$m[0][0] .= $inner[0][0];
+			$m[2]     = $inner[1];
+			$name  = strtolower( $m[1][0] );
+			$end   = $m[0][1] + strlen( $m[0][0] );
+			$out  .= substr( $html, $at, $m[0][1] - $at );
+			$text  = '';
+			if ( 'script' === $name || 'style' === $name ) {
+				$close = stripos( $html, '</' . $name, $end );
+				$close = false === $close ? $length : $close;
+				$text  = substr( $html, $end, $close - $end );
+				$end   = $close;
+			}
+			$at    = $end;
+			$slug  = null;
+			$rest  = array();
+			$url   = null;
+			$attrs = preg_replace_callback( '/(?<=[\s"\'\/])(src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-litespeed-src|href|xlink:href|imagesrcset|data|poster|srcdoc)\s*+=\s*+("[^"]*+"|\'[^\']*+\'|[^\s>"\']++)/i', function ( $a ) use ( $ask, $name, &$slug, &$rest, &$url ) {
+				$key   = strtolower( $a[1] );
+				$value = html_entity_decode( trim( $a[2], '"\'' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				$found = $ask( preg_match( '/set$|doc$/', $key ) ? 'rough_service' : 'service_at', $value, in_array( $name, array( 'script', 'iframe' ), true ) );
+				if ( ! $found ) {
+					return $a[0];
+				}
+				$slug = $found;
+				if ( in_array( $name, array( 'script', 'iframe', 'img', 'link' ), true ) && preg_match( '/src$|^href$/', $key ) ) {
+					$url = $value;
+				} else {
+					$rest[ $key ] = $value;
+				}
+				return '';
+			}, $m[2][0] );
+			if ( 'link' === $name && ! preg_match( '/stylesheet|preload|prefetch|preconnect|icon|manifest/i', $m[2][0] ) ) {
+				$slug = null;
+			}
+			$type = preg_match( '/(?<=[\s"\'])type\s*+=\s*+["\']?([^"\'\s>]++)/i', $m[2][0], $t ) ? $t[1] : '';
+			if ( ! $slug && '' !== $text && ( 'style' === $name || self::is_code( $type ) ) && ! preg_match( '/\sid=["\']wpog-/', $m[2][0] ) ) {
+				$slug = 'style' === $name ? $ask( 'rough_service', $text, false ) : $ask( 'code_service', $text, false );
+			}
+			if ( ! $slug ) {
+				$out .= $m[0][0] . $text;
+				continue;
+			}
+			// The first of two attributes with the same name counts.
+			if ( 'style' === $name ) {
+				$out .= '<style type="text/plain"' . $marks( $slug, array( 'data-wpog-css' => $text ) ) . '>';
+				continue;
+			}
+			$more = null === $url ? array() : array( 'data-wpog-url' => $url );
+			if ( 'script' === $name && '' !== $type ) {
+				$more['data-wpog-type'] = $type;
+			}
+			if ( 'img' === $name && $rest ) {
+				$more['data-wpog-set'] = reset( $rest );
+			} elseif ( $rest ) {
+				$more['data-wpog-rest'] = wp_json_encode( $rest, JSON_UNESCAPED_SLASHES );
+			}
+			$out .= '<' . $m[1][0] . ( 'script' === $name ? ' type="text/plain"' : '' ) . $marks( $slug, $more ) . $attrs . '>' . $text;
+		}
+		if ( preg_last_error() ) {
+			throw new \RuntimeException( 'The page is too long for the simple pass.' );
+		}
+		$out .= substr( $html, $at );
+		if ( 'page' !== self::kind( $html ) ) {
+			return $out;
+		}
+		$gate = "\n<!--noptimize-->" . self::gate( false ) . "<!--/noptimize-->\n";
+		foreach ( array( '#<head(?=[\s>])[^>]*+>#i', '#<html(?=[\s>])[^>]*+>#i', '#<!doctype[^>]*+>#i' ) as $place ) {
+			if ( preg_match( $place, $out, $m, PREG_OFFSET_CAPTURE ) ) {
+				return substr_replace( $out, $gate, $m[0][1] + strlen( $m[0][0] ), 0 );
+			}
+		}
+		return $gate . $out;
+	}
+
+	/* ───────── AMP ───────── */
+
+	/** On an AMP page what needs consent is taken out, with a link to the normal page in its place. */
+	private static function rewrite_amp( $html ) {
+		self::reset( $html );
+		$tags = new WPOG_HTML( $html );
+		$page = '';
+		while ( $tags->next_tag( 'LINK' ) ) {
+			if ( 'canonical' === strtolower( trim( (string) $tags->get_attribute( 'rel' ) ) ) ) {
+				$page = (string) $tags->get_attribute( 'href' );
+			}
+		}
+		if ( function_exists( 'amp_is_canonical' ) && amp_is_canonical() ) {
+			$page = ''; // This is the normal page.
+		}
+		$tags = new WPOG_HTML( $html );
+		while ( $tags->next_tag() ) {
+			$name = $tags->get_tag();
+			$slug = null;
+			$url  = '';
+			if ( isset( self::AMP[ $name ] ) ) {
+				$slug = self::AMP[ $name ];
+				$slug = '' === $slug || '*' === $slug || self::blocks( $slug ) ? $slug : null;
+				foreach ( '' === $slug ? array( 'src', 'srcset', 'poster' ) : array() as $attribute ) {
+					$slug = $slug ? $slug : self::service_in( $attribute, $tags->get_attribute( $attribute ) );
+				}
+				$url = (string) $tags->get_attribute( 'src' );
+			} elseif ( 'STYLE' === $name ) {
+				$clean = self::clean_css( $tags->get_modifiable_text() );
+				if ( $clean ) {
+					$span = $tags->span();
+					$tags->replace( $span[0], $span[1], WPOG_HTML::first_tag( $tags->slice( $span ) ) . $clean[0] . '</style>' );
+				}
+			} elseif ( isset( self::LOADS[ $name ] ) && ( 'SCRIPT' !== $name || null === $tags->get_attribute( 'custom-element' ) ) ) {
+				$slug = self::service_of( $name, $tags );
+				$url  = 'IFRAME' === $name ? (string) $tags->get_attribute( 'src' ) : '';
+			}
+			if ( ! $slug ) {
+				continue;
+			}
+			$span = $tags->span();
+			if ( isset( self::AMP[ $name ] ) || 'OBJECT' === $name || 'VIDEO' === $name || 'AUDIO' === $name ) {
+				$close = stripos( $html, '</' . $name, $span[0] );
+				$end   = false === $close ? false : strpos( $html, '>', $close );
+				$span[1] = false === $end ? $span[1] : $end + 1 - $span[0];
+			}
+			$shown = isset( self::AMP[ $name ] ) ? ! in_array( $name, self::AMP_UNSEEN, true ) : 'IFRAME' === $name;
+			$tags->replace( $span[0], $span[1], $shown ? self::amp_link( $slug, '' === $page ? self::readable( $url ) : $page ) : '' );
+		}
+		return $tags->result();
+	}
+
+	private static function amp_link( $slug, $url ) {
+		$s    = WPOG_Services::get( $slug );
+		$text = esc_html( $s ? str_replace( '{service}', WPOG_Services::name( $s ), WPOG_Texts::get( 'embed_plain' ) ) : WPOG_Texts::get( 'embed_elsewhere' ) );
+		return '<p class="wpog-amp"' . WPOG_Languages::mark() . '>' . $text . ( '' === $url ? '' : ' <a href="' . esc_url( $url ) . '">' . esc_html( WPOG_Texts::get( 'embed_open' ) ) . '</a>' ) . '</p>';
 	}
 
 	/* ───────── Rewriting ───────── */
@@ -239,28 +529,8 @@ class WPOG_Blocker {
 	 */
 	public static function rewrite( $html, $end = null ) {
 		$html .= (string) $end;
-		// Changes with the content, so nobody can know it while writing that content.
-		self::$key     = substr( hash_hmac( 'sha256', $html, wp_salt( 'nonce' ) ), 0, 20 );
-		self::$found   = array();
-		self::$foreign = array();
-		self::$handles = array();
-		self::$css     = array();
-		self::$modules = array();
-		self::$base    = '';
-		self::$shadow  = false !== stripos( $html, 'shadowrootmode' );
-		self::$lazy    = array_filter( self::LAZY, function ( $attribute ) use ( $html ) {
-			return 'src' === $attribute || false !== stripos( $html, $attribute );
-		} );
-		self::$loads   = array_map( function ( $list ) use ( $html ) {
-			return array_filter( $list, function ( $attribute ) use ( $html ) {
-				return 'src' === $attribute || false !== stripos( $html, $attribute );
-			} );
-		}, self::LOADS );
-		$drawings      = false !== stripos( $html, '<svg' );
-		if ( $drawings ) {
-			self::$loads['SCRIPT'] = self::$loads['USE'];
-		}
-
+		self::reset( $html );
+		$drawings = false !== stripos( $html, '<svg' );
 		$scan     = class_exists( 'WPOG_Scanner' ) && WPOG_Scanner::is_probe();
 		$blocking = ! $scan && WPOG_Settings::get( 'general', 'blocking' );
 		$marked   = false !== stripos( $html, 'data-wpog-' ) || false !== stripos( $html, 'wpog-embed' );
@@ -269,6 +539,9 @@ class WPOG_Blocker {
 		$tags     = new WPOG_HTML( $html );
 		$gate_at  = null;
 		$in_head  = false;
+		$implied  = false;
+		// A piece of a page gets no gate: the page that loads it has one.
+		$whole    = 'page' === self::kind( $html );
 		$noscript = false;
 		$player   = null;
 		$drawing  = 0;
@@ -278,6 +551,16 @@ class WPOG_Blocker {
 		while ( $tags->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
 			$name   = $tags->get_tag();
 			$closer = $tags->is_tag_closer();
+			if ( null === $gate_at && $whole && ! $closer && 'HTML' !== $name && 'HEAD' !== $name ) {
+				// Browsers open a head that was not written before the first element.
+				$gate_at = $tags->span()[0];
+				$in_head = true;
+				$implied = true;
+			}
+			if ( $implied && ! $closer && ! in_array( $name, self::HEAD, true ) ) {
+				$in_head = 'HEAD' === $name;
+				$implied = false;
+			}
 			if ( 'NOSCRIPT' === $name ) {
 				$noscript = ! $closer;
 				continue;
@@ -423,6 +706,30 @@ class WPOG_Blocker {
 		return $end && substr( $out, -strlen( $end ) ) === $end ? substr( $out, 0, -strlen( $end ) ) : $out;
 	}
 
+	/** Start a new page. */
+	private static function reset( $html ) {
+		// Changes with the content, so nobody can know it while writing that content.
+		self::$key     = substr( hash_hmac( 'sha256', $html, wp_salt( 'nonce' ) ), 0, 20 );
+		self::$found   = array();
+		self::$foreign = array();
+		self::$handles = array();
+		self::$css     = array();
+		self::$modules = array();
+		self::$base    = '';
+		self::$shadow  = false !== stripos( $html, 'shadowrootmode' );
+		self::$lazy    = array_filter( self::LAZY, function ( $attribute ) use ( $html ) {
+			return 'src' === $attribute || false !== stripos( $html, $attribute );
+		} );
+		self::$loads   = array_map( function ( $list ) use ( $html ) {
+			return array_filter( $list, function ( $attribute ) use ( $html ) {
+				return 'src' === $attribute || false !== stripos( $html, $attribute );
+			} );
+		}, self::LOADS );
+		if ( false !== stripos( $html, '<svg' ) ) {
+			self::$loads['SCRIPT'] = self::$loads['USE'];
+		}
+	}
+
 	/** Remove attributes that only this class may write, and the class of its wrappers. */
 	private static function strip( $raw ) {
 		$t = new WP_HTML_Tag_Processor( $raw );
@@ -501,14 +808,10 @@ class WPOG_Blocker {
 			if ( 0 === strpos( $id, 'wpog-' ) || ! self::is_code( $tags->get_attribute( 'type' ) ) ) {
 				return null;
 			}
-			$src = self::script_address( $tags );
-			if ( $src ) {
-				$slug = self::service_at( $tags->get_attribute( $src ) );
-			} elseif ( ! preg_match( '/-js-(extra|translations)$/', $id ) ) {
-				$code = $tags->get_modifiable_text();
-				$slug = WPOG_Services::match_inline( $code );
-				$slug = $slug && self::blocks( $slug ) ? $slug : self::imported( $code );
-			}
+			$src  = self::script_address( $tags );
+			$url  = $src ? $tags->get_attribute( $src ) : '';
+			$code = $src ? self::code_in( $url ) : ( preg_match( '/-js-(extra|translations)$/', $id ) ? '' : $tags->get_modifiable_text() );
+			$slug = null === $code ? self::service_at( $url ) : self::code_service( $code );
 			if ( ! $slug && preg_match( '/^(.+)-js(-before|-after)?$/', $id, $m ) ) {
 				$slug = self::service_of_handle( $m[1] );
 			}
@@ -534,6 +837,21 @@ class WPOG_Blocker {
 			}
 		}
 		return $slug;
+	}
+
+	/** Service of a piece of code, or null. */
+	private static function code_service( $code ) {
+		$slug = WPOG_Services::match_inline( $code );
+		return $slug && self::blocks( $slug ) ? $slug : self::imported( $code );
+	}
+
+	/** Code written in an address: optimisers turn inline scripts into data:text/javascript;base64,… Null for any other address. */
+	private static function code_in( $url ) {
+		if ( ! preg_match( '/^\s*+data:([^,]{0,200}),/i', substr( $url, 0, 300 ), $m ) ) {
+			return null;
+		}
+		$text = rawurldecode( substr( $url, strlen( $m[0] ), 270000 ) );
+		return preg_match( '/;\s*base64\s*$/i', $m[1] ) ? (string) base64_decode( $text ) : $text; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- reads what a browser would run.
 	}
 
 	/** Name of the attribute with the address of a script. Those inside a drawing use "href". */
@@ -893,7 +1211,7 @@ class WPOG_Blocker {
 			|| in_array( trim( (string) $t->get_attribute( 'width' ) ), array( '0', '1' ), true )
 			|| in_array( trim( (string) $t->get_attribute( 'height' ) ), array( '0', '1' ), true );
 		$out    = $t->get_updated_html();
-		return $noscript || $hidden || ! WPOG_Settings::get( 'general', 'placeholders' ) ? $out : self::wrap( $slug, $out );
+		return $noscript || $hidden || ! WPOG_Settings::get( 'general', 'placeholders' ) ? $out : self::wrap( $slug, $out, $url );
 	}
 
 	/**
@@ -913,9 +1231,29 @@ class WPOG_Blocker {
 	}
 
 	/** Box over which consent.js draws the notice for blocked content. */
-	private static function wrap( $slug, $content ) {
+	private static function wrap( $slug, $content, $url = '' ) {
 		self::$found[ $slug ] = true;
+		$s   = WPOG_Services::get( $slug );
+		$url = self::readable( $url );
+		// Read only where consent.js does not arrive. Its box has no slot of this name, so there they do not appear.
+		$content .= '<span class="wpog-words" slot="wpog-words"' . WPOG_Languages::mark() . '>'
+			. esc_html( str_replace( '{service}', $s ? WPOG_Services::name( $s ) : WPOG_Settings::site_name(), WPOG_Texts::get( 'embed_plain' ) ) )
+			. ( '' === $url ? '' : ' <a href="' . esc_url( $url ) . '" rel="noopener noreferrer">' . esc_html( WPOG_Texts::get( 'embed_open' ) ) . '</a>' ) . '</span>';
 		return '<div class="wpog-embed" data-wpog-key="' . esc_attr( self::$key ) . '" data-wpog-service="' . esc_attr( $slug ) . '" data-wpog-category="' . esc_attr( self::category( $slug ) ) . '">' . $content . '</div>';
+	}
+
+	/** Address of an embed for a person who opens it apart: the page of a video, not its player. */
+	private static function readable( $url ) {
+		$url = 0 === strpos( $url, '//' ) ? 'https:' . $url : $url;
+		if ( ! preg_match( '#^https?://#i', $url ) ) {
+			return '';
+		}
+		return preg_replace( array(
+			'#^https?://(?:www\.)?youtube(?:-nocookie)?\.com/embed/(?!videoseries|live_stream)([\w-]+).*$#is',
+			'#^https?://player\.vimeo\.com/video/(\d+).*$#is',
+			'#^https?://(?:www\.)?dailymotion\.com/embed/video/(\w+).*$#is',
+			'#^https?://open\.spotify\.com/embed/([\w/]+).*$#is',
+		), array( 'https://www.youtube.com/watch?v=$1', 'https://vimeo.com/$1', 'https://www.dailymotion.com/video/$1', 'https://open.spotify.com/$1' ), $url );
 	}
 
 	/** Services seen on a page for the first time are added to the list of services in use. */
@@ -986,9 +1324,8 @@ class WPOG_Blocker {
 			}
 		}
 		$general = WPOG_Settings::get( 'general' );
-		return array(
+		return WPOG_Consent::cookie_config() + WPOG_Public::gate_config( $scan ) + array(
 			'key'          => self::$key,
-			'cookie'       => WPOG_Consent::COOKIE_NAME,
 			'version'      => (string) $general['policy_version'],
 			'duration'     => WPOG_Consent::duration(),
 			'gpc'          => (bool) $general['respect_gpc'],
@@ -1011,23 +1348,13 @@ class WPOG_Blocker {
 		if ( $scan ) {
 			$js .= WPOG_Scanner::probe();
 		}
-		// Each attribute asks one family of optimisation tools not to move or delay the script.
-		$attributes = array(
-			'id'                       => 'wpog-gate',
-			'data-cfasync'             => 'false',
-			'data-no-optimize'         => '1',
-			'data-no-defer'            => '1',
-			'data-no-minify'           => '1',
-			'data-noptimize'           => '1',
-			'data-pagespeed-no-defer'  => true,
-			'nowprocket'               => true,
-		);
+		$attributes = array( 'id' => 'wpog-gate' ) + self::OPT_OUT;
 		// WordPress positions the frame of a responsive embed; the box takes that place.
-		$css = '.wpog-embed{max-width:100%}.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}.wp-has-aspect-ratio .wp-block-embed__wrapper::before,.wp-has-aspect-ratio .wpog-embed{grid-area:1/1}';
+		$css = '.wpog-words{display:none}@media(scripting:none){.wpog-words{display:block}}.wpog-embed{max-width:100%}.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}.wp-has-aspect-ratio .wp-block-embed__wrapper::before,.wp-has-aspect-ratio .wpog-embed{grid-area:1/1}';
 		// Sites with a Content-Security-Policy add their nonce to scripts through this filter of WordPress.
 		$nonce = apply_filters( 'wp_inline_script_attributes', $attributes, $js ); // phpcs:ignore WordPress.NamingConventions -- WordPress.
 		$nonce = is_array( $nonce ) && ! empty( $nonce['nonce'] ) ? ' nonce="' . esc_attr( $nonce['nonce'] ) . '"' : '';
-		return wp_get_inline_script_tag( $js, $attributes ) . '<style id="wpog-gate-css"' . $nonce . '>' . $css . "</style>\n";
+		return wp_get_inline_script_tag( $js, $attributes ) . '<style id="wpog-gate-css"' . $nonce . '>' . $css . '' . "</style>\n";
 	}
 
 	/** Script file for inline printing. */

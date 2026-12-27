@@ -54,6 +54,13 @@
 .og-scan__pages .is-read { background: #5fd0ad; }
 .og-scan__pages .is-now { background: #fff; animation: og-reading 1.1s ease-in-out infinite alternate; }
 @keyframes og-reading { to { background: rgb(255 255 255 / .4); } }
+.og-scan__pages b { height: 26px; border-radius: 3px; background: #5fd0ad; transition: width .3s; }
+.og-scan__pages:has(b) { border-radius: 3px; background: rgb(255 255 255 / .16); }
+.og-scan__do { display: grid; gap: 12px; }
+.og-scan__do label { display: grid; gap: 5px; color: #cfe2db; font-size: 14px; }
+.og-scan__do .og-select { min-width: 230px; }
+.og-app .og-scan__link { padding: 4px; border: 0; background: none; color: #fff; font: inherit; font-size: 14.5px; text-decoration: underline; cursor: pointer; }
+.og-app .og-scan__link:focus-visible { outline: 2px solid #fff; }
 .og-app .og-scan .og-scan__foot { grid-column: 1 / -1; margin: 0; font-size: 14px; }
 .og-bulk { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; min-height: 52px; padding: 5px 12px; border-radius: 8px; background: var(--tint); }
 .og-bulk .og-select { width: 240px; }
@@ -74,7 +81,14 @@
 .og-found ul { padding: 0 0 14px 22px; }
 .og-found ul li { margin: 0 0 4px; font-size: 14px; }
 .og-app .og-found ul code { color: var(--ink); }
+.og-app .og-about { margin: 3px 0 0; color: var(--soft); font-size: 13.5px; overflow-wrap: anywhere; }
+.og-gone { margin: 0; padding: 0; list-style: none; }
+.og-gone li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0; padding: 13px 0; border-top: 1px solid var(--line); }
+.og-gone li:first-child { border-top: 0; }
+.og-gone li > div { flex: 1 1 260px; min-width: 0; }
+.og-app .og-gone p { margin: 2px 0 0; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
 .og-ignored { padding: 0 4px; }
+.og-ignored + .og-ignored { margin-top: 12px; }
 .og-ignored summary { font-weight: 600; cursor: pointer; }
 .og-ignored li { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .og-ignored .og-select { width: 200px; flex: none; }

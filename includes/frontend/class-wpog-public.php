@@ -13,7 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPOG_Public {
 
+	/** Texts printed by the server or by the gate: consent.js does not need them. */
+	const NOT_IN_CONFIG = array( 'mini_text', 'embed_plain', 'embed_open', 'embed_elsewhere' );
+
+	/** @var array|null Configuration printed in this page. */
+	private static $printed = null;
+
 	public static function init() {
+		add_action( 'init', array( __CLASS__, 'serve_ui' ), 99 );
 		add_filter( 'wpog_texts_catalog', array( __CLASS__, 'texts' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ), 5 );
 		add_filter( 'script_loader_tag', array( __CLASS__, 'script_tag' ), 10, 2 );
@@ -29,6 +36,10 @@ class WPOG_Public {
 		};
 		return $c + array(
 			'banner_changed'     => $t( 'banner', 'Line shown when the services changed', 'The services on this site have changed since your last choice, so we are asking again.', 'I servizi usati da questo sito sono cambiati dopo la tua ultima scelta, perciò te lo chiediamo di nuovo.' ),
+			'mini_text'          => $t( 'banner', 'Small notice, shown when a content blocker stops the normal one', 'With your consent, we and third parties use cookies and similar tools for {purposes}. If you refuse, only the necessary ones are used. You can change your mind at any time.', 'Con il tuo consenso, noi e terze parti usiamo cookie e strumenti simili per {purposes}. Se rifiuti, restano attivi solo quelli necessari. Puoi cambiare idea quando vuoi.' ),
+			'embed_plain'        => $t( 'embeds', 'Blocked content without buttons: text', 'This content comes from {service} and waits for your choice about cookies.', 'Questo contenuto è di {service} e attende la tua scelta sui cookie.' ),
+			'embed_open'         => $t( 'embeds', 'Blocked content without buttons: link', 'Open it separately', 'Aprilo a parte' ),
+			'embed_elsewhere'    => $t( 'embeds', 'Blocked content without buttons, when the service has no name', 'This content comes from another site and needs your consent.', 'Questo contenuto è di un altro sito e richiede il tuo consenso.' ),
 			'purpose_functional' => $t( 'banner', 'Purpose in the message: features', 'extra content such as videos and maps', 'contenuti aggiuntivi come video e mappe' ),
 			'purpose_analytics'  => $t( 'banner', 'Purpose in the message: statistics', 'statistics', 'statistiche' ),
 			'purpose_marketing'  => $t( 'banner', 'Purpose in the message: marketing', 'targeted advertising', 'pubblicità personalizzata' ),
@@ -57,7 +68,12 @@ class WPOG_Public {
 		wp_enqueue_style( 'wpog-design', false, array(), WPOG_VERSION );
 		WPOG_Design::attach( 'wpog-design' );
 		wp_enqueue_script( 'wpog-consent', self::asset( 'consent.js' ), array(), WPOG_VERSION, array( 'strategy' => 'defer', 'in_footer' => false ) );
-		wp_add_inline_script( 'wpog-consent', 'window.WPOG_CONFIG=' . self::json( self::config( $preview ) ) . ';', 'before' );
+		$config = self::config( $preview );
+		if ( ! $preview ) {
+			self::$printed    = $config;
+			$config['notice'] = WPOG_Notices::remember( $config, self::small( $config ) );
+		}
+		wp_add_inline_script( 'wpog-consent', 'window.WPOG_CONFIG=' . self::json( $config ) . ';', 'before' );
 		if ( $preview ) {
 			WPOG_Consent_Renderer::enqueue();
 			wp_enqueue_script( 'wpog-preview', self::asset( 'preview.js' ), array( 'wpog-consent' ), WPOG_VERSION, array( 'strategy' => 'defer', 'in_footer' => false ) );
@@ -72,9 +88,103 @@ class WPOG_Public {
 
 	/** Address of a public file, minified when the build produced it. */
 	private static function asset( $file ) {
+		return WPOG_PLUGIN_URL . 'assets/public/' . self::built( $file );
+	}
+
+	private static function built( $file ) {
 		$min = preg_replace( '/\.(js|css)$/', '.min.$1', $file );
-		$use = ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && is_readable( WPOG_PLUGIN_DIR . 'assets/public/' . $min );
-		return WPOG_PLUGIN_URL . 'assets/public/' . ( $use ? $min : $file );
+		return ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && is_readable( WPOG_PLUGIN_DIR . 'assets/public/' . $min ) ? $min : $file;
+	}
+
+	/* ---------- When the notice does not arrive ---------- */
+
+	/**
+	 * Content blockers refuse files by their address. The script and its style
+	 * are also at an address of the site without a telling name; "&as=css" is
+	 * the style. gate.js asks for them only after the normal files have failed.
+	 */
+	private static function ui_url() {
+		return add_query_arg( array( 'wpog_view' => 'ui', 'v' => self::ui_version() ), home_url( '/' ) );
+	}
+
+	private static function ui_version() {
+		$dir = WPOG_PLUGIN_DIR . 'assets/public/';
+		return substr( md5( WPOG_VERSION . filemtime( $dir . self::built( 'consent.js' ) ) . filemtime( $dir . self::built( 'consent.css' ) ) ), 0, 10 );
+	}
+
+	public static function serve_ui() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- a public file.
+		if ( ! isset( $_GET['wpog_view'] ) || 'ui' !== $_GET['wpog_view'] || is_admin() ) {
+			return;
+		}
+		$css = isset( $_GET['as'] ) && 'css' === $_GET['as'];
+		$now = isset( $_GET['v'] ) && self::ui_version() === $_GET['v'];
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- name read by cache plugins, which would store it as a page.
+		}
+		while ( ob_get_level() ) {
+			if ( ! ob_end_clean() ) {
+				break;
+			}
+		}
+		status_header( 200 );
+		header( 'Content-Type: ' . ( $css ? 'text/css' : 'application/javascript' ) . '; charset=utf-8' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'X-Robots-Tag: noindex' );
+		header( 'Cache-Control: public, max-age=' . ( $now ? YEAR_IN_SECONDS . ', immutable' : 300 ) );
+		echo WPOG_Blocker::file( self::built( $css ? 'consent.css' : 'consent.js' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- files of the plugin.
+		exit;
+	}
+
+	/** What the gate needs to replace the notice. Nothing where no notice was printed. */
+	public static function gate_config( $scan ) {
+		$out = array( 'send' => array( rest_url( WPOG_REST::NS . '/consent' ), rest_url( WPOG_REST::NS . '/ui' ) ) );
+		if ( $scan || ! self::$printed ) {
+			return $out;
+		}
+		$out['ui'] = self::ui_url();
+		$small     = WPOG_Settings::get( 'general', 'persistent_notice' ) ? self::small( self::$printed ) : null;
+		if ( $small ) {
+			$out['small'] = $small + array( 'notice' => WPOG_Notices::current() );
+		}
+		return $out;
+	}
+
+	/** The small notice of gate.js, or null when there is nothing to ask. */
+	private static function small( $config ) {
+		$optional = array_diff( $config['categories'], array( 'necessary' ) );
+		if ( ! $optional ) {
+			return null;
+		}
+		$locale   = WPOG_Languages::current();
+		$purposes = array_filter( array_map( function ( $c ) use ( $config ) {
+			return isset( $config['texts'][ 'purpose_' . $c ] ) ? $config['texts'][ 'purpose_' . $c ] : '';
+		}, $optional ) );
+		$last     = array_pop( $purposes );
+		$vars     = $config['vars'] + array( '{purposes}' => $purposes ? implode( ', ', $purposes ) . $config['and'] . $last : (string) $last );
+		$plain    = function ( $text ) use ( $vars ) {
+			// Links of the owner become their words: here there is only one link.
+			return preg_replace( '/\[([^\]\[]+)\]\([^()\s]+\)/', '$1', strtr( $text, $vars ) );
+		};
+		$to       = isset( $config['urls']['cookie'] ) ? 'cookie' : 'privacy';
+		return array(
+			'title'      => $plain( $config['texts']['banner_title'] ),
+			'text'       => $plain( WPOG_Texts::get( 'mini_text', $locale ) ),
+			'accept'     => $plain( $config['texts']['banner_accept'] ),
+			'reject'     => $plain( $config['texts']['banner_reject'] ),
+			'open'       => $plain( $config['texts']['launcher_label'] ),
+			'link'       => isset( $config['urls'][ $to ] ) ? $plain( $config['texts'][ 'link_' . $to ] ) : '',
+			'url'        => isset( $config['urls'][ $to ] ) ? $config['urls'][ $to ] : '',
+			'auto'       => $config['auto'] ? 1 : 0,
+			'bots'       => $config['bots'] ? 1 : 0,
+			'categories' => array_values( $optional ),
+			'services'   => array_values( array_map( function ( $s ) {
+				return $s['slug'];
+			}, array_filter( $config['services'], function ( $s ) {
+				return 'necessary' !== $s['category'];
+			} ) ) ),
+		);
 	}
 
 	private static function css_url() {
@@ -96,7 +206,7 @@ class WPOG_Public {
 
 	/** Script optimisers must not postpone the notice until the first interaction. */
 	public static function script_tag( $tag, $handle ) {
-		return 'wpog-consent' === $handle ? str_replace( '<script ', '<script data-no-optimize="1" data-cfasync="false" ', $tag ) : $tag;
+		return 'wpog-consent' === $handle ? str_replace( '<script ', '<script' . WPOG_Blocker::opt_out() . ' ', $tag ) : $tag;
 	}
 
 	/**
@@ -111,7 +221,7 @@ class WPOG_Public {
 
 		$texts = array();
 		foreach ( WPOG_Texts::catalog() as $key => $t ) {
-			if ( in_array( $t['section'], array( 'banner', 'preferences', 'categories', 'launcher', 'embeds' ), true ) ) {
+			if ( in_array( $t['section'], array( 'banner', 'preferences', 'categories', 'launcher', 'embeds' ), true ) && ! in_array( $key, self::NOT_IN_CONFIG, true ) ) {
 				$texts[ $key ] = WPOG_Texts::get( $key, $locale );
 			}
 		}
@@ -136,8 +246,7 @@ class WPOG_Public {
 				$locale
 			);
 		}
-		return apply_filters( 'wpog_public_config', array(
-			'cookie'     => WPOG_Consent::COOKIE_NAME,
+		return apply_filters( 'wpog_public_config', WPOG_Consent::cookie_config() + array(
 			'version'    => (string) $g['policy_version'],
 			'days'       => WPOG_Consent::duration(),
 			'endpoint'   => rest_url( WPOG_REST::NS . '/consent' ),
@@ -146,11 +255,13 @@ class WPOG_Public {
 			'lang'       => str_replace( '_', '-', $locale ),
 			'keep'       => '' !== WPOG_Languages::mark( $locale ),
 			'and'        => WPOG_Language::pick( ' e ', ' and ', $locale ),
-			'auto'       => ! self::is_excluded( $g['excluded_pages'] ),
+			'auto'       => ! self::is_excluded( $g['excluded_pages'] ) && ( $preview || ! self::is_hidden_role( $g['hidden_roles'] ) ),
 			'legal'      => ! $preview && self::is_legal_page(),
 			'reload'     => (bool) $g['reload_on_change'],
 			'gpc'        => (bool) $g['respect_gpc'],
 			'bots'       => (bool) $g['hide_for_bots'],
+			'containers' => WPOG_Blocker::containers(),
+			'persist'    => (bool) $g['persistent_notice'],
 			'preview'    => (bool) $preview,
 			'design'     => array_intersect_key( $design, array_flip( array( 'banner', 'preferences', 'launcher' ) ) ),
 			'texts'      => $texts,
@@ -222,6 +333,11 @@ class WPOG_Public {
 		/** Add a category that is used by code the plugin does not know about. */
 		$used = (array) apply_filters( 'wpog_used_categories', $used );
 		return array_values( array_intersect( WPOG_Schema::CATEGORIES, $used ) );
+	}
+
+	/** People of these roles are not asked. Nothing changes for visitors, and pages of people who are logged in are not cached. */
+	private static function is_hidden_role( $roles ) {
+		return $roles && is_user_logged_in() && array_intersect( (array) $roles, wp_get_current_user()->roles );
 	}
 
 	/** Page ids, or paths where * stands for anything. */

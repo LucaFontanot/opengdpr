@@ -11,13 +11,75 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WPOG_National {
 
 	/** Countries whose guarantee period is written in the terms. For the others the text stays general. */
-	const GUARANTEE = array( 'IT', 'DE', 'ES', 'FR', 'GB', 'IE', 'NL', 'PL', 'PT' );
+	const GUARANTEE = array( 'IT', 'AT', 'DE', 'DK', 'ES', 'FI', 'FR', 'GB', 'IE', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'SE', 'SK' );
 
 	/** Months for which invoices and orders are kept. Elsewhere the owner has to ask an accountant. */
 	const ORDERS = array( 'IT' => 120, 'FR' => 120, 'DE' => 96, 'ES' => 72, 'IE' => 72, 'GB' => 72 );
 
 	/** Age from which people can consent alone to an online service (art. 8 GDPR). */
-	const AGE = array( 'IT' => 14, 'AT' => 14, 'BG' => 14, 'CY' => 14, 'ES' => 14, 'LT' => 14, 'BE' => 13, 'GB' => 13, 'PT' => 13, 'FR' => 15 );
+	const AGE = array( 'IT' => 14, 'AT' => 14, 'BG' => 14, 'CY' => 14, 'ES' => 14, 'LT' => 14, 'BE' => 13, 'EE' => 13, 'FI' => 13, 'GB' => 13, 'LV' => 13, 'MT' => 13, 'NO' => 13, 'PT' => 13, 'SE' => 13, 'CZ' => 15, 'DK' => 15, 'FR' => 15, 'GR' => 15, 'SI' => 15 );
+
+	/**
+	 * What the law gives a consumer who lives there, in months: how long the
+	 * seller answers for defects, how long a defect is presumed to have been there
+	 * on delivery, how much a repair adds. 0 is a rule with no fixed number, null
+	 * something not found in an official text: the document then says nothing.
+	 */
+	const BUYER = array(
+		'AT' => array( 24, 12, 12 ),
+		'DE' => array( 24, 12, 12 ),
+		'DK' => array( 24, 12, null ),
+		'ES' => array( 36, 24, null ),
+		'FI' => array( 0, 12, null ),
+		'FR' => array( 24, 24, 12 ),
+		'GB' => array( null, 6, null ),
+		'IE' => array( 72, 12, null ),
+		'IT' => array( 24, 12, 12 ),
+		'LU' => array( 24, 12, null ),
+		'LV' => array( 24, 12, null ),
+		'MT' => array( 24, 12, null ),
+		'NL' => array( 0, 12, null ),
+		'NO' => array( 24, 24, null ),
+		'PL' => array( 24, 24, null ),
+		'PT' => array( 36, 24, 6 ),
+		'SE' => array( 36, 24, null ),
+		'SI' => array( 24, null, null ),
+		'SK' => array( 24, null, null ),
+		'CH' => array( 24, null, null ),
+	);
+
+	/** Countries where no law yet makes the guarantee longer after a repair (December 2026). */
+	const NO_REPAIR_RULE = array( 'BG', 'CY', 'EE', 'ES', 'LU', 'LV', 'NL', 'RO', 'SE' );
+
+	/** The national rule on cookies, where it was read in an official text. */
+	const COOKIES = array(
+		'AT' => '§ 165(3) TKG 2021',
+		'BE' => 'art. 10/2, loi du 30 juillet 2018 / wet van 30 juli 2018',
+		'BG' => 'чл. 4а ЗЕТ',
+		'HR' => 'čl. 43. ZEK (NN 76/2022)',
+		'CY' => 'Law 112(I)/2004, 99(5)',
+		'DK' => 'bekendtgørelse nr. 1148 af 9. december 2011, §§ 3-4',
+		'FI' => 'laki 917/2014, 205 §',
+		'FR' => 'art. 82, loi Informatique et Libertés',
+		'DE' => '§ 25 TDDDG',
+		'IE' => 'S.I. No. 336/2011, reg. 5',
+		'IT' => 'art. 122, D.Lgs. 196/2003',
+		'LV' => 'Informācijas sabiedrības pakalpojumu likums, 7.1 pants',
+		'LU' => 'loi modifiée du 30 mai 2005, art. 4(3)(e)',
+		'MT' => 'S.L. 586.01, reg. 5',
+		'NL' => 'art. 11.7a Telecommunicatiewet',
+		'PL' => 'art. 399-400, Prawo komunikacji elektronicznej',
+		'PT' => 'art. 5.º, Lei n.º 41/2004',
+		'RO' => 'Legea nr. 506/2004, art. 4',
+		'SK' => '§ 109 ods. 8, zákon č. 452/2021 Z. z.',
+		'SI' => '225. člen ZEKom-2',
+		'ES' => 'art. 22.2 LSSI (Ley 34/2002)',
+		'SE' => '9 kap. 28 § lagen (2022:482)',
+		'LI' => 'Art. 61(4) KomG',
+		'NO' => 'ekomloven § 3-15',
+		'GB' => 'Privacy and Electronic Communications Regulations 2003, regulation 6 and Schedule A1',
+		'CH' => 'Art. 45c FMG (LTC)',
+	);
 
 	/** Countries where e-mails to existing customers need consent too. */
 	const NO_SOFT_OPTIN = array( 'PL' );
@@ -35,11 +97,55 @@ class WPOG_National {
 		return isset( self::AGE[ $country ] ) ? self::AGE[ $country ] : 16;
 	}
 
+	public static function cookie_law( $country ) {
+		return isset( self::COOKIES[ $country ] ) ? self::COOKIES[ $country ] : '';
+	}
+
 	public static function allows_soft_optin( $country ) {
 		return ! in_array( strtoupper( $country ), self::NO_SOFT_OPTIN, true );
 	}
 
 	/* ---------------------------------------------------------- Guarantee */
+
+	/** What a customer from another country keeps, whatever the law of the seller. Lines of a list. */
+	public static function for_buyer( WPOG_Facts $f, $c ) {
+		if ( ! isset( self::BUYER[ $c ] ) ) {
+			return array();
+		}
+		list( $months, $presumed, $repair ) = self::BUYER[ $c ];
+		$rows = array();
+		if ( 'GB' === $c ) {
+			$rows[] = $f->t( 'Entro 30 giorni puoi restituire un prodotto difettoso e avere il rimborso completo.', 'Within 30 days you can reject a faulty item and get a full refund.' );
+		} elseif ( 0 === $months ) {
+			$rows[] = self::lifetime( $f );
+		} elseif ( $months ) {
+			$rows[] = $f->t( 'Rispondiamo dei difetti dei prodotti che si manifestano entro {time} dalla consegna.', 'We are liable for defects in the goods that appear within {time} of delivery.', array( 'time' => $f->period( $months ) ) );
+			if ( 'NO' === $c ) {
+				$rows[] = $f->t( 'Per i prodotti fatti per durare molto più a lungo il termine è di cinque anni.', 'For goods meant to last much longer the period is five years.' );
+			}
+		}
+		if ( $presumed ) {
+			$rows[] = $f->t( 'Se un difetto si manifesta entro {time} dalla consegna, di regola si presume che ci fosse già.', 'If a defect appears within {time} of delivery, as a rule it is presumed to have been there already.', array( 'time' => $f->period( $presumed ) ) );
+		}
+		if ( 'PT' === $c ) {
+			$rows[] = self::six_months( $f );
+		} elseif ( 12 === $repair ) {
+			$rows[] = self::twelve_months( $f );
+		}
+		return $rows;
+	}
+
+	private static function lifetime( WPOG_Facts $f ) {
+		return $f->t( 'Un prodotto deve funzionare per tutto il tempo che puoi ragionevolmente aspettarti da un prodotto di quel tipo: la legge non fissa una durata uguale per tutti.', 'A product must work for as long as you can reasonably expect from a product of that kind: the law sets no single period.' );
+	}
+
+	private static function twelve_months( WPOG_Facts $f ) {
+		return $f->t( 'Se un prodotto viene riparato in garanzia, il periodo dura dodici mesi in più, una sola volta.', 'If goods are repaired under the guarantee, the period lasts twelve months longer, once only.' );
+	}
+
+	private static function six_months( WPOG_Facts $f ) {
+		return $f->t( 'Ogni riparazione in garanzia prolunga il termine di sei mesi, fino a quattro volte.', 'Each repair under the guarantee extends the period by six months, up to four times.' );
+	}
 
 	/** Guarantee on goods in Italy and the EU. The United Kingdom has a text of its own. */
 	public static function goods( WPOG_Facts $f ) {
@@ -71,9 +177,15 @@ class WPOG_National {
 					'I prodotti sono coperti dalla garanzia legale di conformità per i difetti che si manifestano entro due anni dalla consegna (artt. 128 e seguenti del Codice del consumo).',
 					'Products are covered by the legal guarantee of conformity for defects that appear within two years of delivery (Articles 128 and following of the Italian Consumer Code).'
 				);
+			case 'AT':
 			case 'DE':
+			case 'DK':
 			case 'FR':
+			case 'LU':
+			case 'LV':
+			case 'MT':
 			case 'PL':
+			case 'SK':
 				return $f->p(
 					'Rispondiamo dei difetti di conformità dei prodotti che si manifestano entro due anni dalla consegna.',
 					'We are liable for any lack of conformity in the goods that appears within two years of delivery.'
@@ -83,6 +195,16 @@ class WPOG_National {
 					'Rispondiamo dei difetti di conformità dei prodotti che si manifestano entro tre anni dalla consegna. Per i prodotti usati il termine può essere più breve, ma mai inferiore a un anno, se lo abbiamo concordato con te.',
 					'We are liable for any lack of conformity in the goods that appears within three years of delivery. For used goods the period may be shorter, but never less than one year, if we have agreed this with you.'
 				);
+			case 'SE':
+				return $f->p(
+					'Rispondiamo dei difetti di conformità dei prodotti che si manifestano entro tre anni dalla consegna. Segnalaceli appena puoi: entro due mesi da quando li scopri sei sempre in tempo.',
+					'We are liable for any lack of conformity in the goods that appears within three years of delivery. Tell us as soon as you can: within two months of discovering it you are always in time.'
+				);
+			case 'FI':
+				return '<p>' . self::lifetime( $f ) . ' ' . $f->t(
+					'Se il difetto si manifesta entro un anno dalla consegna si presume che ci fosse già. Segnalacelo appena puoi: entro due mesi da quando lo scopri sei sempre in tempo.',
+					'If a defect appears within one year of delivery it is presumed to have been there already. Tell us as soon as you can: within two months of discovering it you are always in time.'
+				) . '</p>';
 			case 'PT':
 				return $f->p(
 					'Rispondiamo dei difetti di conformità dei prodotti che si manifestano entro tre anni dalla consegna. Se il difetto si manifesta nei primi 30 giorni puoi chiedere subito la sostituzione o la risoluzione del contratto. Per i prodotti usati possiamo concordare con te un termine più breve, non inferiore a 18 mesi.',
@@ -108,10 +230,13 @@ class WPOG_National {
 			);
 		}
 		if ( 'PT' === $c ) {
-			return $f->p( 'Ogni riparazione in garanzia prolunga il termine di sei mesi, fino a quattro volte.', 'Each repair under the guarantee extends the period by six months, up to four times.' );
+			return '<p>' . self::six_months( $f ) . '</p>';
+		}
+		if ( in_array( $c, array( 'AT', 'DE', 'FR' ), true ) ) {
+			return '<p>' . self::twelve_months( $f ) . '</p>';
 		}
 		// Directive (EU) 2024/1799 adds twelve months, but only through the law of each country.
-		return 'EU' === $f->regime && 'NL' !== $c ? $f->p( 'Se un prodotto viene riparato in garanzia, la legge può prolungare questo periodo.', 'If goods are repaired under the guarantee, the law may extend this period.' ) : '';
+		return 'EU' === $f->regime && ! in_array( $c, self::NO_REPAIR_RULE, true ) ? $f->p( 'Se un prodotto viene riparato in garanzia, la legge può prolungare questo periodo.', 'If goods are repaired under the guarantee, the law may extend this period.' ) : '';
 	}
 
 	/** Digital content and digital services in Italy and the EU. */

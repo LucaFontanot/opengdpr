@@ -62,6 +62,14 @@ Privacy policy, cookie policy, terms of sale and withdrawal page, written from t
 
 ![A sentence of the privacy policy open for editing beside the document](.wordpress-org/screenshot-8.png)
 
+### Versions for each country
+
+Add a version of a document for a country, or for a state of the USA, in the languages you want. It adds the rights, the deadlines and the authority of the people who live there. The country comes from the visitor's address, looked up on your own site in a list that is part of the plugin. Everybody can choose another version.
+
+### Advertising
+
+The providers hear the choice of the visitor in their own way. Purchases can be told to the services you choose, without personal data. For the United States there is a link to say no to the sale and sharing of data, and the signal of the browser counts. Purchases and this link are off until you switch them on.
+
 ### Requests from visitors
 
 A form for access, correction, deletion and the other rights. The plugin confirms the address, calculates the deadline, sends reminders, and says step by step what to do, with the export and erase tools of WordPress.
@@ -83,7 +91,7 @@ One page with every button, link and shortcode, ready to copy. One switch shows 
 
 ### Languages
 
-The interface, the texts for visitors and the documents are in English, Italian, German, French, Spanish, Dutch, Polish and Portuguese and follow the language of WordPress, WPML or Polylang.
+The interface, the texts for visitors and the documents are in English, Italian, German, French, Spanish, Dutch, Polish and Portuguese and follow the language of WordPress or of the multilingual plugin: OpenTranslate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT or GTranslate.
 
 ## Integrations
 
@@ -119,6 +127,7 @@ The page **Buttons & codes** of the menu writes them for you.
 |---|---|
 | `[wpog_link to="settings" type="button"]` | Button or link to the cookie preferences (`settings`) or to a page: `privacy`, `cookie`, `terms`, `withdrawal`, `requests` |
 | `[wpog_links]` | All these links in a row |
+| `[wpog_optout]` | Opt-out of the sale and sharing of data, for visitors from the United States |
 | `[wpog_ad slot=""]`, `[wpog_ad unit="" sizes=""]` | Place for an advert of a connected Google AdSense or Ad Manager account |
 | `[wpog_settings]` | Button that opens the cookie preferences |
 | `[wpog_cookie_table]` | Table of the cookies in use |
@@ -182,4 +191,4 @@ The plugin is provided "as is", without warranty of any kind. As far as the law 
 
 ## Licence
 
-Copyright 2026 Luca Fontanot. GPL version 2 or later, see `LICENSE`. The typeface of the admin pages, Schibsted Grotesk, is under the SIL Open Font License 1.1. Descriptions of unknown cookies come from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database) (Apache License 2.0), which is included together with entries from other lists; the site downloads only its later changes.
+Copyright 2026 Luca Fontanot. GPL version 2 or later, see `LICENSE`. The typeface of the admin pages, Schibsted Grotesk, is under the SIL Open Font License 1.1. Descriptions of unknown cookies come from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database) (Apache License 2.0), which is included together with entries from other lists; the site downloads only its later changes. The lists of networks per country are made from DB-IP Lite: [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0).

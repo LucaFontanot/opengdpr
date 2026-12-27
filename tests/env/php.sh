@@ -16,7 +16,7 @@ suite() {
 }
 export -f suite
 
-# order-documents would lose its versions to documents and setup.
+# order-documents would lose its versions to documents, editions and setup.
 ls ../php | sed -n 's/-test\.php$//p' | grep -v '^order-documents$' | xargs -P 4 -I{} bash -c 'suite {}'
 suite order-documents
 [ ! -e "$OUT/failed" ]

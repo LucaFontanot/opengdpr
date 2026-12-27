@@ -33,6 +33,7 @@ function wpog_uninstall_site() {
 	// Its events carry arguments.
 	wp_unschedule_hook( 'wpog_withdrawal_deliver' );
 	wp_clear_scheduled_hook( 'wpog_withdrawal_retry' );
+	wp_clear_scheduled_hook( 'wpog_scan_step' );
 
 	$general = get_option( 'wpog_general', array() );
 	if ( empty( $general['delete_on_uninstall'] ) ) {

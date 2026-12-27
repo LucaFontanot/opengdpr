@@ -7,6 +7,7 @@
     "watch": "node tools/build.mjs --watch",
     "i18n": "node tools/i18n.mjs",
     "cookies": "node tools/cookies.mjs",
+    "geo": "node --max-old-space-size=8192 tools/geo.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

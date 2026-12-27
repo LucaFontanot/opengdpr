@@ -30,20 +30,41 @@ class WPOG_Loader {
 		'services/class-wpog-cookie-database',
 		'services/class-wpog-services',
 		'blocker/class-wpog-blocker',
+		'blocker/class-wpog-caches',
+		'blocker/class-wpog-theme-scripts',
+		'blocker/class-wpog-server-cookies',
 		'blocker/class-wpog-scripts',
 		'services/class-wpog-connections',
 		'services/class-wpog-ads',
 		'signals/class-wpog-signals',
+		'advertising/class-wpog-conversions',
+		'advertising/class-wpog-advertising',
+		'advertising/class-wpog-vendor-signals',
+		'advertising/class-wpog-opt-out',
+		'advertising/class-wpog-gpp',
+		'advertising/class-wpog-gvl',
+		'advertising/class-wpog-tcf',
+		'scanner/class-wpog-set-cookie',
+		'scanner/class-wpog-scan-plan',
 		'scanner/class-wpog-scanner',
+		'scanner/class-wpog-scan-weekly',
 		'frontend/class-wpog-consent',
 		'frontend/class-wpog-design',
+		'frontend/class-wpog-notices',
 		'frontend/class-wpog-public',
 		'frontend/class-wpog-links',
 		'frontend/class-wpog-cross-domain',
+		'consents/class-wpog-notice-stats',
+		'consents/class-wpog-evidence',
+		'geo/class-wpog-geo',
 		'documents/class-wpog-documents',
 		'documents/class-wpog-document-instructions',
+		'documents/class-wpog-document-reader',
+		'documents/class-wpog-world',
 		'setup/class-wpog-setup',
+		'checks/class-wpog-first-visit',
 		'checks/class-wpog-checks',
+		'checks/class-wpog-site-health',
 		'requests/class-wpog-requests',
 		'requests/class-wpog-withdrawal',
 		'requests/class-wpog-account',
@@ -57,6 +78,9 @@ class WPOG_Loader {
 	public static function load() {
 		foreach ( self::FILES as $file ) {
 			require_once WPOG_PLUGIN_DIR . 'includes/' . $file . '.php';
+		}
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			require_once WPOG_PLUGIN_DIR . 'includes/core/class-wpog-cli.php';
 		}
 		foreach ( WPOG_Languages::ORDER as $key ) {
 			require_once WPOG_PLUGIN_DIR . 'includes/multilingual/adapters/class-wpog-multilingual-' . $key . '.php';
