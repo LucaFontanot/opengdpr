@@ -140,6 +140,7 @@ npm ci
 npm run build      # admin interface and visitors' scripts
 npm run watch      # the same, at every change
 npm run i18n       # translations; needs the test site
+npm run cookies    # updates the included list of cookies
 ./build.sh         # dist/opengdpr.zip
 ```
 
@@ -181,4 +182,4 @@ The plugin is provided "as is", without warranty of any kind. As far as the law 
 
 ## Licence
 
-Copyright 2026 Luca Fontanot. GPL version 2 or later, see `LICENSE`. The typeface of the admin pages, Schibsted Grotesk, is under the SIL Open Font License 1.1. Descriptions of unknown cookies come from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database) (Apache License 2.0), which is downloaded and not included.
+Copyright 2026 Luca Fontanot. GPL version 2 or later, see `LICENSE`. The typeface of the admin pages, Schibsted Grotesk, is under the SIL Open Font License 1.1. Descriptions of unknown cookies come from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database) (Apache License 2.0), which is included together with entries from other lists; the site downloads only its later changes.

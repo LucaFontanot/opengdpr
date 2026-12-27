@@ -73,6 +73,7 @@ class WPOG_Core {
 
 	public static function activate() {
 		self::install();
+		WPOG_Cookie_Database::maybe_load();
 		// Rewrite endpoints are registered on init, which already ran.
 		do_action( 'wpog_register_endpoints' );
 		flush_rewrite_rules();
@@ -127,6 +128,7 @@ class WPOG_Core {
 			self::install();
 			add_action( 'init', 'flush_rewrite_rules', 9999 );
 		}
+		WPOG_Cookie_Database::maybe_load();
 		// Another copy of the plugin takes the event along when it is switched off.
 		self::schedule();
 	}

@@ -65,7 +65,7 @@ assets/
   public/             Scripts and styles for visitors. consent.min.* and gate.min.js are built
   checkout/           Classic and block checkout, consents in the order screen
 languages/            Translations (section 13)
-tools/                Build, translation and version scripts
+tools/                Build, translation, cookie list and version scripts
 tests/                php/ (WP-CLI), e2e/ (Playwright), env/ (test site and scripts of the checks)
 .github/workflows/    Checks and release
 .wordpress-org/       Icons, banners and screenshots for the plugin directory
@@ -95,7 +95,7 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_Services` | Library plus the site's changes and custom services; matches addresses and inline code to a service |
 | `WPOG_Connections` | Services connected with an ID: catalogue, check of the values, code in the page, services loaded twice |
 | `WPOG_Ads` | Places for adverts, `[wpog_ad]` |
-| `WPOG_Cookie_Database` | Local copy of the Open Cookie Database |
+| `WPOG_Cookie_Database` | Descriptions of cookies: loads the included `includes/services/cookies.json` into its table at installation and once per version of the plugin (`maybe_load()`), then takes from the Open Cookie Database only what is new or changed |
 | `WPOG_Blocker`, `WPOG_HTML` | Rewrite the finished page; print `gate.js` and its configuration |
 | `WPOG_Scripts` | The owner's own snippets, each with a category |
 | `WPOG_Signals` | Consent signals for Google tags and the WP Consent API |
@@ -154,7 +154,7 @@ All have the site prefix. Dates are in UTC, except `wpog_consent_log`, which use
 | `wpog_requests` | `WPOG_Requests` | Requests and withdrawals: reference, type, status, channel, person, statement with hash, log, dates. `owed` holds the messages still to send (`OWES_RECEIPT`, `OWES_NOTICE`) |
 | `wpog_document_versions` | `WPOG_Documents` | Every version of every document per language, with SHA-256 hash |
 | `wpog_scan` | `WPOG_Scanner` | What the scan found and what the owner decided |
-| `wpog_open_cookie_db` | `WPOG_Cookie_Database` | Cookie descriptions |
+| `wpog_open_cookie_db` | `WPOG_Cookie_Database` | Cookie descriptions. Ids that start with `local-` are not from the Open Cookie Database |
 
 `wpog_records.action`: `given`, `unconfirmed` (ticked by somebody who has not proved to read an address that had left; no consent until confirmed), `refused`, `shown`, `withdrawn`, `objected`, `lifted`.
 
@@ -175,7 +175,8 @@ Left by 1.x: `wpog_form_consent_log` and `wpog_terms_consent_log` are copied to 
 | `wpog_documents` | For each document: order, hidden sections, own sections and texts added to a section (`custom`), rewritten sentences (`phrases`, `{ locale: { built-in text: the owner's } }`) |
 | `wpog_captcha_secret`, `wpog_captcha_state` | Secret key of the check against robots, never sent to a browser, shown or exported; mark of the keys that were tried, last failure |
 | `wpog_n_<end>_<md5>` | Counters of the limits. `<end>` is when the window ends. Written only by `WPOG_REST::hit()`, deleted every day |
-| `wpog_scan_state`, `wpog_cookie_db_last_fetch` | Progress of the scan; date of the cookie list |
+| `wpog_scan_state` | Progress of the scan |
+| `wpog_cookie_db_loaded`, `wpog_cookie_db_last_fetch` | Version of the plugin whose cookie list was loaded; date of the list, that of the file or of the last download |
 | `wpog_secret` | Signature key. Never exported, never shown |
 | `wpog_setup_offered` | The setup has been offered |
 | `wpog_db_version`, `wpog_migrated_v2`, `wpog_migrate_records` | State of the upgrade |
@@ -355,7 +356,7 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 - **What a request says about itself is not trusted.** Whether it is a draft, a page of a form, a payment or an update is decided the way the host decides it, never from a field alone.
 - **An accepted form always has its proof.** Limits refuse a form before it is accepted.
 - **IP addresses are always shortened** before they are stored. The person in a proof is an HMAC of the e-mail address.
-- **No request to third parties** from the visitor's browser or from the server, except the cookie list, downloaded when an administrator starts a scan, and the check against robots, if the owner switches it on.
+- **No request to third parties** from the visitor's browser or from the server, except the news of the cookie list, downloaded when an administrator starts a scan and the list is older than 90 days, and the check against robots, if the owner switches it on.
 - **The withdrawal form is public, so its sender is a stranger** unless a signed link or the account of the order says otherwise (`WPOG_Withdrawal::is_proven()`). A statement of a stranger is stored and acknowledged within limits, but does not change the status of the order or the quantities left, and the page never tells whether the order exists. Statements without an order have a list of their own (`WPOG_Requests::LOOSE`) and are deleted after the retention period, counted from the day they arrived.
 - **The personal link of an order proves who is writing**, so a page prints it only for the logged-in customer or with the key of the order in the address (`WPOG_Withdrawal_Form::holds()`); the public order tracking page has the plain form. An order takes statements only while something is left, at most thirty a day, one at a time (`WPOG_Withdrawal::store()`).
 - **The customer keeps the texts of the order.** The first e-mail about an order (`WPOG_WooCommerce_Order_Documents::EMAILS`) has one HTML file for the terms and one for the information on withdrawal, made from the stored version, never from the present text. The version is the one whose hash is in the proof of the order; without a proof, the one published last before the order. If the accepted page is not a document of the plugin, or a stored copy does not match its hash, nothing is attached and the message does not mention it. Later messages do not repeat the files, unless a newer version was accepted when paying or the owner sends the order again. Renewals carry none. The files are in a folder of the system's temporary directory with a random name, deleted when the message has left, at the end of the request and once a day. A failure is written in the WooCommerce log and never stops the message.
@@ -382,6 +383,7 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 
 - **An integration:** `includes/integrations/adapters/class-wpog-<name>.php` with a class that extends `WPOG_Integration` (`WPOG_Adapter` for forms, `WPOG_Audience` for newsletters). Implement `key()`, `name()`, `available()` and `register()`; `forms()`, `lists()` with `standing()`, `add()`, `ask()` and `unsubscribe()` (`WPOG_Adapter::subscribe()` chooses between adding and asking; call `confirmed()` when the host reports the click), `group()` and `note()` when they apply. The file is found by itself. A box is placed with `key` or `key:*` for all forms, `key:12` for one.
 - **A service:** one `$add( … )` in `includes/services/library.php`; the head of the file explains the fields. From another plugin: `wpog_services_library`. `shares` names services that use the same addresses: the addresses count for the one that is active. Set `verified` only after a check against the vendor's own documentation.
+- **The cookie list:** `npm run cookies` before a release. `includes/services/cookies.json` is built, do not edit it by hand: the entries of the Open Cookie Database are copied as they are, those with an id `local-…` only add names it does not have and are kept from one build to the next. `npm run cookies -- open.json more.json` adds another list; an entry that says only the service has no category and no description. Sites load the new file when `WPOG_VERSION` changes. `includes/services/cookies-license.txt` is the licence of the Open Cookie Database and must stay beside it.
 - **A connection** (a service that needs only an ID): the service must be in the library. Add its slug to a file in `includes/services/connections/` with `group`, `fields`, `code`, `place`, `link` to the help page of the provider and, when the owner must know something, `note`. Each field has `label`, `example`, `pattern` and `find`, which takes the value from a pasted snippet. For a field with `options`, `find` is a list `{ option: expression }`, so that a pasted snippet also sets the region. `case` is `lower`, or `host` to change only the name of the server. The delimiter of the expressions is `~`. The code must be the one the provider documents, without `<noscript>`, comments, `document.write` or `document.currentScript`, because it runs later. `connections-test.php` and `connect.spec.js` check every entry. From another plugin: `wpog_connections_catalogue`.
 - **A check:** an id in `WPOG_Checks::CHECKS` and a method `check_<id>()`; `fix_<id>()` if it can be fixed automatically. From another plugin: `wpog_checks`.
 - **A setting:** a field in `WPOG_Schema`, or through `wpog_schema`. Nothing else is needed to save and sanitise it.
@@ -401,6 +403,7 @@ npm ci               # versions of package-lock.json, so that builds are identic
 npm run build        # src/admin to assets/admin, consent.min.* and gate.min.js
 npm run watch
 npm run i18n         # needs GNU gettext and the test site
+npm run cookies      # includes/services/cookies.json from the present Open Cookie Database
 npm run test:e2e     # all browser tests; add a file name for one of them
 ./build.sh           # dist/opengdpr.zip
 ```
@@ -417,7 +420,7 @@ tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both ch
 - The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
 
 ```
-# PHP: blocker, captcha, checks, connections, consents, core, documents, forms, frontend, instructions, language, order-documents, requests, scanner, services, setup, woocommerce
+# PHP: blocker, captcha, checks, connections, consents, cookies, core, documents, forms, frontend, instructions, language, order-documents, requests, scanner, services, setup, woocommerce
 docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```

@@ -159,7 +159,7 @@ Install and activate this version before you delete the old one. The old one is 
 
 == External services ==
 
-**Open Cookie Database on GitHub.** The plugin downloads this public list to describe cookies its own library does not know. The download starts only when an administrator starts a scan and the stored copy is missing or older than 90 days. Your server contacts `raw.githubusercontent.com`; GitHub sees the address of the server and the name "OpenGDPR". Nothing about your site or your visitors is sent. [Terms of GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), [privacy of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+**Open Cookie Database on GitHub.** The plugin includes a copy of this public list, to describe cookies its own library does not know, and downloads it again only to add what is new or changed. The download starts only when an administrator starts a scan and the list is older than 90 days. Your server contacts `raw.githubusercontent.com`; GitHub sees the address of the server and the name "OpenGDPR". Nothing about your site or your visitors is sent. [Terms of GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), [privacy of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 **Mailchimp, only if you use it.** If you use the plugin "Mailchimp for WordPress" and connect a consent box to one of your lists, the plugin sends the e-mail address of a person who ticks the box, and later the withdrawal of the consent, to `api.mailchimp.com` with the key saved in that plugin. [Terms of Mailchimp](https://mailchimp.com/legal/terms/), [privacy of Mailchimp](https://www.intuit.com/privacy/statement/).
 
@@ -190,7 +190,7 @@ The plugin takes part in the export and erase tools of WordPress, and suggests a
 == Third-party material ==
 
 * **Schibsted Grotesk**, the typeface of the admin pages. Copyright 2023 The Schibsted-Grotesk Project Authors, SIL Open Font License 1.1. The files and the licence are in `assets/admin/fonts/`. Visitors never load it.
-* **Open Cookie Database**, Apache License 2.0, https://github.com/jkwakman/Open-Cookie-Database. Not included: it is downloaded as described above.
+* **Open Cookie Database**, Apache License 2.0, https://github.com/jkwakman/Open-Cookie-Database. A copy without the field `domain`, in another layout and completed with entries from other lists, is in `includes/services/cookies.json`; the licence is beside it.
 
 No other library is included. The admin pages use the React that comes with WordPress.
 

@@ -64,6 +64,7 @@ $items = array(
 	array( 'type' => 'cookie', 'value' => 'something_odd' ),
 	array( 'type' => 'cookie', 'value' => 'wordpress_test_cookie' ),
 	array( 'type' => 'localStorage', 'value' => 'odd_key' ),
+	array( 'type' => 'localStorage', 'value' => 'wpforms_field_group_payment' ),
 	array( 'type' => 'script', 'value' => 'https://cdn.unknown.example/b.js' ),
 	array( 'type' => 'request', 'value' => 'https://static.hotjar.com/c/x.js' ),
 	array( 'type' => 'evil', 'value' => 'x' ),
@@ -75,6 +76,8 @@ $call( 'POST', '/scan/ingest', array( 'url' => home_url( '/y/?wpog_scan=abc' ), 
 wpog_eq( 'google-analytics', $by( '_ga_ABC123' )['service'], 'cookie belongs to its service' );
 wpog_ok( isset( WPOG_Services::active()['hotjar'] ), 'service found by the browser' );
 wpog_ok( 'new' === $by( 'something_odd' )['status'] && 'localStorage' === $by( 'odd_key' )['type'], 'unknown names are listed' );
+$f = $by( 'wpforms_field_group_payment' );
+wpog_ok( $f && 'new' === $f['status'] && 'WPForms' === $f['hint'] && '' === $f['category'], 'the service is named also when the category is not known' );
 wpog_ok( null === $by( 'wordpress_test_cookie' ), 'cookies of the administrator are left out' );
 wpog_eq( 2, count( $by( 'cdn.unknown.example' )['pages'] ), 'one row for a host, with all its pages' );
 wpog_ok( false === strpos( wp_json_encode( WPOG_Scanner::findings() ), 'script>' ) && false === strpos( wp_json_encode( WPOG_Scanner::findings() ), 'wpog_scan=' ), 'values are cleaned' );

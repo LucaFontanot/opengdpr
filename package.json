@@ -6,6 +6,7 @@
     "build": "node tools/build.mjs",
     "watch": "node tools/build.mjs --watch",
     "i18n": "node tools/i18n.mjs",
+    "cookies": "node tools/cookies.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

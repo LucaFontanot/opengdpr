@@ -258,7 +258,7 @@ function Unknown( { list, data, decide, working } ) {
 						<div>
 							<code>{ f.value }</code>
 							<p>{ KINDS[ f.type ] } <Where pages={ f.pages } /></p>
-							{ f.category && <p><Mark>{ sprintf( __( 'Probably %s', 'opengdpr' ), labelOf( data, f.category ) ) }</Mark>{ f.hint && ' ' + f.hint }</p> }
+							{ ( f.category || f.hint ) && <p>{ f.category && <Mark>{ sprintf( __( 'Probably %s', 'opengdpr' ), labelOf( data, f.category ) ) }</Mark> }{ f.hint && ' ' + f.hint }</p> }
 						</div>
 						<div className="og-unknown__do">
 							{ f.category && <Button small icon="check" disabled={ working } onClick={ () => decide( [ [ f.id, 'c:' + f.category ] ] ) } aria-label={ sprintf( __( 'Yes, %1$s is %2$s', 'opengdpr' ), f.value, labelOf( data, f.category ) ) }>{ __( 'Yes', 'opengdpr' ) }</Button> }

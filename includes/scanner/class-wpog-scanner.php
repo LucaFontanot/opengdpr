@@ -303,7 +303,7 @@ class WPOG_Scanner {
 			}
 			$f['service'] = (string) self::service_of_cookie( $value, $type );
 			if ( ! $f['service'] ) {
-				$row = 'cookie' === $type ? WPOG_Cookie_Database::lookup( $value ) : null;
+				$row = WPOG_Cookie_Database::lookup( $value );
 				if ( $row ) {
 					$f['category'] = $row->category;
 					$f['hint']     = trim( $row->platform . ': ' . $row->description, ': ' );
