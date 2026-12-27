@@ -230,6 +230,8 @@ $one = $new( array( 'late' => true, 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() -
 $send( $home, $one );
 $r = $row( $one['id'] );
 wpog_eq( array( '1', gmdate( 'Y-m-d', time() - 3 * DAY_IN_SECONDS ) ), array( $r['late'], substr( $r['given_at'], 0, 10 ) ), 'it keeps the day of the choice' );
+$send( $home, $one );
+wpog_eq( '1', $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT COUNT(*) FROM %i WHERE consent_id = %s', WPOG_Logger::table_name(), $one['id'] ) ), 'a proof sent twice is stored once' );
 $one = $new( array( 'late' => true, 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() + DAY_IN_SECONDS ) ) );
 $send( $home, $one );
 wpog_eq( gmdate( 'Y-m-d' ), substr( $row( $one['id'] )['given_at'], 0, 10 ), 'and is never in the future' );

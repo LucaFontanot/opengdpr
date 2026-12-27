@@ -426,7 +426,8 @@ class WPOG_Blocker {
 			foreach ( $pairs as $a ) {
 				$key = strtolower( $a[1] );
 				// The first of two attributes with the same name counts. Marks in the content are not ours.
-				if ( isset( $seen[ $key ] ) || 0 === strpos( $key, 'data-wpog-' ) ) {
+				// A name with "=", quotes or "<" could join its neighbour once something between them is gone.
+				if ( isset( $seen[ $key ] ) || 0 === strpos( $key, 'data-wpog-' ) || strcspn( $key, "=\"'<" ) < strlen( $key ) ) {
 					continue;
 				}
 				$seen[ $key ] = true;

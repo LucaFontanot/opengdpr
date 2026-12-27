@@ -26,8 +26,16 @@
 			e.append( ...kids );
 			return e;
 		};
-		/** The page writes the cookie, the server writes it again: some browsers keep those of scripts for a week. */
-		const tell = () => fetch( C.endpoint, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify( { state: O.state() } ) } ).catch( () => {} );
+		/**
+		 * The page writes the cookie, the server writes it again: some browsers keep those of scripts for a week.
+		 * Only an opt-out is sent. A slow answer to anything else could undo the opt-out that came after it.
+		 */
+		const tell = () => ( '1' !== O.state() ? Promise.resolve() : fetch( C.endpoint, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify( { state: '1' } ) } ).catch( () => {} ).then( () => {
+			// The person has changed idea while the answer was on its way.
+			if ( '1' !== O.state() ) {
+				O.mark( O.state() );
+			}
+		} ) );
 		const mark = ( state ) => {
 			O.mark( state );
 			return tell();
@@ -170,9 +178,7 @@
 		} );
 		// Somebody who opted out has just accepted these services in the cookie window: that was the first step.
 		D.addEventListener( 'wpog:consent', () => O.wanted.length && setTimeout( () => O.open( true ) ) );
-		if ( '' !== O.state() ) {
-			tell();
-		}
+		tell();
 		const start = () => {
 			say();
 			if ( '#wpog-optout' === location.hash ) {

@@ -16,7 +16,10 @@ suite() {
 }
 export -f suite
 
-# order-documents would lose its versions to documents, editions and setup.
-ls ../php | sed -n 's/-test\.php$//p' | grep -v '^order-documents$' | xargs -P 4 -I{} bash -c 'suite {}'
-suite order-documents
+# These delete every document version that appeared while they ran: one at a time.
+alone='documents editions setup order-documents'
+ls ../php | sed -n 's/-test\.php$//p' | grep -vxF "${alone// /$'\n'}" | xargs -P 4 -I{} bash -c 'suite {}'
+for name in $alone; do
+	suite "$name"
+done
 [ ! -e "$OUT/failed" ]

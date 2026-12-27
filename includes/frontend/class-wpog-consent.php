@@ -105,6 +105,9 @@ class WPOG_Consent {
 			self::lose( 'limit' );
 			return new WP_Error( 'wpog_throttled', 'Too many requests.', array( 'status' => 429 ) );
 		}
+		if ( $context['late'] && WPOG_Logger::has( $data['id'], $context['given_at'] ) ) {
+			return array( 'ok' => true ); // Sent again because the first answer was lost.
+		}
 		self::record( $data, $context );
 		if ( $context['late'] ) {
 			// The visitor may have chosen again since then.

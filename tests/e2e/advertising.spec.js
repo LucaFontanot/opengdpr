@@ -58,6 +58,7 @@ test.beforeAll( () => {
 	` );
 } );
 test.afterAll( () => data && php( `
+	@unlink( WPMU_PLUGIN_DIR . '/wpog-e2e-slow.php' );
 	foreach ( ${ list( Object.entries( data.keep ) ) } as $row ) {
 		$v = unserialize( base64_decode( $row[1] ) );
 		if ( null === $v ) { delete_option( $row[0] ); } else { update_option( $row[0], $v ); }
@@ -162,6 +163,8 @@ const mark = async ( v ) => ( ( await v.context.cookies() ).find( ( c ) => 'wpog
 test( 'opting out stops the advertising services, and undoing it takes two steps', async ( { browser } ) => {
 	settings( { us_optout: 1 } );
 	const v = await visitor( browser );
+	// A slow server: its answers must not undo what the person did in the meantime.
+	php( `file_put_contents( WPMU_PLUGIN_DIR . '/wpog-e2e-slow.php', '<?php if ( false !== strpos( rawurldecode( $_SERVER["REQUEST_URI"] ?? "" ), "v2/opt-out" ) && false === strpos( file_get_contents( "php://input" ), "1" ) ) { sleep( 3 ); }' ); return 1;` );
 	await v.page.goto( data.url );
 	await banner( v.page, 'accept' );
 	await expect.poll( () => v.calls.length ).toBeGreaterThan( 0 );
@@ -197,6 +200,8 @@ test( 'opting out stops the advertising services, and undoing it takes two steps
 	// Out again, and back from the window itself: that alone allows no service.
 	await Promise.all( [ v.page.waitForNavigation(), box.locator( '[role=switch]' ).click() ] );
 	await v.page.locator( '.wpog-optout' ).first().click();
+	await v.page.waitForTimeout( 3500 );
+	expect( await mark( v ), 'the last word stays' ).toBe( '1' );
 	await expect( box.locator( '[role=switch]' ) ).toBeChecked();
 	await box.locator( '[role=switch]' ).click();
 	expect( await mark( v ) ).toBe( '1' );

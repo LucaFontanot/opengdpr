@@ -400,6 +400,8 @@ foreach ( array(
 	'a tag in a title, with the other quotes' => "<div title='<iframe src=\"$yt\" onload=alert(1) >'>x</div>",
 	'entities written twice'                  => "<iframe srcdoc=\"&lt;iframe src=$yt title=&amp;quot;onload=alert(1)&amp;quot;>\" src=\"$yt?a=&amp;quot; onload=alert(1)\"></iframe>",
 	'marks written by hand'                   => "<iframe src=\"$yt\" data-wpog-rest='{\"onload\":\"alert(1)\"}' data-wpog-type=\"x\"></iframe>",
+	'a name that starts with an equals sign'  => "<img x src=\"$yt\" =\"a onerror=alert(1) b\">",
+	'the same after an own address'           => "<iframe title src=$yt ='a onload=alert(1) b'></iframe>",
 	'a comment and a field'                   => "<!-- <img src=$yt> --><textarea><img src=$yt onerror=alert(1)></textarea><p title=\"-->\">x</p>",
 ) as $what => $piece ) {
 	$names = function ( $html ) {

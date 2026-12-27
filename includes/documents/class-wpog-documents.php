@@ -45,7 +45,7 @@ class WPOG_Documents {
 	public static function install() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		// dbDelta() never changes an index: before 2.1.0 this one did not have the country.
+		// dbDelta() never changes an index: before 2.2.0 this one did not have the country.
 		$quiet = $wpdb->suppress_errors();
 		if ( $wpdb->get_results( $wpdb->prepare( "SHOW INDEX FROM %i WHERE Key_name = 'version'", self::table() ) ) && ! $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM %i WHERE Field = 'country'", self::table() ) ) ) {
 			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i DROP INDEX version', self::table() ) );

@@ -154,11 +154,18 @@ test( 'a proof that cannot leave tries the other address, then waits for the nex
 	await expect.poll( stored ).toContain( '"late":true' );
 	const id = JSON.parse( await stored() ).id;
 
+	// A page that closes before the answer loses nothing.
+	await page.unroute( REGISTER );
+	await page.route( REGISTER, () => {} );
+	const [ , cut ] = await Promise.all( [ page.reload(), page.waitForRequest( REGISTER ) ] );
+	expect( cut.postData() ).toContain( id );
+	expect( await stored() ).toContain( id );
+
 	await page.unroute( REGISTER );
 	const [ late ] = await Promise.all( [ page.waitForResponse( REGISTER ), page.reload() ] );
 	expect( late.status() ).toBe( 200 );
 	expect( late.headers()[ 'set-cookie' ] ).toBeUndefined();
-	expect( await stored() ).toBeNull();
+	await expect.poll( stored ).toBeNull();
 	expect( row( id ) ).toMatchObject( { late: '1', action: 'reject_all' } );
 } );
 

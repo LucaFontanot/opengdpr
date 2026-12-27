@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Technical map of the **OpenGDPR** plugin, version 2.1.0, for people and automated agents who change the code.
+Technical map of the **OpenGDPR** plugin, version 2.2.0, for people and automated agents who change the code.
 
 ## Self-update rule
 
@@ -415,6 +415,7 @@ Not touched: the admin area, feeds, REST, embeds, the customizer and page builde
 - **`assets/public/optout-icon.svg` is the official icon of California** for "Your Privacy Choices": it is not redrawn or recoloured. Without the file the option is hidden.
 - **`WPOG_Blocker::minimal()` reads attributes in order**, never by searching names in the text of a tag, and writes values with `htmlspecialchars()`.
 - **A script never takes addresses, code or settings from an attribute of the page.** Authors can write `data-*`: the attribute holds at most a name, the data are printed by the server in a script.
+- **An answer of the server never undoes a later choice.** Only an opt-out is sent to `/opt-out`; a proof stays in `wpog_unsent` until the register has it, and one that arrives twice is stored once (`WPOG_Logger::has()`).
 - **Same page for everybody.** No output that depends on the visitor's cookie. What differs is decided in the browser or in an uncached answer.
 - **Languages are asked only to `WPOG_Languages`.** `current()` is the visitor's, `owner()` that of who runs the site. `get_locale()` and `determine_locale()` can be either on a translated site: only the screens for administrators use them. A language never says which country's law applies.
 - **A document does not depend on the page that asks for it.** It is built inside `WPOG_Languages::in()`, and `WPOG_Facts::site()` reads the site in the language of the owner. Otherwise every visit in another language would write a new version (`multilingual-test.php`).
@@ -510,7 +511,7 @@ docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```
 
-`tests/env/php.sh` runs them all. The suites can run at the same time, except `order-documents` with `documents`, `editions` and `setup`: those three delete every document version that appeared while they ran.
+`tests/env/php.sh` runs them all. The suites can run at the same time, except `documents`, `editions`, `setup` and `order-documents`, which run one after the other: the first three delete every document version that appeared while they ran.
 
 `tests/vectors/` has strings made with the reference libraries of the advertising signals. `tests/php/helpers.php` has the assertions; `tests/php/sandbox.php` keeps options in memory, so a test leaves the site as it was, and `wpog_own_table()` gives it an empty table.
 

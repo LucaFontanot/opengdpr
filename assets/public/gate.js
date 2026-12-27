@@ -1519,6 +1519,14 @@
 		} catch ( e ) {}
 	}
 
+	function unsent() {
+		try {
+			return JSON.parse( localStorage.getItem( UNSENT ) );
+		} catch ( e ) {
+			return null;
+		}
+	}
+
 	/** Send a choice to the register. When no address answers, it waits here for the next page. */
 	G.send = function ( data ) {
 		function attempt( i ) {
@@ -1536,20 +1544,28 @@
 			return i + 1 < C.send.length && attempt( i + 1 );
 		}
 		return attempt( 0 ).then( function ( done ) {
-			store( done ? null : Object.assign( data, { late: true } ) );
+			var kept = unsent();
+			if ( ! done ) {
+				// A later choice says more than this one.
+				if ( ! kept || kept.date <= data.date ) {
+					store( Object.assign( data, { late: true } ) );
+				}
+			} else if ( kept && kept.date === data.date ) {
+				store();
+			}
 		} );
 	};
 
 	function sendAgain() {
-		try {
-			var data = JSON.parse( localStorage.getItem( UNSENT ) );
-			if ( data ) {
+		var data = unsent();
+		if ( data ) {
+			// It stays until the register has it: this page can close before the answer.
+			if ( Date.now() - Date.parse( data.date ) < 6.9 * 864e5 ) {
+				G.send( data );
+			} else {
 				store();
-				if ( Date.now() - Date.parse( data.date ) < 6.9 * 864e5 ) {
-					G.send( data );
-				}
 			}
-		} catch ( e ) {}
+		}
 	}
 
 	/* When the notice does not arrive */

@@ -4,7 +4,7 @@ Tags: gdpr, cookie consent, privacy policy, consent, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -211,7 +211,7 @@ No other library is included. The admin pages use the React that comes with Word
 
 == Changelog ==
 
-= 2.1.0 =
+= 2.2.0 =
 
 * New: versions of the documents for single countries and languages, chosen by the country of the visitor, with the rights, deadlines and authorities of that country.
 * New: list of networks per country inside the plugin. No address is sent to anybody.

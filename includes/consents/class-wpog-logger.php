@@ -175,6 +175,12 @@ class WPOG_Logger {
         return $wpdb->insert( self::table_name(), $row );
     }
 
+    /** Whether the choice of this person at this moment is already in the register. */
+    public static function has( $id, $given_at ) {
+        global $wpdb;
+        return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE consent_id = %s AND given_at = %s LIMIT 1', self::table_name(), $id, $given_at ) );
+    }
+
     public static function purge_old() {
         global $wpdb;
         $days = (int) WPOG_Settings::get( 'general', 'log_retention_days', 365 );

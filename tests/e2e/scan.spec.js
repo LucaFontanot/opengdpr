@@ -65,6 +65,7 @@ test.beforeAll( () => {
 		}
 		WPOG_Settings::update( 'general', array( 'enabled' => 1, 'blocking' => 1, 'consent_mode_advanced' => 0 ) );
 		WPOG_Services::activate( 'youtube', 'page' );
+		WPOG_Settings::update( 'setup', array( 'status' => 'done' ) ); // Before the setup the overview is only an invitation.
 		return $out;` );
 } );
 
