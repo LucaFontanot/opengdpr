@@ -98,7 +98,7 @@ class WPOG_Label {
 			'{company}.' => rtrim( $company, '.' ) . '.',
 			'{company}'  => $company,
 			'{site}'     => WPOG_Settings::site_name(),
-			'{min_age}'  => (string) $p['min_age'],
+			'{min_age}'  => (string) WPOG_National::digital_age( $p ),
 			'{email}'    => $p['email'],
 		) );
 	}

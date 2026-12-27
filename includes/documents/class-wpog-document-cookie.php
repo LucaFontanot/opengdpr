@@ -25,7 +25,7 @@ class WPOG_Document_Cookie {
 		$add( 'choices', 'Le tue scelte', 'Your choices', self::choices( $f, $optional ), $law );
 		$add( 'criteria', 'Come li classifichiamo', 'How we classify them', self::criteria( $f, $optional ), $law );
 		$add( 'list', 'I cookie che usiamo', 'The cookies we use', self::listing( $f ), $law );
-		$add( 'transfers', 'UK' === $f->regime ? 'Dati trattati fuori dal Regno Unito' : 'Dati trattati fuori dall’Europa', 'UK' === $f->regime ? 'Data processed outside the United Kingdom' : 'Data processed outside Europe', $f->transfers() ? WPOG_Document_Privacy::transfers( $f ) : '', 'art. 13(1)(f) GDPR' );
+		$add( 'transfers', 'UK' === $f->regime ? 'Dati trattati fuori dal Regno Unito' : 'Dati trattati fuori dallo Spazio economico europeo', 'UK' === $f->regime ? 'Data processed outside the United Kingdom' : 'Data processed outside the European Economic Area', $f->transfers() ? WPOG_Document_Privacy::transfers( $f ) : '', 'art. 13(1)(f) GDPR' );
 		$add( 'browser', 'Gestire i cookie dal browser', 'Managing cookies from your browser', $f->p(
 			'Puoi anche bloccare o cancellare i cookie dalle impostazioni del browser, di solito nella sezione dedicata alla privacy. Se blocchi quelli tecnici, alcune parti del sito potrebbero non funzionare. Se cancelli i cookie, perdiamo anche il ricordo delle tue scelte e te le chiederemo di nuovo.',
 			'You can also block or delete cookies in your browser settings, usually in the privacy section. If you block technical cookies, some parts of the site may not work. If you delete cookies, we also lose the record of your choices and will ask you again.'
@@ -55,7 +55,7 @@ class WPOG_Document_Cookie {
 
 	private static function criteria( WPOG_Facts $f, $optional ) {
 		$law = 'IT' === $f->regime
-			? $f->t( 'art. 122 del Codice privacy, D.Lgs. 196/2003', 'section 122 of the Italian Privacy Code, Legislative Decree 196/2003' )
+			? $f->t( 'art. 122 del Codice privacy, D.Lgs. 196/2003', 'Article 122 of the Italian Privacy Code, Legislative Decree 196/2003' )
 			: ( 'UK' === $f->regime ? $f->t( 'regola 6 del regolamento britannico PECR', 'regulation 6 of the Privacy and Electronic Communications Regulations' ) : $f->t( 'art. 5, par. 3, della direttiva 2002/58/CE', 'Article 5(3) of Directive 2002/58/EC' ) );
 		$items = array( $f->h( '<strong>Tecnici</strong>: indispensabili per inviarti le pagine o per una funzione che hai chiesto, come il carrello, l’accesso o il ricordo di queste scelte. Non richiedono consenso ({law});', '<strong>Technical</strong>: indispensable to send you the pages or for a feature you asked for, such as the cart, logging in or remembering these choices. They do not require consent ({law});', array( 'law' => $law ) ) );
 		$types = array(
@@ -65,9 +65,8 @@ class WPOG_Document_Cookie {
 		);
 		$used  = array_unique( wp_list_pluck( $optional, 'category' ) );
 		$items = array_merge( $items, array_values( array_intersect_key( $types, array_flip( $used ) ) ) );
-		$items[ count( $items ) - 1 ] = preg_replace( '/[\s\x{00A0}\x{202F}]*;$/u', '', end( $items ) ) . '.';
 		return $f->p( 'Guardiamo a che cosa serve ogni cookie, non a chi lo imposta. In base allo scopo lo assegniamo a una categoria:', 'We look at what each cookie is for, not at who sets it. Based on its purpose we assign it to a category:' )
-			. WPOG_Facts::ul( $items )
+			. WPOG_Facts::sentence( $items )
 			. ( $optional ? $f->p( 'Se uno strumento ha più scopi, lo mettiamo nella categoria che richiede più tutela. Il consenso è la base giuridica di tutti i cookie non tecnici.', 'If a tool has more than one purpose, we put it in the category requiring the most protection. Consent is the legal basis for all non-technical cookies.' ) : '' );
 	}
 
@@ -102,19 +101,19 @@ class WPOG_Document_Cookie {
 
 	private static function card( WPOG_Facts $f, $s, $cookies ) {
 		$purpose = WPOG_Services::purpose( $s, $f->locale );
-		$name    = WPOG_Services::name( $s, $f->locale );
+		$name    = $f->phrase( WPOG_Services::name( $s, $f->locale ), array(), true );
 		$meta    = array();
 		if ( ! empty( $s['first_party'] ) ) {
 			$meta[] = $f->t( 'Impostati da questo sito', 'Set by this site' );
 		} elseif ( ! empty( $s['provider'] ) ) {
 			$where  = ! empty( $s['country'] ) ? ', ' . $f->country_name( $s['country'] ) : '';
-			$meta[] = $f->h( 'Fornitore: {name}', 'Provider: {name}', array( 'name' => esc_html( $s['provider'] . $where ) ) );
+			$meta[] = $f->h( 'Fornitore: {name}', 'Provider: {name}', array( 'name' => esc_html( $f->phrase( $s['provider'], array(), true ) . $where ) ) );
 		}
 		if ( ! empty( $s['privacy_url'] ) ) {
 			$meta[] = '<a href="' . esc_url( $s['privacy_url'] ) . '" rel="noopener nofollow">' . $f->t( 'Informativa privacy del fornitore', 'Provider’s privacy policy' ) . '<span class="screen-reader-text"> (' . esc_html( $name ) . ')</span></a>';
 		}
 		$html = '<div class="wpog-doc__service"><h4>' . esc_html( $name ) . '</h4>'
-			. ( $purpose ? '<p>' . esc_html( $purpose ) . '</p>' : '' )
+			. ( $purpose ? '<p>' . esc_html( $f->phrase( $purpose, array(), true ) ) . '</p>' : '' )
 			. ( $meta ? '<p class="wpog-doc__meta">' . implode( '. ', $meta ) . '.</p>' : '' );
 		if ( ! $cookies ) {
 			return $html . '<p class="wpog-doc__meta">' . $f->t( 'Non risultano cookie salvati direttamente da questo strumento; il fornitore riceve comunque l’indirizzo IP e i dati tecnici del browser.', 'We have not found cookies saved directly by this tool; the provider still receives the IP address and technical data from the browser.' ) . '</p></div>';
@@ -125,8 +124,8 @@ class WPOG_Document_Cookie {
 		} );
 		$rows   = '';
 		foreach ( $cookies as $c ) {
-			$rows .= '<tr><td><code>' . esc_html( $c['name'] ) . '</code>' . ( 'http' === $c['type'] ? '' : ' <span class="wpog-doc__meta">' . $f->t( 'memoria del browser', 'browser storage' ) . '</span>' ) . '</td>' . ( $single ? '' : '<td>' . esc_html( $c['purpose'] ? $c['purpose'] : $purpose ) . '</td>' ) . '<td>' . esc_html( $c['duration'] ? $c['duration'] : $f->t( 'stabilita dal fornitore', 'set by the provider' ) ) . '</td></tr>';
+			$rows .= '<tr><td><code>' . esc_html( $c['name'] ) . '</code>' . ( 'http' === $c['type'] ? '' : ' <span class="wpog-doc__meta">' . $f->t( 'memoria del browser', 'browser storage' ) . '</span>' ) . '</td>' . ( $single ? '' : '<td>' . esc_html( $f->phrase( $c['purpose'] ? $c['purpose'] : $purpose, array(), true ) ) . '</td>' ) . '<td>' . esc_html( $c['duration'] ? $f->phrase( $c['duration'], array(), true, $c['name'] ) : $f->t( 'stabilita dal fornitore', 'set by the provider' ) ) . '</td></tr>';
 		}
-		return $html . '<div class="wpog-doc__scroll" role="region" tabindex="0" aria-label="' . esc_attr( $f->t( 'Cookie di {name}', 'Cookies of {name}', array( 'name' => $name ) ) ) . '"><table><thead><tr><th scope="col">Cookie</th>' . ( $single ? '' : '<th scope="col">' . $f->t( 'A cosa serve', 'What it is for' ) . '</th>' ) . '<th scope="col">' . $f->t( 'Durata', 'Duration' ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div></div>';
+		return $html . '<div class="wpog-doc__scroll" role="region" tabindex="0" aria-label="' . esc_attr( $f->t( 'Cookie di {name}', 'Cookies of {name}', array( 'name' => $name ) ) ) . '"><table><thead><tr><th scope="col">' . $f->phrase( 'Cookie' ) . '</th>' . ( $single ? '' : '<th scope="col">' . $f->t( 'A cosa serve', 'What it is for' ) . '</th>' ) . '<th scope="col">' . $f->t( 'Durata', 'Duration' ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div></div>';
 	}
 }

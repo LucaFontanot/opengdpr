@@ -14,7 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- published versions are kept in a table of their own, and the next number depends on the last row stored.
 
+require_once __DIR__ . '/class-wpog-national.php';
 require_once __DIR__ . '/class-wpog-facts.php';
+require_once __DIR__ . '/class-wpog-phrases.php';
 require_once __DIR__ . '/class-wpog-document-privacy.php';
 require_once __DIR__ . '/class-wpog-document-cookie.php';
 require_once __DIR__ . '/class-wpog-document-terms.php';
@@ -164,7 +166,28 @@ class WPOG_Documents {
 
 	private static function stored( $type ) {
 		$all = get_option( self::OPTION, array() );
-		return array_merge( array( 'order' => array(), 'disabled' => array(), 'custom' => array() ), isset( $all[ $type ] ) && is_array( $all[ $type ] ) ? $all[ $type ] : array() );
+		return array_merge( array( 'order' => array(), 'disabled' => array(), 'custom' => array(), 'phrases' => array() ), isset( $all[ $type ] ) && is_array( $all[ $type ] ) ? $all[ $type ] : array() );
+	}
+
+	/** { built-in text: the owner's } of a document in a language, or in another variant of the same language. */
+	public static function phrases( $type, $locale ) {
+		$all = self::stored( $type )['phrases'];
+		foreach ( isset( $all[ $locale ] ) ? array( $locale ) : array_keys( $all ) as $l ) {
+			if ( WPOG_Language::code( $l ) === WPOG_Language::code( $locale ) ) {
+				return $all[ $l ];
+			}
+		}
+		return array();
+	}
+
+	/** Has the owner written sentences that no longer replace anything, in one of the languages of the site? */
+	public static function has_unused_texts( $type ) {
+		foreach ( WPOG_Texts::locales() as $locale ) {
+			if ( self::phrases( $type, $locale ) && self::preview( $type, $locale )['phrases']['unused'] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -177,7 +200,7 @@ class WPOG_Documents {
 		if ( isset( self::$built[ $type ][ $locale ] ) ) {
 			return self::$built[ $type ][ $locale ];
 		}
-		$f      = new WPOG_Facts( $locale );
+		$f      = WPOG_Facts::writing( $type, $locale );
 		$class  = 'WPOG_Document_' . ucfirst( $type );
 		$list   = call_user_func( array( $class, 'sections' ), $f );
 		$extra  = isset( $f->p[ 'extra_' . $type ] ) ? trim( $f->p[ 'extra_' . $type ] ) : '';
@@ -188,6 +211,9 @@ class WPOG_Documents {
 		$by_id = array();
 		foreach ( $list as $s ) {
 			$note           = self::custom_text( $saved, $s['id'], $locale );
+			// The title is also a link in the list of contents.
+			$s['title']     = preg_replace( '~</?a\b[^>]*>~', '', $s['title'] );
+			$s['body']      = $f->is_rewritten() ? WPOG_Phrases::tidy( $s['body'] ) : $s['body'];
 			$s['own']       = false;
 			$s['custom']    = $note['text'];
 			$s['body']     .= self::format( $note['text'] );
@@ -256,20 +282,23 @@ class WPOG_Documents {
 			$toc[] = '<a href="#' . esc_attr( $id ) . '">' . $s['title'] . '</a>';
 			$html .= '<section class="wpog-doc__section" aria-labelledby="' . esc_attr( $id ) . '"><h2 id="' . esc_attr( $id ) . '" tabindex="-1">' . $s['title'] . '</h2>' . $s['body'] . '</section>';
 		}
-		$f = new WPOG_Facts( $locale );
-		return '<nav class="wpog-doc__toc" aria-label="' . esc_attr( $f->t( 'Indice del documento', 'Table of contents' ) ) . '"><p class="wpog-doc__toc-title">' . $f->t( 'In questa pagina', 'On this page' ) . '</p>' . WPOG_Facts::ul( $toc, 'ol' ) . '</nav>' . $html;
+		$f = WPOG_Facts::writing( $type, $locale );
+		return '<nav class="wpog-doc__toc" aria-label="' . esc_attr( wp_strip_all_tags( $f->t( 'Indice del documento', 'Table of contents' ) ) ) . '"><p class="wpog-doc__toc-title">' . $f->t( 'In questa pagina', 'On this page' ) . '</p>' . WPOG_Facts::ul( $toc, 'ol' ) . '</nav>' . $html;
 	}
+
+	/** Link to a page of the site. The official instructions also show the address as the text of the link. */
+	const PAGE_LINK = '~(<a data-wpog-page="([a-z]+)") href="[^"]*">(https?://[^<]*(?=</a>))?~';
 
 	/** A text without the addresses of our own pages: moving a page does not change what the document says. */
 	private static function words( $html ) {
-		return preg_replace( '/(<a data-wpog-page="[a-z]+") href="[^"]*"/', '$1', $html );
+		return preg_replace( self::PAGE_LINK, '$1>', $html );
 	}
 
 	/** Point a stored text to the pages where they are now. */
 	private static function relink( $html ) {
-		return preg_replace_callback( '/(<a data-wpog-page="([a-z]+)") href="[^"]*"/', function ( $m ) {
+		return preg_replace_callback( self::PAGE_LINK, function ( $m ) {
 			$url = WPOG_Settings::page_url( $m[2] );
-			return $url ? $m[1] . ' href="' . esc_url( $url ) . '"' : $m[0];
+			return $url ? $m[1] . ' href="' . esc_url( $url ) . '">' . ( isset( $m[3] ) ? esc_html( $url ) : '' ) : $m[0];
 		}, $html );
 	}
 
@@ -295,7 +324,7 @@ class WPOG_Documents {
 	}
 
 	private static function wrap( $type, $locale, $body, $row ) {
-		$f    = new WPOG_Facts( $locale );
+		$f    = WPOG_Facts::writing( $type, $locale );
 		$meta = array();
 		if ( $row ) {
 			$meta[] = $f->t( 'Versione {v}, in vigore dal {d}', 'Version {v}, in force since {d}', array( 'v' => $row['version'], 'd' => self::date( $row['created_at'], $f->lang ) ) );
@@ -664,6 +693,7 @@ class WPOG_Documents {
 		} );
 		WPOG_REST::admin( 'GET', '/documents/' . $type . '/versions/(?P<id>\d+)', array( __CLASS__, 'rest_version' ) );
 		WPOG_REST::admin( 'POST', '/documents/' . $type . '/sections', array( __CLASS__, 'rest_sections' ) );
+		WPOG_REST::admin( 'POST', '/documents/' . $type . '/texts', array( __CLASS__, 'rest_texts' ) );
 	}
 
 	/** State of one document for the admin app and the checks. */
@@ -718,7 +748,8 @@ class WPOG_Documents {
 	/** The text as it would be published now, with the owner's facts marked. For administrators only. */
 	public static function preview( $type, $locale ) {
 		$locale           = self::locale( $locale );
-		WPOG_Facts::$mark = true;
+		WPOG_Facts::$mark    = true;
+		WPOG_Phrases::$seen = array();
 		self::flush();
 		try {
 			return self::marked_preview( $type, $locale );
@@ -733,20 +764,23 @@ class WPOG_Documents {
 		foreach ( self::sections( $type, $locale ) as $s ) {
 			$sections[] = array(
 				'id'       => $s['id'],
-				'title'    => html_entity_decode( wp_strip_all_tags( WPOG_Facts::spans( $s['title'], true ) ), ENT_QUOTES, 'UTF-8' ),
+				'title'    => WPOG_Facts::plain( $s['title'] ),
 				'enabled'  => $s['enabled'],
 				'custom'   => $s['custom'],
 				'own'      => $s['own'],
 				'required' => $s['required'],
 			);
 		}
-		$html = WPOG_Facts::spans( self::wrap( $type, $locale, self::body( $type, $locale ), null ) );
+		$body  = self::body( $type, $locale );
+		$html  = WPOG_Facts::spans( self::wrap( $type, $locale, $body, null ) );
+		// The line with the version is not in the preview, but its words can be changed as well.
+		$frame = self::wrap( $type, $locale, strstr( $body, '<ol>', true ), array( 'version' => '1.0', 'created_at' => current_time( 'mysql', true ) ) );
 		preg_match_all( '/<span data-fact="([a-z_]+)"/', $html, $found );
 		$facts = array();
 		foreach ( array_unique( $found[1] ) as $key ) {
 			$facts[ $key ] = WPOG_Setup::label( $key );
 		}
-		return array( 'locale' => $locale, 'html' => $html, 'sections' => $sections, 'facts' => (object) $facts );
+		return array( 'locale' => $locale, 'html' => $html, 'sections' => $sections, 'facts' => (object) $facts, 'phrases' => WPOG_Phrases::listing( self::sections( $type, $locale ), $frame, self::phrases( $type, $locale ) ) );
 	}
 
 	public static function rest_preview( WP_REST_Request $r ) {
@@ -810,6 +844,36 @@ class WPOG_Documents {
 		return $out;
 	}
 
+	/**
+	 * Save the owner's words for single texts: { id: text }, null for the built-in one.
+	 * With reset the whole document goes back to the built-in texts in this language.
+	 */
+	public static function rest_texts( WP_REST_Request $r ) {
+		$type   = $r['type'];
+		$locale = self::locale( sanitize_text_field( (string) $r['locale'] ) );
+		$own    = self::phrases( $type, $locale );
+		if ( $r['reset'] ) {
+			$own = array();
+		} else {
+			$now = self::preview( $type, $locale );
+			$own = WPOG_Phrases::change( $own, (array) $r['texts'], (array) $now['phrases']['texts'] );
+			if ( is_wp_error( $own ) ) {
+				return $own;
+			}
+		}
+		$saved = self::stored( $type );
+		// One set of texts for each language, whichever its country.
+		foreach ( array_keys( $saved['phrases'] ) as $l ) {
+			if ( WPOG_Language::code( $l ) === WPOG_Language::code( $locale ) && ( $l === $locale || ! isset( $saved['phrases'][ $locale ] ) ) ) {
+				unset( $saved['phrases'][ $l ] );
+			}
+		}
+		$saved['phrases'][ $locale ] = $own;
+		$saved['phrases']            = array_filter( $saved['phrases'] );
+		self::store( $type, $saved );
+		return self::preview( $type, $locale );
+	}
+
 	private static function merge_custom( $saved, $in, $locale ) {
 		foreach ( $in as $id => $value ) {
 			$id    = sanitize_key( $id );
@@ -830,9 +894,10 @@ class WPOG_Documents {
 	private static function store( $type, $saved ) {
 		$all          = get_option( self::OPTION, array() );
 		$all          = is_array( $all ) ? $all : array();
-		$all[ $type ] = array_intersect_key( $saved, array_flip( array( 'order', 'disabled', 'custom' ) ) );
+		$all[ $type ] = array_intersect_key( $saved, array_flip( array( 'order', 'disabled', 'custom', 'phrases' ) ) );
 		update_option( self::OPTION, $all );
 		self::flush();
+		WPOG_Blocker::schedule_purge();
 	}
 
 	/** Bring over the owner's changes to the sections; pages and versions stay local. */
@@ -853,6 +918,7 @@ class WPOG_Documents {
 					}
 				}
 			}
+			$saved['phrases'] = WPOG_Phrases::import( $saved['phrases'], isset( $row['phrases'] ) ? $row['phrases'] : array() );
 			self::store( $type, $saved );
 		}
 	}

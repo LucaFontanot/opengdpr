@@ -69,6 +69,7 @@ class WPOG_Schema {
 				'excluded_pages'     => array( 'list', array() ),
 				'detections'         => array( 'bool', 1 ),
 				'footer_links'       => array( 'bool', 0 ),
+				'advanced'           => array( 'bool', 0 ),
 				'delete_on_uninstall' => array( 'bool', 0 ),
 			),
 			'design'   => array(

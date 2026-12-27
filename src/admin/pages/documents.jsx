@@ -1,8 +1,9 @@
 import { h, Fragment, useState, useEffect, useRef, useMemo, __, _n, sprintf } from '../wp';
-import { Page, Button, Loaded, Icon, Notice, Modal, Text, Area, Select, Choice, Sortable, SaveBar, Tabs, LabelInput, LocaleSwitch, localeName, formatDate, toast, useTab } from '../ui';
+import { Page, Button, Loaded, Responsibility, Icon, Notice, Modal, Text, Area, Select, Choice, Sortable, SaveBar, Tabs, LabelInput, LocaleSwitch, localeName, formatDate, toast, useTab } from '../ui';
 import { useLoad, useDraft, errorText, setIn } from '../hooks';
 import { get, post } from '../api';
 import { Question, isVisible, toProfile } from './setup';
+import { Texts } from './document-texts';
 
 export function Documents() {
 	const list = useLoad( '/documents' );
@@ -10,10 +11,11 @@ export function Documents() {
 	return (
 		<Page
 			title={ __( 'Legal documents', 'opengdpr' ) }
-			intro={ __( 'Written from your details, your services and your forms. What is highlighted comes from you: click it to change it.', 'opengdpr' ) }
+			intro={ __( 'Written from your details, your services and your forms. Click any sentence to change its words, or a highlighted detail to change it everywhere.', 'opengdpr' ) }
 			actions={ list.data && <LocaleSwitch locales={ list.data.locales } value={ locale } onChange={ setLocale } /> }
 		>
 			<Loaded state={ list } lines={ 7 }>{ ( data ) => <Library data={ data } reload={ list.reload } locale={ locale } /> }</Loaded>
+			<Responsibility />
 		</Page>
 	);
 }
@@ -74,12 +76,17 @@ function Desk( { type, doc, labels, locale, reload } ) {
 	const setup = useLoad( '/setup' );
 	const [ side, setSide ] = useState( 'details' );
 	const [ focus, setFocus ] = useState( null );
+	const [ text, setText ] = useState( null );
 	const [ publishing, setPublishing ] = useState( false );
 	const [ old, setOld ] = useState( null );
 	const refresh = () => Promise.all( [ preview.reload(), reload() ] );
 	const edit = ( key ) => {
 		setSide( 'details' );
 		setFocus( { key } );
+	};
+	const pick = ( chosen ) => {
+		setSide( 'texts' );
+		setText( chosen );
 	};
 	return (
 		<div className="og-d-desk">
@@ -91,17 +98,22 @@ function Desk( { type, doc, labels, locale, reload } ) {
 						<Button small onClick={ () => setOld( null ) }>{ __( 'Back to the current text', 'opengdpr' ) }</Button>
 					</div>
 				) }
-				<Loaded state={ preview } lines={ 9 }>{ ( { html } ) => <Reading html={ old ? old.html : html } onEdit={ edit } /> }</Loaded>
+				<Loaded state={ preview } lines={ 9 }>{ ( { html } ) => <Reading html={ old ? old.html : html } text={ side === 'texts' ? text : null } onEdit={ edit } onPick={ pick } /> }</Loaded>
 			</div>
 			<aside className="og-d-side" aria-label={ __( 'What the document is made of', 'opengdpr' ) }>
 				<Tabs label={ __( 'What the document is made of', 'opengdpr' ) } value={ side } onChange={ setSide } tabs={ [
 					{ id: 'details', label: __( 'Your details', 'opengdpr' ), count: doc.missing.length },
+					{ id: 'texts', label: __( 'Texts', 'opengdpr' ) },
 					{ id: 'sections', label: __( 'Sections', 'opengdpr' ) },
 					{ id: 'history', label: __( 'History', 'opengdpr' ) },
 				] } />
 				{ side === 'details' && <Loaded state={ setup }>{ ( data ) => <Details type={ type } data={ data } missing={ doc.missing } labels={ { ...preview.data?.facts, ...labels } } focus={ focus } onSaved={ async () => {
 					await refresh();
 					setup.reload();
+				} } /> }</Loaded> }
+				{ side === 'texts' && <Loaded state={ preview }>{ ( data ) => <Texts type={ type } locale={ locale } data={ data } focus={ text } onPick={ setText } onSaved={ ( next ) => {
+					preview.setData( next );
+					reload();
 				} } /> }</Loaded> }
 				{ side === 'sections' && <Loaded state={ preview }>{ ( data ) => <Sections type={ type } locale={ locale } data={ data } onSaved={ ( next ) => {
 					preview.setData( next );
@@ -163,7 +175,15 @@ function markFacts( root, onEdit ) {
 	} );
 }
 
-function Reading( { html, onEdit } ) {
+// A removed text keeps a mark in the preview, so that it can be found and put back.
+function markRemoved( root ) {
+	root.querySelectorAll( '[data-phrase]:empty' ).forEach( ( span ) => {
+		span.className = 'og-d-removed';
+		span.textContent = __( 'Text removed', 'opengdpr' );
+	} );
+}
+
+function Reading( { html, text, onEdit, onPick } ) {
 	const ref = useRef();
 	const edit = useRef( onEdit );
 	edit.current = onEdit;
@@ -171,10 +191,25 @@ function Reading( { html, onEdit } ) {
 		// Escaped by the server, where the text is written.
 		ref.current.innerHTML = html;
 		markFacts( ref.current, ( key ) => edit.current( key ) );
+		markRemoved( ref.current );
 	}, [ html ] );
+	useEffect( () => {
+		const found = text ? [ ...ref.current.querySelectorAll( `[data-phrase="${ text.id }"]` ) ] : [];
+		found.forEach( ( el ) => el.classList.add( 'is-open' ) );
+		if ( found.length && text.from === 'list' ) {
+			( found.find( ( el ) => ! el.closest( 'nav' ) ) || found[ 0 ] ).scrollIntoView( { block: 'center' } );
+		}
+		return () => found.forEach( ( el ) => el.classList.remove( 'is-open' ) );
+	}, [ html, text ] );
 	const onClick = ( e ) => {
 		const a = e.target.closest( 'a' );
 		if ( ! a ) {
+			const span = e.target.closest( '[data-phrase]' );
+			// Dragging over the text to copy it is not a click on a sentence.
+			if ( span && ! e.target.closest( '.og-d-fact' ) && window.getSelection().isCollapsed ) {
+				const title = span.closest( 'section' )?.getAttribute( 'aria-labelledby' ) || '';
+				onPick( { id: span.dataset.phrase, group: title.replace( /^wpog-[a-z]+-/, '' ), from: 'page' } );
+			}
 			return;
 		}
 		e.preventDefault();
@@ -195,9 +230,9 @@ function Reading( { html, onEdit } ) {
 /* The facts the text is made of */
 
 const GROUPS = {
-	privacy: [ 'business', 'data', 'marketing' ],
+	privacy: [ 'business', 'data', 'marketing', 'more' ],
 	cookie: [ 'business' ],
-	terms: [ 'business', 'shop' ],
+	terms: [ 'business', 'shop', 'more' ],
 	withdrawal: [ 'business', 'shop' ],
 };
 const groupTitle = ( id ) => ( {
@@ -205,6 +240,7 @@ const groupTitle = ( id ) => ( {
 	data: __( 'How the site is used', 'opengdpr' ),
 	marketing: __( 'News and offers', 'opengdpr' ),
 	shop: __( 'How you sell', 'opengdpr' ),
+	more: __( 'Special cases', 'opengdpr' ),
 }[ id ] );
 
 const PERIODS = () => ( {
@@ -366,7 +402,7 @@ function SectionText( { section, locale, onClose, onSave } ) {
 			}
 		>
 			<div className="og-stack">
-				{ ! section.own && <p className="og-muted">{ __( 'Your words are added at the end of this section. The rest keeps following your settings.', 'opengdpr' ) }</p> }
+				{ ! section.own && <p className="og-muted">{ __( 'Your words are added at the end of this section. To change the sentences that are already there, use “Texts”.', 'opengdpr' ) }</p> }
 				{ section.own && <Text label={ __( 'Title', 'opengdpr' ) } value={ title } onChange={ setTitle } /> }
 				<LabelInput rows={ 8 } label={ sprintf( __( 'Text in %s', 'opengdpr' ), localeName( locale ) ) } help={ __( 'Leave an empty line between paragraphs. Start a line with a dash to make a list.', 'opengdpr' ) } value={ text } onChange={ setText } />
 			</div>
@@ -494,6 +530,7 @@ function Publish( { type, doc, labels, onClose, onDone } ) {
 					<h3>{ __( 'What it means for visitors', 'opengdpr' ) }</h3>
 					<p>{ replace ? effect : [ first, __( 'Put a link in the footer as well, so that it can be reached from every page.', 'opengdpr' ) ].join( ' ' ) }</p>
 				</div>
+				<Responsibility />
 			</div>
 		</Modal>
 	);

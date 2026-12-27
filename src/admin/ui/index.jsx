@@ -377,10 +377,18 @@ export const Notice = ( { tone = 'info', children, action } ) => (
 	</div>
 );
 
+// Shown wherever the plugin says that something is in order or writes a legal text.
+export const Responsibility = () => (
+	<div className="og-responsibility">
+		<Icon name="info" />
+		<p><strong>{ __( 'You are responsible for your site.', 'opengdpr' ) }</strong> { __( 'Data protection is a serious matter. This plugin helps you, but it can make mistakes and does not give legal advice. Check the documents it writes and that everything works on your site, with the help of a lawyer when needed. The authors of the plugin are not liable for errors or for the use you make of it.', 'opengdpr' ) }</p>
+	</div>
+);
+
 export const Empty = ( { icon = 'doc', title, children, action } ) => (
 	<div className="og-empty">
 		<Icon name={ icon } size={ 40 } />
-		<h3>{ title }</h3>
+		<h2>{ title }</h2>
 		{ children && <p>{ children }</p> }
 		{ action }
 	</div>
@@ -452,23 +460,26 @@ export const localeName = ( locale ) => {
 export const LocaleSwitch = ( { locales, value, onChange } ) =>
 	locales.length > 1 ? <Choice label={ __( 'Language', 'opengdpr' ) } value={ value } onChange={ onChange } options={ locales.map( ( l ) => ( { value: l, label: localeName( l ) } ) ) } /> : null;
 
-// Text area for labels in the [text](target) format, with a button for each link.
-export function LabelInput( { label, help, value = '', onChange, rows = 3, links = true } ) {
+// Text area for labels in the [text](target) format, with a button for each link and for each { field: value } the site fills in.
+export function LabelInput( { label, help, value = '', onChange, rows = 3, links = true, fields = [] } ) {
 	const ref = useRef();
 	const targets = [
 		[ 'privacy', __( 'privacy policy', 'opengdpr' ) ],
 		[ 'cookie', __( 'cookie policy', 'opengdpr' ) ],
 		[ 'terms', __( 'terms and conditions', 'opengdpr' ) ],
 	];
-	const insert = ( target, name ) => {
+	// Put a text where the cursor is and select a part of it.
+	const put = ( make, from, to ) => {
 		const { selectionStart: s, selectionEnd: e } = ref.current;
-		const link = `[${ value.slice( s, e ) || name }](${ target })`;
-		onChange( value.slice( 0, s ) + link + value.slice( e ) );
+		const text = make( value.slice( s, e ) );
+		onChange( value.slice( 0, s ) + text + value.slice( e ) );
 		window.requestAnimationFrame( () => {
 			ref.current.focus();
-			ref.current.setSelectionRange( s + 1, s + link.indexOf( ']' ) );
+			ref.current.setSelectionRange( s + from( text ), s + to( text ) );
 		} );
 	};
+	const insert = ( target, name ) => put( ( chosen ) => `[${ chosen || name }](${ target })`, () => 1, ( text ) => text.indexOf( ']' ) );
+	const fill = ( name ) => put( () => `{${ name }}`, ( text ) => text.length, ( text ) => text.length );
 	return (
 		<div className="og-label">
 			<Field label={ label } help={ help }>{ ( p ) => <textarea ref={ ref } className="og-input" rows={ rows } value={ value } onChange={ ( e ) => onChange( e.target.value ) } { ...p } /> }</Field>
@@ -476,6 +487,12 @@ export function LabelInput( { label, help, value = '', onChange, rows = 3, links
 				<div className="og-label__links">
 					<span>{ __( 'Insert a link to the', 'opengdpr' ) }</span>
 					{ targets.map( ( [ t, name ] ) => <button key={ t } type="button" onClick={ () => insert( t, name ) }><Icon name="link" size={ 15 } />{ name }</button> ) }
+				</div>
+			) }
+			{ fields.length > 0 && (
+				<div className="og-label__links">
+					<span>{ __( 'Filled in by the site:', 'opengdpr' ) }</span>
+					{ fields.map( ( [ name, sample ] ) => <button key={ name } type="button" title={ sample } onClick={ () => fill( name ) }><code>{ `{${ name }}` }</code>{ sample && <span className="og-label__sample">{ sample }</span> }</button> ) }
 				</div>
 			) }
 		</div>

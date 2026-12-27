@@ -4,7 +4,8 @@
  * rendered both as HTML and as plain text, so the two versions always agree.
  *
  * Blocks: array( 'p', text ), array( 'quote', text ), array( 'facts', { label: value } ),
- * array( 'list', texts ), array( 'button', label, url ), array( 'small', text ).
+ * array( 'list', texts ), array( 'button', label, url ), array( 'small', text, url ).
+ * The url of a small text is optional: where it stands in the text it becomes a link.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -157,6 +158,11 @@ class WPOG_Request_Mail {
 		return implode( "\n\n", $out ) . "\n\n-- \n" . WPOG_Settings::site_name() . "\n" . home_url( '/' );
 	}
 
+	/** @param string $html Text already escaped. */
+	private static function linked( $html, $url ) {
+		return '' === $url ? $html : str_replace( esc_html( $url ), '<a href="' . esc_url( $url ) . '" style="color:inherit">' . esc_html( $url ) . '</a>', $html );
+	}
+
 	public static function html( $title, $blocks, $locale ) {
 		$colors = WPOG_Settings::get( 'design', 'colors' );
 		$button = substr( $colors['button'], 0, 7 );
@@ -185,7 +191,7 @@ class WPOG_Request_Mail {
 					$body .= '<div style="margin:0 0 20px;padding:14px 16px;background:#f4f6fa;border-radius:8px">' . nl2br( esc_html( $b[1] ) ) . '</div>';
 					break;
 				case 'small':
-					$body .= '<p style="margin:0 0 16px;color:#5b6478;font-size:14px">' . nl2br( esc_html( $b[1] ) ) . '</p>';
+					$body .= '<p style="margin:0 0 16px;color:#5b6478;font-size:14px">' . self::linked( nl2br( esc_html( $b[1] ) ), isset( $b[2] ) ? $b[2] : '' ) . '</p>';
 					break;
 				default:
 					$body .= '<p style="margin:0 0 16px">' . nl2br( esc_html( $b[1] ) ) . '</p>';

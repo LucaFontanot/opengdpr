@@ -101,10 +101,13 @@ class WPOG_REST {
 		return WPOG_Settings::update( $r['group'], self::permitted( (array) $r->get_json_params() ) );
 	}
 
-	/** On a network the administrators of a site may not add their own CSS. */
+	/** On a network the administrators of a site may not add their own CSS or code. */
 	private static function permitted( $values ) {
 		if ( ! current_user_can( 'edit_css' ) ) {
 			unset( $values['custom_css'] );
+		}
+		if ( ! WPOG_Scripts::may_write() ) {
+			unset( $values['advanced'] );
 		}
 		return $values;
 	}
@@ -114,7 +117,11 @@ class WPOG_REST {
 		if ( ! array_key_exists( $r['group'], WPOG_Schema::groups() ) ) {
 			return new WP_Error( 'wpog_unknown_group', 'Unknown settings group.', array( 'status' => 404 ) );
 		}
+		$keep = 'general' === $r['group'] && WPOG_Scripts::enabled() && ! WPOG_Scripts::may_write();
 		WPOG_Settings::reset( $r['group'] );
+		if ( $keep ) {
+			WPOG_Settings::update( 'general', array( 'advanced' => 1 ) );
+		}
 		return WPOG_Settings::get( $r['group'] );
 	}
 

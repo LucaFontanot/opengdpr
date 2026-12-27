@@ -608,7 +608,7 @@ function Import( { file, onClose } ) {
 		size( o.wpog_texts ) && __( 'your own texts', 'opengdpr' ),
 		size( o.wpog_consents ) && sprintf( _n( '%d consent box', '%d consent boxes', size( o.wpog_consents ), 'opengdpr' ), size( o.wpog_consents ) ),
 		( size( o.wpog_services ) || size( o.wpog_custom_services ) ) && __( 'services in use', 'opengdpr' ),
-		size( o.wpog_scripts ) && __( 'your own scripts', 'opengdpr' ),
+		admin.code && size( o.wpog_scripts ) && __( 'your own scripts', 'opengdpr' ),
 		size( o.wpog_cross_domains ) && __( 'other sites', 'opengdpr' ),
 	].filter( Boolean );
 	const run = async () => {
@@ -713,6 +713,22 @@ function DataTab( { g, set } ) {
 	);
 }
 
+/* Advanced */
+
+function AdvancedTab( { g, set, saved } ) {
+	return (
+		<div className="og-topics">
+			<Topic title={ __( 'Code of your own', 'opengdpr' ) } intro={ __( 'Adds the tab “Your scripts” to “Cookies & services”, where you paste code that goes into every page.', 'opengdpr' ) }>
+				<Switch label={ __( 'Enable advanced settings', 'opengdpr' ) } help={ __( 'Only for people who know code: wrong code can break the site or load services without consent.', 'opengdpr' ) } checked={ g.advanced } disabled={ ! admin.code } onChange={ ( v ) => set( 'advanced', v ) } />
+				{ ! admin.code && <Notice tone="warn">{ __( 'Your account is not allowed to add code to this site.', 'opengdpr' ) }</Notice> }
+				{ admin.scripts && !! saved.advanced && ! g.advanced && <Notice tone="warn">{ __( 'When you save, your scripts stop running. They are kept and come back if you turn this on again.', 'opengdpr' ) }</Notice> }
+				{ admin.scripts && ! saved.advanced && !! g.advanced && <Notice tone="warn">{ __( 'When you save, the scripts you added before come back.', 'opengdpr' ) }</Notice> }
+				{ !! saved.advanced && !! g.advanced && <div><Button icon="code" href={ pageLink( 'wpog-services', 'scripts' ) }>{ __( 'Open your scripts', 'opengdpr' ) }</Button></div> }
+			</Topic>
+		</div>
+	);
+}
+
 /* Page */
 
 function Editor( { values, pages } ) {
@@ -755,6 +771,7 @@ function Editor( { values, pages } ) {
 					{ id: 'spam', label: __( 'Spam', 'opengdpr' ), icon: 'shield' },
 					{ id: 'menu', label: __( 'Your menu', 'opengdpr' ), icon: 'list' },
 					{ id: 'data', label: __( 'Data', 'opengdpr' ), icon: 'download' },
+					{ id: 'advanced', label: __( 'Advanced', 'opengdpr' ), icon: 'code' },
 				] }
 			/>
 			{ tab === 'business' ? <Business p={ d.draft.profile } set={ set( 'profile' ) } />
@@ -762,6 +779,7 @@ function Editor( { values, pages } ) {
 					: tab === 'spam' ? <Loaded state={ info } lines={ 6 }>{ () => <SpamTab c={ d.draft.captcha } set={ set( 'captcha' ) } info={ info } dirty={ d.dirty } /> }</Loaded>
 					: tab === 'menu' ? <MenuTab />
 						: tab === 'data' ? <DataTab g={ g } set={ set( 'general' ) } />
+						: tab === 'advanced' ? <AdvancedTab g={ g } set={ set( 'general' ) } saved={ d.dirty ? saved.current : g } />
 							: <Behaviour g={ g } set={ set( 'general' ) } saved={ saved.current } pages={ pages } /> }
 			<SaveBar dirty={ d.dirty } saving={ d.saving } onSave={ d.save } onDiscard={ d.discard } />
 		</Fragment>

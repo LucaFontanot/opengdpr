@@ -164,6 +164,10 @@ function update( lang, found ) {
 		writeFileSync( `${ base }${ handle }.json`, JSON.stringify( { domain: DOMAIN, locale_data: { [ DOMAIN ]: messages } } ) + '\n' );
 	}
 
+	// WordPress reads this file instead of the .mo, many times faster.
+	const php = ( s ) => "'" + s.replace( /[\\']/g, '\\$&' ).replace( /[\0\u0004]/g, ( c ) => `' . "\\${ c === '\0' ? '0' : '4' }" . '` ) + "'";
+	writeFileSync( base + '.l10n.php', `<?php\nreturn array( 'domain' => '${ DOMAIN }', 'language' => '${ LANGUAGES[ lang ].locale }', 'plural-forms' => ${ php( LANGUAGES[ lang ].plurals ) }, 'messages' => array(\n` + done.map( ( e ) => `${ php( e.key ) } => ${ php( e.text.join( '\0' ) ) },\n` ).join( '' ) + ') );\n' );
+
 	const own = found.translations[ lang ] || {};
 	const visitors = [ ...found.texts, ...found.plurals ].map( ( t ) => {
 		const text = lang === 'it' ? t.it : own[ [ t.en ].flat().at( -1 ) ];

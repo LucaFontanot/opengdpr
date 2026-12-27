@@ -62,6 +62,19 @@ $count                  = WPOG_Logger::stats()['total'];
 $good['id']             = wp_generate_uuid4();
 wpog_eq( 200, $send( $home, $good )->get_status(), 'same site is accepted' );
 wpog_eq( $count + 1, WPOG_Logger::stats()['total'], 'and logged' );
+
+/* The export goes on from the last row it has seen: every row once, in the order of the list. */
+$ids  = wp_list_pluck( WPOG_Logger::query( array( 'per_page' => 60 ) )['rows'], 'id' );
+$seen = array();
+$last = null;
+do {
+	$rows = WPOG_Logger::query( array( 'before' => $last, 'per_page' => 7 ) )['rows'];
+	$last = end( $rows );
+	$seen = array_merge( $seen, wp_list_pluck( $rows, 'id' ) );
+} while ( 7 === count( $rows ) && count( $seen ) < 60 );
+wpog_eq( array_slice( $ids, 0, count( $seen ) ), array_slice( $seen, 0, count( $ids ) ), 'pages of the export neither repeat nor skip' );
+$resources = WPOG_Public::preload( array() );
+wpog_ok( ! $resources || false !== strpos( $resources[0]['href'], 'consent' ), 'the hint names the style of the banner' );
 wpog_eq( 403, $send( 'https://evil.example', $good )->get_status(), 'another site is refused' );
 wpog_eq( 403, $send( $home . '.evil.example', $good )->get_status(), 'a look-alike host is refused' );
 wpog_eq( 403, $send( '', $good )->get_status(), 'no origin is refused' );
@@ -136,6 +149,24 @@ false === $before ? delete_option( WPOG_Cross_Domain::OPTION ) : update_option( 
 unset( $_SERVER['HTTP_ORIGIN'] );
 
 /* Page output */
+/* Portugal: the complaints book, only for shops that sell to consumers */
+if ( class_exists( 'WooCommerce' ) ) {
+	$profile = WPOG_Settings::get( 'profile' );
+	$country = array();
+	$as      = function () use ( &$country, $profile ) {
+		return $country + $profile;
+	};
+	add_filter( 'pre_option_wpog_profile', $as );
+	foreach ( array( array( 'PT', 'consumers', true ), array( 'PT', 'business', false ), array( 'IT', 'consumers', false ) ) as $case ) {
+		$country = array( 'country' => $case[0], 'sells_to' => $case[1] );
+		WPOG_Settings::flush();
+		wpog_eq( $case[2], false !== strpos( do_shortcode( '[wpog_links]' ), 'href="https://www.livroreclamacoes.pt"' ), "complaints book: {$case[0]}, {$case[1]}" );
+	}
+	remove_filter( 'pre_option_wpog_profile', $as );
+	WPOG_Settings::flush();
+	wpog_eq( 'Livro de Reclamações Eletrónico', WPOG_Texts::builtin( 'link_complaints', 'pt' ), 'with its official name in Portuguese' );
+}
+
 $html = do_shortcode( '[wpog_settings label="<img src=x onerror=1>" class="a b\"c"]' );
 wpog_ok( false === strpos( $html, '<img' ) && false !== strpos( $html, 'wpog-open' ), 'settings shortcode is escaped' );
 wpog_ok( false !== strpos( do_shortcode( '[wpog_settings type="link"]' ), 'href="#wpog-settings"' ), 'settings link' );

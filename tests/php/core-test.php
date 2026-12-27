@@ -4,7 +4,7 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/sandbox.php';
 
 wp_set_current_user( 1 );
-wpog_sandbox( array( 'wpog_secret', 'wpog_general', 'wpog_design', 'wpog_migrated_v2', 'wpog_migrate_records' ) );
+wpog_sandbox( array( 'wpog_secret', 'wpog_general', 'wpog_design', 'wpog_migrated_v2', 'wpog_migrate_records', 'wpog_scripts' ) );
 
 /* Only known groups can be reset: the signature key must survive */
 $key    = get_option( 'wpog_secret' );
@@ -62,6 +62,60 @@ $deny = function ( $caps, $cap ) {
 add_filter( 'map_meta_cap', $deny, 10, 2 );
 wpog_eq( '.a{color:red}', $post( '.b{color:blue}' ), 'without the right it stays as it was' );
 remove_filter( 'map_meta_cap', $deny, 10 );
+
+/* The owner's code: off on a new site, and only for who may add code */
+$call = function ( $method, $path, $body = null ) {
+	$r = new WP_REST_Request( $method, '/wpog/v2' . $path );
+	$r->set_header( 'Content-Type', 'application/json' );
+	$r->set_body( wp_json_encode( $body ) );
+	return rest_do_request( $r )->get_status();
+};
+$own    = function ( $code ) {
+	return array( array( 'id' => 'snippet-t', 'name' => 'T', 'content' => $code, 'active' => 1 ) );
+};
+$import = function ( $on, $code ) use ( $call, $own ) {
+	return $call( 'POST', '/import', array( 'plugin' => 'opengdpr', 'options' => array( 'wpog_general' => array( 'advanced' => $on ), 'wpog_scripts' => $own( $code ) ) ) );
+};
+$state  = function () {
+	return array( WPOG_Scripts::enabled(), implode( wp_list_pluck( WPOG_Scripts::all(), 'content' ) ) );
+};
+$upgrade = function ( $general, $scripts ) {
+	update_option( 'wpog_general', $general );
+	update_option( 'wpog_scripts', $scripts );
+	WPOG_Settings::flush();
+	WPOG_Migrate::keep_scripts();
+	return WPOG_Scripts::enabled();
+};
+$code = function ( $caps ) {
+	unset( $caps['unfiltered_html'] );
+	return $caps;
+};
+wpog_eq( false, $upgrade( array(), array() ), 'off by default, also after an upgrade without snippets' );
+wpog_eq( 403, $call( 'PUT', '/scripts', array( 'items' => $own( 'a' ) ) ), 'off: nothing can be written' );
+wpog_eq( array( false, '' ), $state(), 'and nothing was' );
+wpog_eq( 200, $call( 'POST', '/settings/general', array( 'advanced' => 1 ) ), 'an administrator turns it on' );
+wpog_eq( 200, $call( 'PUT', '/scripts', array( 'items' => $own( 'a' ) ) ), 'on: the snippet is saved' );
+wpog_eq( array( true, 'a' ), $state(), 'and kept' );
+add_filter( 'user_has_cap', $code );
+$call( 'POST', '/settings/general', array( 'advanced' => 0 ) );
+$call( 'DELETE', '/settings/general' );
+$import( 0, 'b' );
+wpog_eq( array( true, 'a' ), $state(), 'without the right it stays on' );
+remove_filter( 'user_has_cap', $code );
+$call( 'DELETE', '/settings/general' );
+wpog_eq( array( false, 'a' ), $state(), 'the defaults turn it off and keep the snippets' );
+add_filter( 'user_has_cap', $code );
+$call( 'POST', '/settings/general', array( 'advanced' => 1 ) );
+$call( 'DELETE', '/settings/general' );
+$import( 1, 'b' );
+wpog_eq( array( false, 'a' ), $state(), 'without the right it stays off and nothing is imported' );
+remove_filter( 'user_has_cap', $code );
+$import( 0, 'b' );
+wpog_eq( array( false, 'b' ), $state(), 'an import that is off brings snippets that do not run' );
+$import( 1, 'c' );
+wpog_eq( array( true, 'c' ), $state(), 'with the right an import turns it on' );
+wpog_eq( true, $upgrade( array( 'enabled' => 1 ), array( array( 'name' => 'old', 'content' => 'x', 'active' => 1 ) ) ), 'snippets of before go on running' );
+wpog_eq( false, $upgrade( array( 'advanced' => 0 ), $own( 'x' ) ), 'who turned it off is not contradicted' );
 
 /* The daily job comes back by itself */
 $next = wp_next_scheduled( 'wpog_daily_event' );

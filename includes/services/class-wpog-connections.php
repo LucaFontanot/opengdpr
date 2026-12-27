@@ -133,7 +133,7 @@ class WPOG_Connections {
 			}
 		}
 		if ( $next !== $known ) {
-			update_option( self::TWICE, $next, false );
+			update_option( self::TWICE, $next );
 		}
 	}
 
@@ -240,7 +240,7 @@ class WPOG_Connections {
 		$twice = (array) get_option( self::TWICE, array() );
 		if ( isset( $twice[ $slug ] ) ) {
 			unset( $twice[ $slug ] );
-			update_option( self::TWICE, $twice, false );
+			update_option( self::TWICE, $twice );
 		}
 		update_option( self::OPTION, $all );
 		do_action( 'wpog_services_updated' );
@@ -334,13 +334,11 @@ class WPOG_Connections {
 			$data  = is_readable( $path ) ? get_file_data( $path, array( 'name' => 'Plugin Name' ) ) : array();
 			$out[] = empty( $data['name'] ) ? dirname( $file ) : $data['name'];
 		}
-		foreach ( WPOG_Scripts::all() as $own ) {
-			if ( $own['active'] ) {
-				preg_match_all( '#https?://[^\s"\'<>]+#', $own['content'], $m );
-				$met = array_merge( array( WPOG_Services::match_inline( $own['content'] ) ), array_map( array( 'WPOG_Services', 'match_url' ), $m[0] ) );
-				if ( in_array( $slug, $met, true ) ) {
-					$out[] = $own['name'];
-				}
+		foreach ( WPOG_Scripts::running() as $own ) {
+			preg_match_all( '#https?://[^\s"\'<>]+#', $own['content'], $m );
+			$met = array_merge( array( WPOG_Services::match_inline( $own['content'] ) ), array_map( array( 'WPOG_Services', 'match_url' ), $m[0] ) );
+			if ( in_array( $slug, $met, true ) ) {
+				$out[] = $own['name'];
 			}
 		}
 		return array_values( array_unique( array_filter( $out ) ) );

@@ -1,5 +1,5 @@
 import { h, Fragment, useState, useEffect, useRef, __, _n, sprintf } from '../wp';
-import { Button, Loaded, Icon, Section, toast, formatDate } from '../ui';
+import { Button, Loaded, Responsibility, Icon, Section, toast, formatDate } from '../ui';
 import { useLoad, errorText } from '../hooks';
 import { post } from '../api';
 import { SitePreview, pageUrl } from './setup';
@@ -82,6 +82,7 @@ function Dashboard() {
 				<Choices />
 				<OpenRequests />
 			</div>
+			<Responsibility />
 		</div>
 	);
 }

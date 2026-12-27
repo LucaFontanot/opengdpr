@@ -18,13 +18,13 @@ class WPOG_Checks {
 		// Area => checks, in the order they are listed.
 		'banner'    => array( 'banner_on', 'reject', 'close', 'reopen', 'consent_duration' ),
 		'services'  => array( 'blocking', 'unknown_trackers', 'scan_age', 'advanced_mode', 'remote_fonts', 'avatars' ),
-		'documents' => array( 'privacy_page', 'cookie_page', 'terms_page', 'withdrawal_page', 'odr_link' ),
+		'documents' => array( 'privacy_page', 'cookie_page', 'terms_page', 'withdrawal_page', 'own_texts', 'odr_link' ),
 		'profile'   => array( 'details' ),
 		'consents'  => array( 'forms', 'registration', 'mandatory_consent', 'broken_links', 'newsletter' ),
-		'shop'      => array( 'checkout_terms', 'withdrawal_function', 'order_button', 'guarantee_notice' ),
+		'shop'      => array( 'checkout_terms', 'withdrawal_function', 'order_button', 'guarantee_notice', 'guarantee_period', 'cancel_button', 'mediator', 'accessibility' ),
 		'requests'  => array( 'requests_page', 'requests_overdue' ),
-		'records'   => array( 'proof', 'retention' ),
-		'site'      => array( 'https', 'proxy', 'other_plugins', 'beyond_checks' ),
+		'records'   => array( 'proof', 'retention', 'order_retention' ),
+		'site'      => array( 'https', 'proxy', 'other_plugins', 'processors', 'beyond_checks' ),
 	);
 
 	/** Without these the site breaks a basic rule for every visitor. */
@@ -377,6 +377,24 @@ class WPOG_Checks {
 		return self::publish( 'withdrawal' );
 	}
 
+	/** Sentences of the owner that stopped applying: their place may have been taken by our text without anybody noticing. */
+	private static function check_own_texts() {
+		$titles = array();
+		foreach ( WPOG_Documents::TYPES as $type ) {
+			if ( WPOG_Documents::applies( $type ) && WPOG_Documents::has_unused_texts( $type ) ) {
+				$titles[] = WPOG_Documents::admin_title( $type );
+			}
+		}
+		return $titles ? self::row(
+			'warn',
+			__( 'Some sentences you wrote are no longer in your documents', 'opengdpr' ),
+			/* translators: %s: names of documents */
+			sprintf( __( 'Our text or your site has changed, so they no longer apply. Check them under “Texts” in: %s.', 'opengdpr' ), implode( ', ', $titles ) ),
+			'',
+			self::page( __( 'Open the documents', 'opengdpr' ), 'wpog-documents' )
+		) : null;
+	}
+
 	/** The European dispute platform closed in July 2025, yet many old texts still send people there. */
 	private static function check_odr_link() {
 		global $wpdb;
@@ -578,8 +596,8 @@ class WPOG_Checks {
 		return self::row(
 			'warn',
 			/* translators: %s: button text */
-			sprintf( __( 'The order button only says “%s”', 'opengdpr' ), $text ),
-			__( 'The last button must say that ordering means paying. Otherwise the customer is not bound by the order.', 'opengdpr' ),
+			sprintf( __( 'Check the order button: it says “%s”', 'opengdpr' ), $text ),
+			__( 'The last button must make clear that ordering means paying, for example “Buy now” or “Order with obligation to pay”. Otherwise the customer is not bound by the order. We do not recognise this wording: if it is clear in your language, leave it.', 'opengdpr' ),
 			self::law( 'Art. 51(2) Codice del consumo', 'Art. 8(2) Directive 2011/83/EU', 'Consumer Contracts Regulations 2013, regulation 14' ),
 			/* translators: %s: button text */
 			self::auto( sprintf( __( 'Change it to “%s”', 'opengdpr' ), WPOG_Texts::get( 'order_button', get_locale() ) ) )
@@ -595,7 +613,66 @@ class WPOG_Checks {
 		if ( ! $f->s['shop'] || ! $f->to_consumers() || ! $f->sells( 'physical' ) || ! in_array( $f->regime, array( 'IT', 'EU' ), true ) ) {
 			return null;
 		}
-		return self::row( 'info', __( 'Show the official notice on the legal guarantee', 'opengdpr' ), __( 'Since 27 September 2026 shops selling goods must display the European notice on the legal guarantee, in colour and with its fixed design. Download the official file in your language and put it where customers see it before they order. We cannot tell whether you already did.', 'opengdpr' ), self::law( 'Art. 49 Codice del consumo; Regolamento (UE) 2025/1960', 'Directive (EU) 2024/825; Regulation (EU) 2025/1960', '' ) );
+		if ( 'yes' === $f->p['guarantee_notice'] ) {
+			return self::ok( __( 'Customers see the official notice on the legal guarantee', 'opengdpr' ) );
+		}
+		$no = 'no' === $f->p['guarantee_notice'];
+		return self::row(
+			$no ? 'warn' : 'info',
+			__( 'Show the official notice on the legal guarantee', 'opengdpr' ),
+			__( 'Since 27 September 2026 shops selling goods must display the European notice on the legal guarantee, in colour and with its fixed design. Download the official file in your language and put it where customers see it before they order. Two more things to show, if they apply: the official label on products the producer guarantees for more than two years, and any delivery option with a lower environmental impact.', 'opengdpr' )
+				. ( $no ? '' : ' ' . __( 'We cannot see whether you already did: tell us among the special cases of the terms of sale.', 'opengdpr' ) ),
+			self::law( 'Art. 49 Codice del consumo; Regolamento (UE) 2025/1960', 'Directive (EU) 2024/825; Regulation (EU) 2025/1960', '' ),
+			self::page( __( 'Open the terms of sale', 'opengdpr' ), 'wpog-documents#terms' )
+		);
+	}
+
+	private static function check_guarantee_period() {
+		$f = self::$facts;
+		if ( ! $f->s['shop'] || ! $f->to_consumers() || ! $f->sells( 'physical' ) || in_array( $f->country(), WPOG_National::GUARANTEE, true ) ) {
+			return null;
+		}
+		return self::row( 'info', __( 'Confirm how long the legal guarantee lasts in your country', 'opengdpr' ), __( 'We do not know the exact period there, so your terms describe it in general words. Ask a lawyer or a consumer association, then add the period to the section on the guarantee.', 'opengdpr' ), self::law( '', 'Art. 10 Directive (EU) 2019/771', '' ), self::page( __( 'Open the terms of sale', 'opengdpr' ), 'wpog-documents#terms' ) );
+	}
+
+	/** Germany: the plugin has no such function, and a page that has it cannot always be recognised. */
+	private static function check_cancel_button() {
+		global $wpdb;
+		$f = self::$facts;
+		if ( 'DE' !== $f->country() || ! $f->to_consumers() || ! $f->sells( 'subscriptions' ) ) {
+			return null;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a search for one text in all the pages; must see a page just corrected.
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ('page','wp_template_part','wp_template','wp_block','nav_menu_item','wp_navigation') AND ( post_content LIKE %s OR post_title LIKE %s ) LIMIT 1", '%Verträge hier kündigen%', '%Verträge hier kündigen%' ) ) ) {
+			return self::ok( __( 'Customers find the button to cancel a subscription', 'opengdpr' ) );
+		}
+		return self::row( 'warn', __( 'Check that subscriptions can be cancelled with a button', 'opengdpr' ), __( 'In Germany every shop with paid subscriptions needs a button “Verträge hier kündigen” that is always easy to reach, a page to confirm and a button “jetzt kündigen”. OpenGDPR does not provide it: use a subscription plugin that does. Without it customers can cancel at any time, without notice.', 'opengdpr' ), '§ 312k BGB' );
+	}
+
+	private static function check_accessibility() {
+		$f = self::$facts;
+		if ( ! $f->s['shop'] || ! $f->to_consumers() || ! $f->reaches_eu() || 'yes' === $f->p['small_business'] ) {
+			return null;
+		}
+		if ( '' !== $f->p['accessibility_url'] ) {
+			return self::ok( __( 'Your terms link to the page on accessibility', 'opengdpr' ) );
+		}
+		return self::row(
+			'no' === $f->p['small_business'] ? 'warn' : 'info',
+			__( 'Explain how accessible your shop is', 'opengdpr' ),
+			__( 'Since 28 June 2025 online shops must work for people with disabilities and explain how they do it. Write a page about it and enter its address among the special cases of the terms of sale. Businesses with fewer than 10 people and at most 2 million euros of turnover or total assets are exempt: if you are one, say so there.', 'opengdpr' ),
+			self::law( 'Art. 13 Direttiva (UE) 2019/882; D.Lgs. 82/2022', 'Art. 13 Directive (EU) 2019/882', 'Art. 13 Directive (EU) 2019/882' ),
+			self::page( __( 'Open the terms of sale', 'opengdpr' ), 'wpog-documents#terms' )
+		);
+	}
+
+	/** Germany only. The mediator that shops in France must name is among the missing details. */
+	private static function check_mediator() {
+		$f = self::$facts;
+		if ( ! $f->s['shop'] || ! $f->to_consumers() || 'DE' !== $f->country() || 'unknown' !== $f->p['adr_takes_part'] ) {
+			return null;
+		}
+		return self::row( 'info', __( 'Say whether you take part in out-of-court dispute resolution for consumers', 'opengdpr' ), __( 'Shops in Germany with more than ten employees must state it in their terms and on the site, also when the answer is no.', 'opengdpr' ), '§ 36 VSBG', self::page( __( 'Open the terms of sale', 'opengdpr' ), 'wpog-documents#terms' ) );
 	}
 
 	/* ------------------------------------------------ Requests and proof */
@@ -687,6 +764,15 @@ class WPOG_Checks {
 		}
 	}
 
+	/** How long orders are kept decides a sentence of the privacy policy, and depends on the tax law of the country. */
+	private static function check_order_retention() {
+		$f = self::$facts;
+		if ( ! $f->s['shop'] || isset( WPOG_National::ORDERS[ $f->country() ] ) || ! empty( $f->p['retention']['orders'] ) ) {
+			return null;
+		}
+		return self::row( 'info', __( 'Confirm how long you keep orders', 'opengdpr' ), __( 'The law on invoices of your country decides it, and we do not know that period. Ask your accountant and enter it among the periods of the privacy policy.', 'opengdpr' ), self::law( '', 'Art. 13(2)(a) GDPR', '' ), self::page( __( 'Open the privacy policy', 'opengdpr' ), 'wpog-documents#privacy' ) );
+	}
+
 	/* -------------------------------------------------------------- Site */
 
 	private static function check_https() {
@@ -726,7 +812,26 @@ class WPOG_Checks {
 		return self::row( 'warn', __( 'Another plugin seems to manage cookies too', 'opengdpr' ), sprintf( __( 'Two banners confuse visitors, and one may let through what the other blocks. Keep only one of them: %s.', 'opengdpr' ), self::names( $found ) ), '', self::link( __( 'Open the plugins', 'opengdpr' ), admin_url( 'plugins.php' ) ) );
 	}
 
+	private static function check_processors() {
+		$names = array_filter( array( self::$facts->p['hosting_name'] ) );
+		foreach ( self::$facts->services() as $s ) {
+			if ( ! empty( $s['country'] ) && ! empty( $s['provider'] ) ) {
+				$names[] = $s['provider'];
+			}
+		}
+		if ( ! $names ) {
+			return null;
+		}
+		return self::row(
+			'info',
+			__( 'Have an agreement with those who handle data for you', 'opengdpr' ),
+			/* translators: %s: names of companies */
+			sprintf( __( 'Companies that use personal data on your behalf need a data processing agreement with you. Most have one ready in your account or in their terms: accept it and keep a copy. Those that use the data for their own purposes need other terms. Check yours: %s.', 'opengdpr' ), rtrim( self::names( $names ), '.' ) ),
+			self::law( 'Art. 26 e 28 GDPR', 'Art. 26 and 28 GDPR', 'UK GDPR, Art. 26 and 28' )
+		);
+	}
+
 	private static function check_beyond_checks() {
-		return self::row( 'info', __( 'What only you can check', 'opengdpr' ), __( 'No plugin can guarantee that you follow the law. Make sure you have contracts with those who handle data for you, that only the right people can open it, that you keep a register of processing where required, and that you know what to do if data is lost or stolen. For anything unusual ask a lawyer.', 'opengdpr' ), self::law( 'Art. 24, 28, 30, 32 e 33 GDPR', 'Art. 24, 28, 30, 32 and 33 GDPR', 'UK GDPR, Art. 24, 28, 30, 32 and 33' ) );
+		return self::row( 'info', __( 'What only you can check', 'opengdpr' ), __( 'No plugin can guarantee that you follow the law. Make sure that only the right people can open the data you keep, that you keep a register of processing where required, and that you know what to do if data is lost or stolen. For anything unusual ask a lawyer.', 'opengdpr' ), self::law( 'Art. 24, 30, 32 e 33 GDPR', 'Art. 24, 30, 32 and 33 GDPR', 'UK GDPR, Art. 24, 30, 32 and 33' ) );
 	}
 }

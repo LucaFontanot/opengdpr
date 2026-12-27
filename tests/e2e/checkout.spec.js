@@ -8,6 +8,7 @@ const { execFileSync } = require( 'child_process' );
 const path = require( 'path' );
 
 const URL = process.env.WPOG_URL || 'http://localhost:8093';
+const MAIL = process.env.WPOG_MAIL || 'http://localhost:8095';
 const COMPOSE = path.join( __dirname, '../env/docker-compose.yml' );
 const php = ( code ) => {
 	const out = execFileSync( 'docker', [ 'compose', '-f', COMPOSE, 'exec', '-T', 'cli', 'wp', 'eval', `echo '@@' . wp_json_encode( ( function () { ${ code } } )() );` ], { stdio: [ 'ignore', 'pipe', 'ignore' ] } );
@@ -518,4 +519,120 @@ test( 'order screen and block editor', async ( { page } ) => {
 	await page.keyboard.press( 'Escape' );
 	await block.scrollIntoViewIfNeeded();
 	await shot( page, 'editor' );
+} );
+
+test.describe( 'documents of the order', () => {
+	// Pages and settings only for this browser, versions with a mark of their own.
+	const PAGES = 'wpog-e2e-documents.php';
+	const mark = `e2e-documents-${ Date.now() }`;
+	const sent = [];
+	const publish = ( type ) => php( `
+		wpog_e2e_documents();
+		wp_set_current_user( 1 );
+		$done = WPOG_Documents::publish( '${ type }', array( 'reason' => '${ mark }' ) );
+		update_option( 'e2e_pages', array_unique( array_merge( get_option( 'e2e_pages', array() ), array( $done['page_id'] ) ) ), false );
+		return array_intersect_key( WPOG_Documents::latest( '${ type }', 'it_IT', true ), array( 'version' => 1, 'hash' => 1, 'html' => 1 ) );` );
+
+	test.beforeAll( () => {
+		php( `
+			file_put_contents( WPMU_PLUGIN_DIR . '/${ PAGES }', '<?php
+				function wpog_e2e_documents() {
+					foreach ( array( "wpog_general", "wpog_profile", "woocommerce_terms_page_id" ) as $name ) {
+						add_filter( "pre_option_$name", function ( $v ) use ( $name ) { return get_option( "e2e_$name", $v ); } );
+						add_filter( "pre_update_option_$name", function ( $new, $old ) use ( $name ) { update_option( "e2e_$name", $new, false ); return $old; }, 10, 2 );
+					}
+				}
+				if ( isset( $_COOKIE["wpog_e2e_documents"] ) ) { wpog_e2e_documents(); }' );
+			require WPMU_PLUGIN_DIR . '/${ PAGES }';
+			wpog_e2e_documents();
+			WPOG_Settings::update( 'general', array( 'terms_page_id' => 0, 'withdrawal_page_id' => 0 ) );
+			update_option( 'woocommerce_terms_page_id', 0 );
+			return true;` );
+	} );
+
+	test.afterAll( async () => {
+		php( `
+			global $wpdb;
+			foreach ( get_option( 'e2e_pages', array() ) as $id ) { wp_delete_post( $id, true ); }
+			$wpdb->delete( WPOG_Documents::table(), array( 'reason' => '${ mark }' ) );
+			foreach ( wc_get_orders( array( 'billing_email' => array( '${ sent.join( "','" ) }' ), 'limit' => -1 ) ) as $o ) {
+				$wpdb->delete( WPOG_Records::table(), array( 'object_id' => $o->get_id(), 'source' => 'woocommerce_checkout' ) );
+				$o->delete( true );
+			}
+			foreach ( array( 'pages', 'wpog_general', 'wpog_profile', 'woocommerce_terms_page_id' ) as $name ) { delete_option( "e2e_$name" ); }
+			return unlink( WPMU_PLUGIN_DIR . '/${ PAGES }' );` );
+		for ( const email of sent ) {
+			await fetch( `${ MAIL }/api/v1/search?query=${ encodeURIComponent( `to:"${ email }"` ) }`, { method: 'DELETE' } );
+		}
+	} );
+
+	/** Messages to an address, oldest first, with the text of their files. */
+	const inbox = async ( email, count ) => {
+		const query = `${ MAIL }/api/v1/search?query=${ encodeURIComponent( `to:"${ email }"` ) }`;
+		await expect.poll( async () => ( await ( await fetch( query ) ).json() ).messages.length, { timeout: 20000 } ).toBe( count );
+		const out = [];
+		for ( const { ID } of ( await ( await fetch( query ) ).json() ).messages.reverse() ) {
+			const message = await ( await fetch( `${ MAIL }/api/v1/message/${ ID }` ) ).json();
+			message.files = {};
+			for ( const a of message.Attachments ) {
+				message.files[ a.FileName ] = await ( await fetch( `${ MAIL }/api/v1/message/${ ID }/part/${ a.PartID }` ) ).text();
+			}
+			out.push( message );
+		}
+		return out;
+	};
+
+	for ( const kind of [ 'classic', 'block' ] ) {
+		test( `${ kind } checkout: the accepted version arrives with the first message`, async ( { page, context } ) => {
+			await context.addCookies( [ { name: 'wpog_e2e_documents', value: '1', url: URL } ] );
+			const terms = publish( 'terms' );
+			const rights = publish( 'withdrawal' );
+			const email = mail( `allegati-${ kind }` );
+			sent.push( email );
+			await add( page, ids.cup );
+			await page.goto( ids[ kind ] );
+			if ( kind === 'classic' ) {
+				await page.waitForLoadState( 'networkidle' );
+				await fillClassic( page, email );
+				await page.waitForLoadState( 'networkidle' );
+				await page.locator( '#wpog-consent-terms_shop' ).check();
+				await page.locator( '#place_order' ).click();
+			} else {
+				await expect( page.locator( '#wpog-consent-terms_shop' ) ).toBeVisible();
+				await fillBlock( page, email );
+				await page.locator( '#wpog-consent-terms_shop' ).check();
+				await place( page );
+			}
+			await received( page );
+			const id = orderId( page );
+			const names = [ `Condizioni-generali-di-vendita-${ terms.version }.html`, `Diritto-di-recesso-${ rights.version }.html` ];
+			const holds = ( message ) => {
+				expect( Object.keys( message.files ) ).toEqual( names );
+				expect( message.files[ names[ 0 ] ] ).toContain( `<main>${ terms.html }</main>` );
+				expect( message.files[ names[ 1 ] ] ).toContain( `<main>${ rights.html }</main>` );
+				expect( message.files[ names[ 0 ] ] ).toContain( terms.hash );
+				expect( message.Text.replace( /\s+/g, ' ' ) ).toContain( `In allegato trovi i testi validi per questo ordine: Condizioni generali di vendita (versione ${ terms.version }), Diritto di recesso (versione ${ rights.version }).` );
+			};
+			const [ first ] = await inbox( email, 1 );
+			holds( first );
+			if ( process.env.WPOG_SHOTS ) {
+				const view = await context.newPage();
+				await view.setContent( first.files[ names[ 0 ] ] );
+				await shot( view, `file-${ kind }` );
+				await view.setContent( first.HTML );
+				await shot( view, `mail-${ kind }` );
+				await view.close();
+			}
+
+			// The owner publishes new terms, completes the order and sends it again.
+			php( `wpog_e2e_documents(); $p = WPOG_Settings::get( 'profile' ); WPOG_Settings::update( 'profile', array( 'phone' => '+39 040 ${ kind === 'classic' ? '111' : '222' }' ) ); return true;` );
+			const later = publish( 'terms' );
+			expect( later.hash ).not.toBe( terms.hash );
+			php( `wpog_e2e_documents(); wc_get_order( ${ id } )->update_status( 'completed' ); return true;` );
+			expect( ( await inbox( email, 2 ) )[ 1 ].files ).toEqual( {} );
+			php( `wpog_e2e_documents(); WC()->mailer()->customer_invoice( wc_get_order( ${ id } ) ); return true;` );
+			holds( ( await inbox( email, 3 ) )[ 2 ] );
+			expect( php( `return count( glob( get_temp_dir() . 'wpog-order-*' ) );` ) ).toBe( 0 );
+		} );
+	}
 } );

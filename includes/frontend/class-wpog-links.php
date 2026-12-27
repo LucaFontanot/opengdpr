@@ -3,7 +3,7 @@
  * Links and buttons to the cookie preferences, the legal pages and the forms:
  *
  * [wpog_link to="settings|privacy|cookie|terms|withdrawal|requests" label="" type="link|button" class=""]
- * [wpog_links]   all of them in a row, for a footer
+ * [wpog_links]   all of them in a row, for a footer. Shops in Portugal also have the complaints book there
  *
  * The same as a block (wpog/link), as a row the plugin prints at the bottom of
  * every page, and as entries added to a menu of the site.
@@ -36,7 +36,9 @@ class WPOG_Links {
 
 	public static function texts( $c ) {
 		return $c + array(
-			'link_requests' => array( 'section' => 'launcher', 'label' => 'Link to the privacy requests form', 'en' => 'Your data', 'it' => 'I tuoi dati' ),
+			'link_requests'   => array( 'section' => 'launcher', 'label' => 'Link to the privacy requests form', 'en' => 'Your data', 'it' => 'I tuoi dati' ),
+			// The law gives the name in Portuguese.
+			'link_complaints' => array( 'section' => 'launcher', 'label' => 'Link to the complaints book (Portugal)', 'en' => 'Electronic complaints book', 'it' => 'Libro dei reclami elettronico', 'pt' => 'Livro de Reclamações Eletrónico' ),
 		);
 	}
 
@@ -85,7 +87,16 @@ class WPOG_Links {
 		foreach ( self::available() as $to ) {
 			$out .= '<li style="margin:0">' . self::shortcode( array( 'to' => $to ) ) . '</li>';
 		}
+		if ( self::needs_complaints_book() ) {
+			$out .= '<li style="margin:0"><a href="' . esc_url( WPOG_National::COMPLAINTS_BOOK ) . '" target="_blank" rel="noopener">' . esc_html( WPOG_Texts::get( 'link_complaints' ) ) . '</a></li>';
+		}
 		return '<ul class="wpog-links" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:0;padding:0;list-style:none">' . $out . '</ul>';
+	}
+
+	/** Shops in Portugal that sell to consumers must link to it from their site (DL 156/2005). */
+	private static function needs_complaints_book() {
+		$p = WPOG_Settings::get( 'profile' );
+		return 'PT' === strtoupper( $p['country'] ) && 'business' !== $p['sells_to'] && class_exists( 'WooCommerce' );
 	}
 
 	public static function shown_in_footer() {

@@ -1,0 +1,126 @@
+# Runs on every pull request, on master and, through release.yml, before a release.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    name: Build and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Same version everywhere
+        run: node tools/version.mjs
+      - run: ./build.sh
+      - name: Built files are up to date
+        run: |
+          if [ -n "$(git status --porcelain -- assets)" ]; then
+            git --no-pager diff --stat -- assets
+            echo "::error::Run npm run build and commit the files in assets/."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opengdpr
+          path: dist/opengdpr.zip
+          if-no-files-found: error
+
+  syntax:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm --network none -v "$PWD:/p:ro" -w /p "php:$PHP-cli" sh tests/env/syntax.sh
+        env:
+          PHP: ${{ matrix.php }}
+
+  php:
+    name: PHP tests, translations, Plugin Check
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: opengdpr
+          path: dist
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gettext
+      - run: tests/env/setup.sh
+      - run: tests/env/seed.sh
+      - name: PHP tests
+        run: tests/env/php.sh
+      - name: Translations are complete
+        if: ${{ !cancelled() }}
+        run: tests/env/translations.sh
+      - name: Plugin Check on the ZIP
+        if: ${{ !cancelled() }}
+        run: tests/env/plugin-check.sh
+      - name: PHP log of the site
+        if: failure()
+        run: docker compose -f tests/env/docker-compose.yml exec -T cli tail -n 100 wp-content/debug.log
+
+  browser:
+    name: Browser (${{ matrix.files }})
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each group has a site of its own, because the tests share one.
+        files: [banner, blocker captcha, checkout, requests, connect documents forms]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: tests/env/setup.sh
+      - run: tests/env/seed.sh
+      - name: Browser tests
+        run: |
+          read -ra files <<< "$FILES"
+          npx playwright test "${files[@]/%/.spec.js}"
+        env:
+          FILES: ${{ matrix.files }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser ${{ matrix.files }}
+          path: dist/test-results
+          retention-days: 7
+          if-no-files-found: ignore

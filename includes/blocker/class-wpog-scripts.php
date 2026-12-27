@@ -7,6 +7,8 @@
  *
  * wpog_scripts: [ { id, name, category, type (inline|src|iframe), content,
  * position (head|body-top|body-bottom), active } ]
+ *
+ * They run and can be changed only while the setting general.advanced is on.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,6 +40,15 @@ class WPOG_Scripts {
 		return $out;
 	}
 
+	public static function enabled() {
+		return (bool) WPOG_Settings::get( 'general', 'advanced' );
+	}
+
+	/** The snippets that are in the pages now. */
+	public static function running() {
+		return self::enabled() ? array_filter( self::all(), function ( $s ) { return $s['active']; } ) : array();
+	}
+
 	/** Id of the snippet or service carried by a mark, or null when the mark is not genuine. */
 	public static function owner( $mark ) {
 		if ( ! is_string( $mark ) || '' === self::$secret ) {
@@ -60,8 +71,8 @@ class WPOG_Scripts {
 		if ( ! WPOG_Blocker::runs() ) {
 			return;
 		}
-		foreach ( self::all() as $s ) {
-			if ( $s['active'] && $s['position'] === $position && ( 'necessary' === $s['category'] || WPOG_Blocker::holds() ) ) {
+		foreach ( self::running() as $s ) {
+			if ( $s['position'] === $position && ( 'necessary' === $s['category'] || WPOG_Blocker::holds() ) ) {
 				echo self::markup( $s ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- code written by an administrator with unfiltered_html.
 			}
 		}
@@ -127,7 +138,7 @@ class WPOG_Scripts {
 	}
 
 	/** On multisite, site administrators may not write raw code. */
-	private static function may_write() {
+	public static function may_write() {
 		return current_user_can( 'unfiltered_html' );
 	}
 
@@ -149,6 +160,9 @@ class WPOG_Scripts {
 	public static function rest_save( WP_REST_Request $r ) {
 		if ( ! self::may_write() ) {
 			return new WP_Error( 'wpog_no_code', __( 'Your account is not allowed to add code to this site.', 'opengdpr' ), array( 'status' => 403 ) );
+		}
+		if ( ! self::enabled() ) {
+			return new WP_Error( 'wpog_advanced_off', __( 'Turn on the advanced settings first.', 'opengdpr' ), array( 'status' => 403 ) );
 		}
 		$body = $r->get_json_params();
 		self::save_all( isset( $body['items'] ) ? $body['items'] : $body );

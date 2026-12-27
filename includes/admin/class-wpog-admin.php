@@ -113,7 +113,8 @@ class WPOG_Admin {
 
 	/** Go to the guided setup right after a first, single activation. */
 	public static function open_setup() {
-		if ( ! get_transient( 'wpog_open_setup' ) || wp_doing_ajax() ) {
+		// A redirect would silently end the next command of WP-CLI.
+		if ( ! get_transient( 'wpog_open_setup' ) || wp_doing_ajax() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 			return;
 		}
 		delete_transient( 'wpog_open_setup' );
@@ -152,6 +153,9 @@ class WPOG_Admin {
 			'setup'     => WPOG_Settings::get( 'setup' ),
 			'shop'      => class_exists( 'WooCommerce' ),
 			'css'       => current_user_can( 'edit_css' ),
+			'code'      => WPOG_Scripts::may_write(),
+			'advanced'  => WPOG_Scripts::enabled(),
+			'scripts'   => (bool) WPOG_Scripts::all(),
 			'presets'   => is_callable( array( 'WPOG_Design', 'presets' ) ) ? WPOG_Design::presets() : array(),
 		) ) . ';', 'before' );
 

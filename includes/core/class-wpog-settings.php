@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPOG_Settings {
 
-	const DB_VERSION = '2.0.1';
+	const DB_VERSION = '2.0.3';
 
 	/** @var array Values merged with defaults, per group, for this request. */
 	private static $cache = array();
@@ -48,7 +48,7 @@ class WPOG_Settings {
 	}
 
 	public static function reset( $group ) {
-		delete_option( 'wpog_' . $group );
+		update_option( 'wpog_' . $group, array() );
 		self::flush( $group );
 		do_action( 'wpog_settings_updated', $group, self::get( $group ) );
 	}

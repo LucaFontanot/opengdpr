@@ -22,7 +22,7 @@ class WPOG_Document_Privacy {
 		$add( 'cookies', 'Cookie e strumenti simili', 'Cookies and similar tools', self::cookies( $f ), 'art. 13(1)(c) GDPR' );
 		$add( 'sources', 'Dati che non ci hai dato tu', 'Data we did not get from you', self::sources( $f ), 'art. 14(1)(d), 14(2)(f) GDPR' );
 		$add( 'recipients', 'Chi riceve i tuoi dati', 'Who receives your data', self::recipients( $f ), 'art. 13(1)(e) GDPR' );
-		$add( 'transfers', 'UK' === $f->regime ? 'Trasferimenti fuori dal Regno Unito' : 'Trasferimenti fuori dall’Europa', 'UK' === $f->regime ? 'Transfers outside the United Kingdom' : 'Transfers outside Europe', self::transfers( $f ), 'art. 13(1)(f) GDPR' );
+		$add( 'transfers', 'UK' === $f->regime ? 'Trasferimenti fuori dal Regno Unito' : 'Trasferimenti fuori dallo Spazio economico europeo', 'UK' === $f->regime ? 'Transfers outside the United Kingdom' : 'Transfers outside the European Economic Area', self::transfers( $f ), 'art. 13(1)(f) GDPR' );
 		$add( 'automated', 'Decisioni automatizzate e profilazione', 'Automated decisions and profiling', self::automated( $f ), 'art. 13(2)(f) GDPR' );
 		$add( 'rights', 'I tuoi diritti', 'Your rights', self::rights( $f ), 'art. 13(2)(b)-(c) GDPR' );
 		$add( 'objection', 'Il tuo diritto di opporti', 'Your right to object', self::objection( $f ), 'art. 21(4) GDPR' );
@@ -37,7 +37,7 @@ class WPOG_Document_Privacy {
 	}
 
 	private static function controller( WPOG_Facts $f ) {
-		$html = $f->p(
+		$html = self::brief( $f ) . $f->p(
 			'Questa informativa spiega quali dati personali raccogliamo attraverso {site}, perché lo facciamo e quali diritti hai. Il titolare del trattamento, cioè chi decide come e perché usare i tuoi dati, è:',
 			'This policy explains which personal data we collect through {site}, why we do so and what rights you have. The controller, that is the party deciding how and why your data is used, is:'
 		) . $f->identity();
@@ -51,6 +51,16 @@ class WPOG_Document_Privacy {
 		return $html;
 	}
 
+	/** The essential on top: purposes, recipients and rights. */
+	private static function brief( WPOG_Facts $f ) {
+		$titles = implode( '; ', wp_list_pluck( self::blocks( $f ), 'title' ) );
+		return '<div class="wpog-doc__callout"><p>' . $f->h(
+			'<strong>In breve.</strong> Usiamo i dati per questi scopi: {list}. Li ricevono solo i fornitori e gli altri soggetti necessari a raggiungerli. Puoi chiederci accesso, correzione e cancellazione, opporti e revocare i consensi: [ecco come](#wpog-privacy-rights).',
+			'<strong>In brief.</strong> We use data for these purposes: {list}. Only the providers and other parties needed for them receive it. You can ask us for access, correction and erasure, object and withdraw your consent: [this is how](#wpog-privacy-rights).',
+			array( 'list' => $titles )
+		) . '</p></div>';
+	}
+
 	/* ---------------------------------------------------------- Activities */
 
 	private static function activities( WPOG_Facts $f ) {
@@ -60,11 +70,11 @@ class WPOG_Document_Privacy {
 		);
 		foreach ( self::blocks( $f ) as $b ) {
 			$html .= '<h3>' . $b['title'] . '</h3><p>' . $b['purpose'] . '</p>' . WPOG_Facts::dl( array(
-				$f->t( 'Dati', 'Data' )                       => $b['data'],
-				$f->t( 'Base giuridica', 'Legal basis' )      => $b['basis'],
-				$f->t( 'Conservazione', 'How long' )          => $b['keep'],
-				$f->t( 'Devi fornirli?', 'Must you provide it?' ) => isset( $b['must'] ) ? $b['must'] : '',
-				$f->t( 'Destinatari', 'Recipients' )          => isset( $b['who'] ) ? $b['who'] : '',
+				array( $f->t( 'Dati', 'Data' ), $b['data'] ),
+				array( $f->t( 'Base giuridica', 'Legal basis' ), $b['basis'] ),
+				array( $f->t( 'Conservazione', 'How long' ), $b['keep'] ),
+				array( $f->t( 'Devi fornirli?', 'Must you provide it?' ), isset( $b['must'] ) ? $b['must'] : '' ),
+				array( $f->t( 'Destinatari', 'Recipients' ), isset( $b['who'] ) ? $b['who'] : '' ),
 			) );
 		}
 		return $html;
@@ -83,10 +93,10 @@ class WPOG_Document_Privacy {
 		$law      = $f->t( 'adempimento di un obbligo di legge (art. 6, par. 1, lett. c {gdpr})', 'compliance with a legal obligation (Article 6(1)(c) {gdpr})' );
 		$consent  = $f->t( 'il tuo consenso (art. 6, par. 1, lett. a {gdpr})', 'your consent (Article 6(1)(a) {gdpr})' );
 		$interest = function ( $it, $en ) use ( $f ) {
-			return $f->t( 'nostro legittimo interesse {reason} (art. 6, par. 1, lett. f {gdpr})', 'our legitimate interest in {reason} (Article 6(1)(f) {gdpr})', array( 'reason' => WPOG_Language::pick( $it, $en, $f->lang ) ) );
+			return $f->t( 'nostro legittimo interesse {reason} (art. 6, par. 1, lett. f {gdpr})', 'our legitimate interest in {reason} (Article 6(1)(f) {gdpr})', array( 'reason' => $f->pick( $it, $en ) ) );
 		};
 		$free     = $f->t( 'No, è facoltativo e non ha conseguenze sull’uso del sito. Puoi revocare il consenso quando vuoi.', 'No, it is optional and has no effect on your use of the site. You can withdraw your consent at any time.' );
-		$picture  = $f->gravatar() ? $f->t( ' Un codice ricavato dalla tua email viene usato per chiedere al servizio Gravatar (Automattic) la tua immagine del profilo.', ' A code derived from your email is used to request your profile picture from the Gravatar service (Automattic).' ) : '';
+		$picture  = $f->gravatar() ? $f->t( ' Un codice ricavato dalla tua email viene usato per chiedere al servizio Gravatar (Automattic) la tua immagine del profilo.', ' A code derived from your email is used to request your profile picture from the Gravatar service (Automattic).' ) . ( WPOG_Services::needs_consent( 'gravatar' ) ? $f->t( ' Le immagini si caricano solo nel browser di chi le ha consentite.', ' The pictures load only in the browser of people who have allowed them.' ) : '' ) : '';
 		$and_then = $f->t( ' Per le fatture e i documenti contabili: ', ' For invoices and accounting documents: ' );
 
 		$b[] = array(
@@ -105,7 +115,7 @@ class WPOG_Document_Privacy {
 			$b[]  = array(
 				'id'      => 'captcha',
 				'title'   => $f->t( 'Protezione dei moduli dai robot', 'Protection of forms from robots' ),
-				'purpose' => WPOG_Services::purpose( $captcha, $f->locale ),
+				'purpose' => $f->phrase( WPOG_Services::purpose( $captcha, $f->locale ), array(), true ),
 				'data'    => $f->t( 'indirizzo IP, tipo di browser e di dispositivo, pagina e uso della pagina. Il fornitore li riceve solo quando inizi a compilare un modulo.', 'IP address, browser and device type, page and use of the page. The provider receives them only when you start to fill in a form.' ),
 				'basis'   => ( $asks ? $consent : $interest( 'a proteggere i moduli dallo spam e dagli abusi', 'protecting forms from spam and abuse' ) ) . '.',
 				'keep'    => $f->t( 'non conserviamo questi dati. Il fornitore li conserva secondo la sua informativa.', 'we do not keep this data. The provider keeps it as described in its own policy.' ),
@@ -190,13 +200,13 @@ class WPOG_Document_Privacy {
 			$b[] = self::newsletter( $f, $consent, $free, $it );
 		}
 
-		if ( $f->s['shop'] && $f->p['soft_optin'] ) {
+		if ( $f->soft_optin() ) {
 			$b[] = array(
 				'id'      => 'soft_optin',
 				'title'   => $f->t( 'Email su prodotti simili a quelli acquistati', 'Emails about products similar to those you bought' ),
 				'purpose' => $f->t( 'Se hai acquistato da noi, possiamo usare l’email che ci hai dato per l’ordine per proporti nostri prodotti o servizi simili. Puoi rifiutare già al momento dell’acquisto e poi in ogni messaggio, gratis e con un clic.', 'If you have bought from us, we may use the email you gave for the order to offer you similar products or services of ours. You can refuse when you buy and then in every message, free of charge and with one click.' ),
 				'data'    => $f->t( 'email e acquisti fatti.', 'email and past purchases.' ),
-				'basis'   => $interest( 'a informare i nostri clienti', 'keeping our customers informed' ) . ( $it ? $f->t( ' e art. 130, comma 4, del Codice privacy (D.Lgs. 196/2003).', ' and section 130(4) of the Italian Privacy Code (Legislative Decree 196/2003).' ) : ( 'UK' === $f->regime ? $f->t( ' e regola 22(3) del regolamento britannico PECR.', ' and regulation 22(3) of the Privacy and Electronic Communications Regulations (PECR).' ) : $f->t( ' e norme nazionali che attuano l’art. 13, par. 2, della direttiva 2002/58/CE.', ' and national rules implementing Article 13(2) of Directive 2002/58/EC.' ) ) ),
+				'basis'   => $interest( 'a informare i nostri clienti', 'keeping our customers informed' ) . ( $it ? $f->t( ' e art. 130, comma 4, del Codice privacy (D.Lgs. 196/2003).', ' and Article 130(4) of the Italian Privacy Code (Legislative Decree 196/2003).' ) : ( 'UK' === $f->regime ? $f->t( ' e regola 22(3) del regolamento britannico PECR.', ' and regulation 22(3) of the Privacy and Electronic Communications Regulations (PECR).' ) : $f->t( ' e norme nazionali che attuano l’art. 13, par. 2, della direttiva 2002/58/CE.', ' and national rules implementing Article 13(2) of Directive 2002/58/EC.' ) ) ),
 				'keep'    => $f->t( 'finché non ti opponi.', 'until you object.' ),
 				'must'    => $f->t( 'No. Puoi opporti in ogni momento senza alcun effetto sugli ordini.', 'No. You can object at any time, with no effect on your orders.' ),
 			);
@@ -224,7 +234,7 @@ class WPOG_Document_Privacy {
 				'basis'   => $consent . $f->t( ', distinto da quello per le nostre comunicazioni.', ', separate from the one for our own messages.' ),
 				'keep'    => $f->t( 'fino alla revoca del consenso. Per i dati già comunicati puoi rivolgerti anche a chi li ha ricevuti.', 'until you withdraw consent. For data already shared you can also contact those who received it.' ),
 				'must'    => $free,
-				'who'     => $partners ? $partners . '.' : '',
+				'who'     => $partners ? WPOG_Facts::stop( $partners ) : '',
 			);
 		}
 
@@ -267,10 +277,11 @@ class WPOG_Document_Privacy {
 	}
 
 	private static function newsletter( WPOG_Facts $f, $consent, $free, $it ) {
-		$law = $it ? $f->t( ' e art. 130, commi 1 e 2, del Codice privacy (D.Lgs. 196/2003)', ' and section 130(1)-(2) of the Italian Privacy Code (Legislative Decree 196/2003)' ) : '';
+		$law = $it ? $f->t( ' e art. 130, commi 1 e 2, del Codice privacy (D.Lgs. 196/2003)', ' and Article 130(1)-(2) of the Italian Privacy Code (Legislative Decree 196/2003)' ) : '';
 		$how = '';
 		if ( 'individual' === $f->p['newsletter_tracking'] ) {
-			$how = $f->t( ' Le email contengono strumenti che rilevano se e quando le apri e su quali link fai clic, per capire quali contenuti interessano. Puoi disattivare solo questo rilevamento e continuare a ricevere le email.', ' The emails contain tools that detect whether and when you open them and which links you click, to understand which content is of interest. You can switch off this detection alone and keep receiving the emails.' );
+			$how = $f->t( ' Le email contengono strumenti che rilevano se e quando le apri e su quali link fai clic, per capire quali contenuti interessano.', ' The emails contain tools that detect whether and when you open them and which links you click, to understand which content is of interest.' )
+				. ( 'yes' === $f->p['tracking_refusal'] ? $f->t( ' Puoi disattivare solo questo rilevamento e continuare a ricevere le email.', ' You can switch off this detection alone and keep receiving the emails.' ) : $f->t( ' Se non vuoi questo rilevamento puoi scriverci o annullare l’iscrizione.', ' If you do not want this detection you can write to us or unsubscribe.' ) );
 		} elseif ( 'aggregate' === $f->p['newsletter_tracking'] ) {
 			$how = $f->t( ' Misuriamo solo quante aperture riceve ogni invio, in forma anonima e complessiva, senza sapere chi ha aperto il messaggio.', ' We only measure how many times each mailing is opened, anonymously and as a total, without knowing who opened it.' );
 		} elseif ( 'none' === $f->p['newsletter_tracking'] ) {
@@ -401,9 +412,9 @@ class WPOG_Document_Privacy {
 		return array(
 			'id'      => 'proof',
 			'title'   => $f->t( 'Prova delle tue scelte', 'Proof of your choices' ),
-			'purpose' => $f->t( 'La legge ci chiede di poter dimostrare quali consensi hai dato o negato e quali testi ti abbiamo mostrato. Per questo registriamo le tue scelte.', 'The law requires us to be able to show which consents you gave or refused and which texts we showed you. This is why we record your choices.' ),
+			'purpose' => $f->t( 'Dobbiamo poter dimostrare i consensi che ci dai. Registriamo le tue scelte, anche i rifiuti e i testi mostrati, per rispettarle e per poterle documentare.', 'We must be able to prove the consents you give us. We record your choices, including refusals and the texts shown, in order to respect them and be able to document them.' ),
 			'data'    => $f->t( 'scelta, data e ora, testo mostrato, pagina, indirizzo IP abbreviato, tipo di browser, un codice casuale e, per i moduli, un’impronta della tua email da cui non si può leggere l’indirizzo.', 'choice, date and time, text shown, page, shortened IP address, browser type, a random code and, for forms, a fingerprint of your email from which the address cannot be read.' ),
-			'basis'   => $interest( 'a documentare il rispetto delle norme e a poterlo dimostrare', 'documenting compliance and being able to demonstrate it' ) . '.',
+			'basis'   => $f->t( 'obbligo di legge per la prova dei consensi (art. 6, par. 1, lett. c, e art. 7, par. 1, {gdpr}); per il resto, ', 'legal obligation for the proof of consent (Article 6(1)(c) and Article 7(1) {gdpr}); for the rest, ' ) . $interest( 'a documentare il rispetto delle norme e a poterlo dimostrare', 'documenting compliance and being able to demonstrate it' ) . '.',
 			'keep'    => implode( '; ', $keep ) . '.',
 			'must'    => $f->t( 'La registrazione è automatica quando fai una scelta.', 'It is recorded automatically when you make a choice.' ),
 		);
@@ -450,15 +461,19 @@ class WPOG_Document_Privacy {
 		if ( $tools ) {
 			$items[] = $f->h( 'i fornitori degli strumenti attivi sul sito, nei limiti delle tue scelte: {list};', 'the providers of the tools active on this site, within the limits of your choices: {list};', array( 'list' => $f->join( wp_list_pluck( $tools, 'provider' ) ) ) );
 		}
+		$partners = $f->items( 'third_party', 'consent' ) ? $f->join( $f->p['marketing_partners'] ) : '';
+		if ( $partners ) {
+			$items[] = $f->h( 'le aziende a cui hai acconsentito di comunicare i tuoi recapiti per il loro marketing: {list};', 'the businesses you agreed we may share your contact details with for their marketing: {list};', array( 'list' => $partners ) );
+		}
 		foreach ( $f->p['recipients'] as $r ) {
 			$items[] = esc_html( rtrim( $r, '.;' ) ) . ';';
 		}
 		$items[] = $f->t( 'autorità pubbliche, quando la legge lo impone.', 'public authorities, when the law requires it.' );
-		return $f->p( 'Non vendiamo i tuoi dati e non li rendiamo pubblici, salvo ciò che scegli di pubblicare tu. Possono riceverli, solo per quanto serve:', 'We do not sell your data or make it public, except for what you choose to publish. The following may receive it, only as far as needed:' )
+		return $f->p( 'Non rendiamo pubblici i tuoi dati, salvo ciò che scegli di pubblicare tu. Possono riceverli, solo per quanto serve:', 'We do not make your data public, except for what you choose to publish. The following may receive it, only as far as needed:' )
 			. WPOG_Facts::ul( $items )
 			. $f->p(
-				'Chi lavora per nostro conto agisce come responsabile del trattamento, sulla base di un contratto e delle nostre istruzioni. Gli altri decidono in autonomia come trattare i dati e hanno una propria informativa. Dentro la nostra organizzazione accede ai dati solo chi ne ha bisogno per il proprio lavoro.',
-				'Those who work on our behalf act as processors, under a contract and following our instructions. The others decide independently how to process the data and have their own policy. Within our organisation, only people who need the data for their work have access to it.'
+				'Chi tratta i dati per nostro conto lo fa sulla base di un contratto e delle nostre istruzioni, come responsabile del trattamento. Altri, come banche, corrieri e autorità, decidono da soli come trattarli e sono titolari autonomi. Con alcuni fornitori possiamo decidere insieme scopi e mezzi: in quel caso puoi chiederci il contenuto essenziale dell’accordo.',
+				'Those who process data on our behalf do so under a contract and following our instructions, as processors. Others, such as banks, couriers and authorities, decide for themselves how to process it and are independent controllers. With some providers we may decide purposes and means together: in that case you can ask us for the essence of the arrangement.'
 			);
 	}
 
@@ -479,14 +494,16 @@ class WPOG_Document_Privacy {
 			'dpf'      => $uk ? $f->t( 'estensione britannica del Data Privacy Framework per i destinatari certificati; per gli altri, clausole contrattuali approvate', 'UK Extension to the Data Privacy Framework for certified recipients; for others, approved contractual clauses' ) : $f->t( 'decisione di adeguatezza (UE) 2023/1795, per i destinatari certificati al Data Privacy Framework; in mancanza, clausole contrattuali tipo (UE) 2021/914', 'adequacy decision (EU) 2023/1795, for recipients certified under the Data Privacy Framework; otherwise, standard contractual clauses (EU) 2021/914' ),
 			'scc'      => $uk ? $f->t( 'accordo internazionale sul trasferimento dei dati (IDTA) o addendum britannico alle clausole contrattuali tipo', 'International Data Transfer Agreement (IDTA) or the UK Addendum to the standard contractual clauses' ) : $f->t( 'clausole contrattuali tipo (UE) 2021/914 e, dove serve, misure aggiuntive', 'standard contractual clauses (EU) 2021/914 and, where needed, additional measures' ),
 		);
-		$by  = array();
+		// Canada and its commercial organisations: the decision covers only them.
+		$partly = $uk ? $why['adequacy'] : $f->t( 'Paese che la Commissione europea considera adeguato per le organizzazioni commerciali', 'country the European Commission considers adequate for commercial organisations' );
+		$by     = array();
 		foreach ( $rows as $r ) {
 			$by[ $r['country'] . '|' . $r['basis'] ][] = $r['provider'];
 		}
 		$items = array();
 		foreach ( $by as $key => $names ) {
 			list( $country, $basis ) = explode( '|', $key );
-			$items[] = '<strong>' . esc_html( $f->country_name( $country ) ) . '</strong> – ' . $f->join( $names ) . ': ' . $why[ $basis ] . '.';
+			$items[] = '<strong>' . esc_html( $f->country_name( $country ) ) . '</strong> – ' . $f->join( $names ) . ': ' . ( 'CA' === $country && 'adequacy' === $basis ? $partly : $why[ $basis ] ) . '.';
 		}
 		return ( $uk
 			? $f->p( 'Alcuni fornitori possono trattare i dati fuori dal Regno Unito. Ecco dove e con quale garanzia:', 'Some providers may process data outside the United Kingdom. This is where, and with which safeguard:' )
@@ -515,6 +532,7 @@ class WPOG_Document_Privacy {
 			$f->t( '<strong>rettifica</strong>: correggere o completare i dati sbagliati;', 'for <strong>rectification</strong>: to correct or complete inaccurate data;' ),
 			$f->t( '<strong>cancellazione</strong>: eliminarli, salvo quelli che la legge ci obbliga a conservare, come le fatture;', 'for <strong>erasure</strong>: to delete it, except for data the law requires us to keep, such as invoices;' ),
 			$f->t( '<strong>limitazione</strong>: sospenderne l’uso, per esempio mentre verifichiamo una contestazione;', 'for <strong>restriction</strong>: to pause its use, for example while we check a dispute;' ),
+			'FR' === $f->country() ? $f->t( '<strong>istruzioni per dopo la morte</strong>: dirci che cosa fare dei tuoi dati, conservarli, cancellarli o comunicarli a qualcuno, dopo la tua morte;', 'to leave <strong>instructions for after your death</strong>: whether your data should be kept, deleted or passed on to someone;' ) : '',
 			$f->t( '<strong>portabilità</strong>: ricevere in un formato leggibile da un computer i dati che ci hai dato, o trasmetterli ad altri;', 'for <strong>portability</strong>: to receive the data you gave us in a machine-readable format, or have it sent to someone else;' ),
 			$f->t( '<strong>revoca del consenso</strong>: ritirare un consenso quando vuoi, con la stessa facilità con cui l’hai dato. La revoca non rende illecito quanto fatto prima.', 'to <strong>withdraw consent</strong>: at any time and as easily as you gave it. Withdrawal does not affect what was done lawfully before.' ),
 		) );
@@ -528,7 +546,7 @@ class WPOG_Document_Privacy {
 	}
 
 	private static function objection( WPOG_Facts $f ) {
-		$marketing = $f->newsletter() || $f->p['soft_optin'];
+		$marketing = $f->newsletter() || $f->soft_optin();
 		return '<div class="wpog-doc__callout">' . $f->p(
 			'<strong>Puoi opporti in ogni momento</strong>, per motivi legati alla tua situazione particolare, ai trattamenti basati sul nostro legittimo interesse. In quel caso smettiamo, salvo motivi legittimi e prevalenti o la necessità di difendere un diritto.',
 			'<strong>You can object at any time</strong>, on grounds relating to your particular situation, to processing based on our legitimate interest. In that case we stop, unless there are compelling legitimate grounds or a legal claim to defend.'
@@ -547,7 +565,7 @@ class WPOG_Document_Privacy {
 			);
 		}
 		$text = 'UK' === $f->regime
-			? $f->h( 'Se ritieni che il trattamento dei tuoi dati violi la legge, puoi presentare reclamo a: {authority}. Ti saremmo grati se prima ci dessi la possibilità di risolvere il problema. Puoi anche rivolgerti al giudice.', 'If you believe that the processing of your data breaks the law, you can lodge a complaint with: {authority}. We would appreciate the chance to put things right first. You can also go to court.', array( 'authority' => $name ) )
+			? $f->h( 'Se ritieni che il trattamento dei tuoi dati violi la legge, puoi presentare un reclamo a noi, con la [pagina delle richieste](requests) o ai nostri recapiti. Ne confermiamo la ricezione entro 30 giorni, lo esaminiamo senza ritardo e ti comunichiamo l’esito. Puoi rivolgerti anche a: {authority}, o al giudice.', 'If you think our use of your data breaks the law, you can complain to us, using the [requests page](requests) or our contact details. We acknowledge your complaint within 30 days, look into it without undue delay and tell you the outcome. You can also complain to: {authority}, or go to court.', array( 'authority' => $name ) )
 			: $f->h( 'Se ritieni che il trattamento dei tuoi dati violi la legge, puoi presentare reclamo a: {authority} oppure all’autorità del Paese dell’Unione in cui vivi o lavori o in cui è avvenuta la violazione. Puoi anche rivolgerti al giudice.', 'If you believe that the processing of your data breaks the law, you can lodge a complaint with: {authority} or with the authority of the EU country where you live or work or where the breach took place. You can also go to court.', array( 'authority' => $name ) );
 		return '<p>' . $text . '</p>';
 	}
@@ -558,19 +576,19 @@ class WPOG_Document_Privacy {
 			return $f->p( 'Il sito è riservato a persone maggiorenni. Non raccogliamo consapevolmente dati di minori: se ce ne accorgiamo li cancelliamo.', 'This site is for adults only. We do not knowingly collect data about children: if we find any, we delete it.' );
 		}
 		if ( 'yes' === $f->p['minors'] ) {
-			return $f->p(
-				'Il sito si rivolge anche a ragazze e ragazzi. Quando un trattamento si basa sul consenso, chi ha meno di {age} anni può usarlo solo con l’autorizzazione di un genitore o di chi ne ha la responsabilità, che possiamo verificare con mezzi ragionevoli. I genitori possono scriverci per vedere o cancellare i dati dei figli.',
-				'This site is also intended for young people. When processing is based on consent, anyone under {age} can use it only with the authorisation of a parent or guardian, which we may verify by reasonable means. Parents can write to us to see or delete their children’s data.',
-				array( 'age' => $age )
-			);
+			$who = 'FR' === $f->country()
+				? $f->t( 'Quando chiediamo un consenso per usare i dati e hai meno di {age} anni, il consenso va dato insieme da te e da un genitore o da chi ne ha la responsabilità.', 'When we ask for consent to use data and you are under {age}, you and a parent or guardian must give consent together.', array( 'age' => $age ) )
+				: $f->t( 'Quando chiediamo un consenso per usare i dati e hai meno di {age} anni, serve l’autorizzazione di un genitore o di chi ne ha la responsabilità.', 'When we ask for consent to use data and you are under {age}, a parent or guardian must authorise it.', array( 'age' => $age ) );
+			return '<p>' . $f->t( 'Il sito si rivolge anche a ragazze e ragazzi.', 'This site is also intended for young people.' ) . ' ' . $who . ' '
+				. $f->t( 'Possiamo verificarlo con mezzi ragionevoli. Senza consenso puoi comunque usare il resto del sito. I genitori possono scriverci per vedere o cancellare i dati dei figli.', 'We may check this by reasonable means. You can still use the rest of the site without giving consent. Parents can write to us to see or delete their children’s data.' ) . '</p>';
 		}
 		return $f->p( 'Il sito non è rivolto ai minori di {age} anni e non raccogliamo consapevolmente loro dati. Se pensi che un minore ci abbia fornito dati, scrivici e li cancelleremo.', 'This site is not intended for children under {age} and we do not knowingly collect their data. If you think a child has given us data, write to us and we will delete it.', array( 'age' => $age ) );
 	}
 
 	private static function security( WPOG_Facts $f ) {
 		return $f->p(
-			'Proteggiamo i dati con misure adeguate al rischio: ' . ( $f->s['https'] ? 'connessione cifrata, ' : '' ) . 'accessi riservati a chi ne ha bisogno e aggiornamenti dei programmi usati. Se una violazione mettesse a rischio elevato i tuoi diritti, ti avviseremo senza ritardo.',
-			'We protect data with measures suited to the risk: ' . ( $f->s['https'] ? 'an encrypted connection, ' : '' ) . 'access limited to those who need it and updates to the software we use. If a breach put your rights at high risk, we would tell you without delay.'
+			'Adottiamo misure tecniche e organizzative adeguate al rischio' . ( $f->s['https'] ? ', tra cui la connessione cifrata' : '' ) . '. Se una violazione dei dati comportasse un rischio elevato per i tuoi diritti, ti avviseremmo senza ritardo.',
+			'We take technical and organisational measures suited to the risk' . ( $f->s['https'] ? ', including an encrypted connection' : '' ) . '. If a data breach put your rights at high risk, we would tell you without delay.'
 		);
 	}
 }

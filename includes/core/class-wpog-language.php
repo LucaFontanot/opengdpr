@@ -67,6 +67,11 @@ class WPOG_Language {
 
 	/** Text with a number: $it and $en are array( one, many ), where {n} is the number. */
 	public static function plural( $n, $it, $en, $locale ) {
+		return str_replace( '{n}', (int) $n, self::plural_form( $n, $it, $en, $locale ) );
+	}
+
+	/** The form that goes with a number, still with its {n}. */
+	public static function plural_form( $n, $it, $en, $locale ) {
 		$lang  = self::code( $locale );
 		$n     = (int) $n;
 		$forms = 'it' === $lang ? $it : $en;
@@ -80,7 +85,7 @@ class WPOG_Language {
 				$index = in_array( $n % 10, array( 2, 3, 4 ), true ) && ! in_array( $n % 100, array( 12, 13, 14 ), true ) ? 1 : 2;
 			}
 		}
-		return str_replace( '{n}', $n, isset( $forms[ $index ] ) ? $forms[ $index ] : end( $forms ) );
+		return isset( $forms[ $index ] ) ? $forms[ $index ] : end( $forms );
 	}
 
 	/** The same text as { locale: text } for the languages of the site, plus Italian and English. */

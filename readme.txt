@@ -69,7 +69,13 @@ A form for access, correction, deletion and the other rights. The plugin confirm
 
 = What it does not do =
 
-No plugin can make a website compliant by itself. This one helps you with a large part of the work, and tells you what remains to be done by hand. It does not give legal advice. The texts and deadlines follow Italian and EU law; elsewhere, check what differs.
+No plugin can make a website compliant by itself. This one helps you with a large part of the work, and tells you what remains to be done by hand. The texts and deadlines follow Italian and EU law; elsewhere, check what differs.
+
+= Your responsibility =
+
+Data protection is a serious matter. This plugin can make mistakes and does not give legal advice. Whoever runs the site is responsible for checking the documents it writes and that the banner, the blocking of services, the forms and the requests work, also after updates, with the help of a lawyer when needed.
+
+The plugin is provided "as is", without warranty of any kind. As far as the law allows, its authors accept no liability for errors, for fines, claims or losses, or for the use made of the plugin.
 
 = Languages =
 
@@ -118,13 +124,15 @@ A small button stays on the page. In **OpenGDPR > Buttons & codes** you make a b
 
 Open **OpenGDPR > Connect services**, choose the service and type your ID. Remove the old code from your theme or from the other plugin first, or visits count twice. The plugin counts page views; it does not send purchases or other events of a shop.
 
+If your service is not in the list and you know code, turn on **OpenGDPR > Settings > Advanced**. Then you can paste the code of the provider in **Cookies & services > Your scripts**.
+
 = Can I use it with Google AdSense or Ad Manager? =
 
 Yes, with a limit. In the European Economic Area, the United Kingdom and Switzerland, Google shows personalised adverts only with a banner that Google has certified. This one is not, so Google may show non-personalised or limited adverts, which usually earn less.
 
 = Can I change the texts? =
 
-Yes, all the texts for visitors, for each language of the site. You can also rearrange, hide and add sections in the documents.
+Yes, all the texts for visitors, for each language of the site. In the legal documents you can change or remove every single sentence, and rearrange, hide and add sections.
 
 = What happens to the proofs of consent if I delete the plugin? =
 
@@ -143,7 +151,7 @@ Install and activate this version before you delete the old one. The old one is 
 5. A video waiting for consent.
 6. The list of cookies and services.
 7. The consent boxes and the places where they appear.
-8. The legal documents.
+8. The legal documents, where every sentence can be changed.
 9. A request with its deadline.
 10. The proof of consent.
 11. Connecting services such as Google Analytics with only an ID.
@@ -186,7 +194,7 @@ The plugin takes part in the export and erase tools of WordPress, and suggests a
 
 No other library is included. The admin pages use the React that comes with WordPress.
 
-`assets/admin/app.js` and `assets/admin/style.css` are built from `src/admin`; `consent.min.js` and `consent.min.css` from the files of the same name beside them. Sources and build instructions: https://github.com/LucaFontanot/wp-opengdpr
+`assets/admin/app.js` and `assets/admin/style.css` are built from `src/admin`; `consent.min.js` and `consent.min.css` from the files of the same name beside them. Sources and build instructions: https://github.com/LucaFontanot/opengdpr
 
 == Changelog ==
 
@@ -198,7 +206,7 @@ A new version, rewritten from the ground up.
 * New: library of services and a scan. Known services are blocked without writing rules.
 * New: a page to connect analytics, advertising, chats, newsletters and other tools with an ID.
 * New: a page with all the buttons, links and shortcodes.
-* New: privacy policy, cookie policy, terms of sale and withdrawal page, with versions. They replace the generator of prompts for AI.
+* New: privacy policy, cookie policy, terms of sale and withdrawal page, with versions. You can rewrite every sentence. They replace the generator of prompts for AI.
 * New: register of privacy requests with deadlines, and online withdrawal for WooCommerce.
 * New: nine more form plugins, any other form with a shortcode, four newsletter plugins, Ultimate Member, comments and WordPress registration.
 * New: consent boxes with ready-made texts, conditions for products and links to mailing lists.

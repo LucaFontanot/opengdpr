@@ -130,6 +130,44 @@ wpog_eq( 'fail', $status( 'requests_overdue' ), 'a late request is noticed' );
 $post = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Old', 'post_content' => '<a href="https://ec.europa.eu/consumers/odr">ODR</a>' ) );
 wpog_eq( 'warn', $status( 'odr_link' ), 'a link to the closed platform is noticed' );
 
+// Duties of single countries and sectors.
+if ( class_exists( 'WooCommerce' ) ) {
+	$with = function ( $profile ) {
+		WPOG_Settings::update( 'profile', $profile + array( 'country' => 'IT', 'sells_to' => 'consumers', 'sells' => array( 'physical' ), 'guarantee_notice' => 'unknown', 'small_business' => 'unknown', 'accessibility_url' => '', 'adr_takes_part' => 'unknown', 'retention' => array() ) );
+		return wp_list_pluck( WPOG_Checks::run()['items'], 'status', 'id' );
+	};
+	$is   = function ( $expected, $profile, $why ) use ( $with ) {
+		$now = $with( $profile );
+		foreach ( $expected as $id => $want ) {
+			wpog_eq( $want, isset( $now[ $id ] ) ? $now[ $id ] : '', "$id: $why" );
+		}
+	};
+	$is( array( 'guarantee_notice' => 'info', 'guarantee_period' => '', 'cancel_button' => '', 'mediator' => '', 'accessibility' => 'info', 'order_retention' => '' ), array(), 'Italy, nothing answered' );
+	$is( array( 'guarantee_notice' => 'ok', 'accessibility' => 'ok' ), array( 'guarantee_notice' => 'yes', 'small_business' => 'no', 'accessibility_url' => 'https://example.test/a' ), 'done' );
+	$is( array( 'guarantee_notice' => 'warn', 'accessibility' => 'warn' ), array( 'guarantee_notice' => 'no', 'small_business' => 'no' ), 'not done' );
+	$is( array( 'accessibility' => '' ), array( 'small_business' => 'yes' ), 'very small businesses are exempt' );
+	$is( array( 'cancel_button' => 'warn', 'mediator' => 'info', 'guarantee_period' => '' ), array( 'country' => 'DE', 'sells' => array( 'subscriptions' ) ), 'German subscriptions' );
+	$is( array( 'cancel_button' => '', 'mediator' => '' ), array( 'country' => 'DE', 'adr_takes_part' => 'no' ), 'German shop without subscriptions that answered' );
+	$is( array( 'guarantee_period' => 'info', 'order_retention' => 'info', 'mediator' => '' ), array( 'country' => 'AT' ), 'periods we do not know' );
+	$is( array( 'order_retention' => '' ), array( 'country' => 'AT', 'retention' => array( 'orders' => 84 ) ), 'period entered by the owner' );
+	$is( array( 'guarantee_notice' => '', 'guarantee_period' => '', 'cancel_button' => '', 'mediator' => '', 'accessibility' => '' ), array( 'country' => 'DE', 'sells_to' => 'business', 'sells' => array( 'physical', 'subscriptions' ) ), 'a shop for companies' );
+	$with( array( 'country' => 'FR', 'adr_name' => '', 'adr_address' => '', 'adr_url' => '' ) );
+	$row = array_column( WPOG_Checks::run()['items'], null, 'id' )['details'];
+	wpog_ok( 'fail' === $row['status'] && false !== strpos( $row['why'], WPOG_Setup::label( 'adr_name' ) ), 'the mediator of a French shop is among the missing details' );
+	$cancel = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Verträge hier kündigen', 'post_content' => 'x' ) );
+	$is( array( 'cancel_button' => 'ok' ), array( 'country' => 'DE', 'sells' => array( 'subscriptions' ) ), 'a page with the button is recognised' );
+	wp_delete_post( $cancel, true );
+	$with( array() );
+}
+
+// The order button: the whole text has to match.
+foreach ( array( 'Ordine con obbligo di pagare', 'Acquista ora', ' paga ora! ', 'Buy now', 'Pay now', 'Jetzt kaufen', 'Payer', 'Comprar ahora', 'Nu kopen', 'Kupuję i płacę', 'Encomenda com obrigação de pagar' ) as $text ) {
+	wpog_ok( WPOG_Order_Button::is_clear( $text ), "“$text” is clear" );
+}
+foreach ( array( '', 'Invia ordine', 'Place order', 'Continua al pagamento', 'Acquisti', 'Pagina successiva', 'Kaufen oder später entscheiden', 'Payment details', 'Vai a PayPal', 'Bestellung abschicken', 'Commander', 'Buyer area' ) as $text ) {
+	wpog_ok( ! WPOG_Order_Button::is_clear( $text ), "“$text” has to be read by a person" );
+}
+
 // Access.
 wpog_eq( 400, $fix( 'beyond_checks' )->get_status(), 'what has no fix says so' );
 wpog_eq( 400, $fix( 'nothing' )->get_status(), 'unknown ids are refused' );

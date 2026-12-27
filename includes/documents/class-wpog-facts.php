@@ -19,6 +19,9 @@ class WPOG_Facts {
 	/** Countries with an adequacy decision that covers private organisations. */
 	const ADEQUATE = array( 'AD', 'AR', 'BR', 'CA', 'CH', 'FO', 'GB', 'GG', 'IL', 'IM', 'JE', 'JP', 'KR', 'NZ', 'UY' );
 
+	/** The same for the United Kingdom, which decides for itself. */
+	const ADEQUATE_UK = array( 'AD', 'AR', 'CA', 'CH', 'FO', 'GG', 'GI', 'IL', 'IM', 'JE', 'JP', 'KR', 'NZ', 'UY' );
+
 	/** Names used most often, in Italian and English, so that the text does not depend on a PHP extension. */
 	const PAIRS = array(
 		'AT' => 'Austria|Austria', 'AU' => 'Australia|Australia', 'BE' => 'Belgio|Belgium', 'BG' => 'Bulgaria|Bulgaria', 'BR' => 'Brasile|Brazil', 'CA' => 'Canada|Canada', 'CH' => 'Svizzera|Switzerland', 'CN' => 'Cina|China', 'CY' => 'Cipro|Cyprus', 'CZ' => 'Repubblica Ceca|Czech Republic', 'DE' => 'Germania|Germany', 'DK' => 'Danimarca|Denmark', 'EE' => 'Estonia|Estonia', 'ES' => 'Spagna|Spain', 'FI' => 'Finlandia|Finland', 'FR' => 'Francia|France', 'GB' => 'Regno Unito|United Kingdom', 'GR' => 'Grecia|Greece', 'HR' => 'Croazia|Croatia', 'HU' => 'Ungheria|Hungary', 'IE' => 'Irlanda|Ireland', 'IL' => 'Israele|Israel', 'IN' => 'India|India', 'IS' => 'Islanda|Iceland', 'IT' => 'Italia|Italy', 'JP' => 'Giappone|Japan', 'KR' => 'Corea del Sud|South Korea', 'LI' => 'Liechtenstein|Liechtenstein', 'LT' => 'Lituania|Lithuania', 'LU' => 'Lussemburgo|Luxembourg', 'LV' => 'Lettonia|Latvia', 'MT' => 'Malta|Malta', 'NL' => 'Paesi Bassi|Netherlands', 'NO' => 'Norvegia|Norway', 'NZ' => 'Nuova Zelanda|New Zealand', 'PL' => 'Polonia|Poland', 'PT' => 'Portogallo|Portugal', 'RO' => 'Romania|Romania', 'RU' => 'Russia|Russia', 'SE' => 'Svezia|Sweden', 'SG' => 'Singapore|Singapore', 'SI' => 'Slovenia|Slovenia', 'SK' => 'Slovacchia|Slovakia', 'SM' => 'San Marino|San Marino', 'US' => 'Stati Uniti|United States', 'VA' => 'Città del Vaticano|Vatican City',
@@ -28,7 +31,7 @@ class WPOG_Facts {
 	const RETENTION = array(
 		'logs'     => 12,
 		'contact'  => 24,
-		'orders'   => 120,
+		'orders'   => 120, // The usual one; WPOG_National::ORDERS has those of single countries.
 		'jobs'     => 12,
 		'bookings' => 24,
 		'requests' => 60,
@@ -52,7 +55,7 @@ class WPOG_Facts {
 	private static $site = null;
 
 	/** Facts written word for word in the documents, so the owner can find them in the preview. */
-	const VISIBLE = array( 'company', 'address', 'postcode', 'city', 'province', 'vat', 'tax_code', 'register', 'share_capital', 'email', 'pec', 'phone', 'dpo_name', 'dpo_email', 'eu_rep', 'hosting_name', 'marketing_partners', 'returns_address', 'adr_name' );
+	const VISIBLE = array( 'company', 'address', 'postcode', 'city', 'province', 'vat', 'tax_code', 'register', 'share_capital', 'email', 'pec', 'phone', 'dpo_name', 'dpo_email', 'eu_rep', 'hosting_name', 'marketing_partners', 'returns_address', 'adr_name', 'adr_address', 'bulky_amount', 'legal_rep', 'supervisor', 'profession_title', 'profession_body' );
 
 	/** Characters that enclose a fact until spans() turns them into elements. They never occur in real text. */
 	const OPEN  = "\u{E000}";
@@ -73,8 +76,41 @@ class WPOG_Facts {
 			'marketing_partners'  => array( 'list', array() ),
 			'adr_name'            => array( 'text', '' ),
 			'adr_url'             => array( 'url', '' ),
+			'adr_address'         => array( 'text', '' ),
+			// Germany: whether the shop takes part in out-of-court dispute resolution.
+			'adr_takes_part'      => array( 'enum', 'unknown', array( 'unknown', 'yes', 'no' ) ),
+			// Goods that cannot go back by post: who pays, and how much.
+			'bulky_goods'         => array( 'enum', 'none', array( 'none', 'amount', 'estimate', 'seller' ) ),
+			'bulky_amount'        => array( 'text', '' ),
+			'guarantee_notice'    => array( 'enum', 'unknown', array( 'unknown', 'yes', 'no' ) ),
+			'small_business'      => array( 'enum', 'unknown', array( 'unknown', 'yes', 'no' ) ),
+			'accessibility_url'   => array( 'url', '' ),
+			'supervisor'          => array( 'text', '' ),
+			'profession_title'    => array( 'text', '' ),
+			'profession_body'     => array( 'text', '' ),
+			'profession_rules'    => array( 'url', '' ),
+			'uk_law'              => array( 'enum', '', array( '', 'england', 'scotland', 'ni' ) ),
+			'tracking_refusal'    => array( 'enum', 'unknown', array( 'unknown', 'yes', 'no' ) ),
 		);
 		return $groups;
+	}
+
+	/** @var array|null { built-in text: the owner's } of the document being written; null outside of a document. */
+	private $own = null;
+
+	/** @var bool Are the texts being written set by law? The editor says so. */
+	public $law = false;
+
+	/** Facts for one of the documents, with the sentences the owner has rewritten in it. */
+	public static function writing( $type, $locale ) {
+		$f      = new self( $locale );
+		$f->own = WPOG_Documents::phrases( $type, $locale );
+		return $f;
+	}
+
+	/** Has the owner rewritten anything in this document? */
+	public function is_rewritten() {
+		return (bool) $this->own;
 	}
 
 	public function __construct( $locale ) {
@@ -87,7 +123,8 @@ class WPOG_Facts {
 		$this->p      = $facts['profile'];
 		$this->s      = $facts['site'];
 		$country      = strtoupper( $this->p['country'] );
-		if ( $this->p['tax_code'] === $this->p['vat'] ) {
+		// In Germany the tax number is not published: only the VAT number is asked.
+		if ( $this->p['tax_code'] === $this->p['vat'] || 'DE' === $country ) {
 			$this->p['tax_code'] = '';
 		}
 		$this->regime = 'IT' === $country ? 'IT' : ( 'GB' === $country ? 'UK' : ( in_array( $country, array_merge( self::EU, self::EEA ), true ) ? 'EU' : 'OTHER' ) );
@@ -106,7 +143,7 @@ class WPOG_Facts {
 
 	/** Turn the marks into <span data-fact="key">, or drop them where only text is allowed. */
 	public static function spans( $html, $drop = false ) {
-		$open = '/' . self::OPEN . '([a-z_]+)' . self::NAMED . '/iu';
+		$open = '/' . self::OPEN . '(#[0-9a-f]+|[a-z_]+)' . self::NAMED . '/iu';
 		$bare = function ( $m ) use ( $open ) {
 			return str_replace( self::CLOSE, '', preg_replace( $open, '', $m[0] ) );
 		};
@@ -115,7 +152,7 @@ class WPOG_Facts {
 		}
 		$html = preg_replace_callback( '/<[^>]*>/u', $bare, $html );
 		$html = preg_replace_callback( $open, function ( $m ) {
-			return '<span data-fact="' . strtolower( $m[1] ) . '">';
+			return '#' === $m[1][0] ? '<span data-phrase="' . substr( strtolower( $m[1] ), 1 ) . '">' : '<span data-fact="' . strtolower( $m[1] ) . '">';
 		}, $html );
 		return str_replace( self::CLOSE, '</span>', $html );
 	}
@@ -261,12 +298,17 @@ class WPOG_Facts {
 
 	/** Age from which a minor can consent alone; an age chosen by the owner wins over the national one. */
 	public function digital_age() {
-		$age = (int) $this->p['min_age'];
-		// 14 is the default setting; it is kept only where the law of the country says 14.
-		if ( 14 !== $age || in_array( strtoupper( $this->p['country'] ), array( 'IT', 'AT', 'BG', 'CY', 'ES', 'LT' ), true ) ) {
-			return $age;
-		}
-		return 'UK' === $this->regime ? 13 : 16;
+		return WPOG_National::digital_age( $this->p );
+	}
+
+	/** Code of the country where the owner is established. */
+	public function country() {
+		return strtoupper( $this->p['country'] );
+	}
+
+	/** E-mails to existing customers without consent: chosen by the owner and allowed by the law. */
+	public function soft_optin() {
+		return $this->s['shop'] && $this->p['soft_optin'] && WPOG_National::allows_soft_optin( $this->p['country'] );
 	}
 
 	public function newsletter() {
@@ -282,7 +324,7 @@ class WPOG_Facts {
 
 	/** Services that receive data outside the EEA (or outside the UK for a British owner). */
 	public function transfers() {
-		$home = 'UK' === $this->regime ? array( 'GB' ) : array_merge( self::EU, self::EEA );
+		$home = 'UK' === $this->regime ? array( 'GB' ) : array_merge( self::EU, self::EEA, array( $this->country() ) );
 		$out  = array();
 		$used = $this->s['services'];
 		foreach ( array( 'gravatar' => $this->gravatar(), 'mailchimp' => $this->newsletter() && isset( $this->s['newsletter']['mc4wp'] ) ) as $slug => $on ) {
@@ -316,7 +358,7 @@ class WPOG_Facts {
 	private function transfer_basis( $country, $certified ) {
 		$uk = 'UK' === $this->regime;
 		// EU and EEA countries are covered by the UK's own adequacy regulations.
-		if ( in_array( $country, self::ADEQUATE, true ) || ( $uk && in_array( $country, array_merge( self::EU, self::EEA ), true ) ) ) {
+		if ( in_array( $country, $uk ? self::ADEQUATE_UK : self::ADEQUATE, true ) || ( $uk && in_array( $country, array_merge( self::EU, self::EEA ), true ) ) ) {
 			return 'adequacy';
 		}
 		/**
@@ -332,8 +374,8 @@ class WPOG_Facts {
 			return $own > 0 ? $own : $this->s['inactive_accounts'];
 		}
 		$default = self::RETENTION[ $key ];
-		if ( 'orders' === $key && 'UK' === $this->regime ) {
-			$default = 72;
+		if ( 'orders' === $key && isset( WPOG_National::ORDERS[ $this->country() ] ) ) {
+			$default = WPOG_National::ORDERS[ $this->country() ];
 		}
 		return $own > 0 ? $own : $default;
 	}
@@ -345,6 +387,12 @@ class WPOG_Facts {
 			$need[] = 'phone';
 			if ( 'terms' === $type && 'person' !== $this->p['entity'] && 'OTHER' !== $this->regime ) {
 				$need[] = 'vat';
+			}
+			if ( 'terms' === $type && $this->to_consumers() && ( 'FR' === $this->country() || ( 'DE' === $this->country() && 'yes' === $this->p['adr_takes_part'] ) ) ) {
+				array_push( $need, 'adr_name', 'adr_address', 'adr_url' );
+			}
+			if ( $this->to_consumers() && $this->sells( 'physical' ) && 'customer' === $this->p['returns_paid_by'] && in_array( $this->p['bulky_goods'], array( 'amount', 'estimate' ), true ) ) {
+				$need[] = 'bulky_amount';
 			}
 		}
 		if ( 'privacy' === $type ) {
@@ -367,27 +415,84 @@ class WPOG_Facts {
 		} ) );
 	}
 
+	/** Marked HTML as plain text. */
+	public static function plain( $html ) {
+		return html_entity_decode( wp_strip_all_tags( self::spans( (string) $html, true ) ), ENT_QUOTES, 'UTF-8' );
+	}
+
 	/* ------------------------------------------------------------- Writing */
+
+	/**
+	 * The owner's version of a built-in text, or the text itself. Everything a document
+	 * says goes through here, so that everything can be rewritten.
+	 *
+	 * @param string $text  Built-in text in the language of the document.
+	 * @param array  $vars  Values of its {placeholders}, to show them in the editor.
+	 * @param bool   $plain The text goes where HTML is not allowed.
+	 * @param string $about What the text belongs to, when the same words mean something else elsewhere.
+	 */
+	public function phrase( $text, $vars = array(), $plain = false, $about = '' ) {
+		// What is already marked is a fact or a text of its own.
+		if ( null === $this->own || '' === trim( $text ) || ( self::$mark && false !== strpos( $text, self::OPEN ) ) ) {
+			return $text;
+		}
+		$key = '' === $about ? $text : $text . WPOG_Phrases::ABOUT . $about;
+		$out = isset( $this->own[ $key ] ) ? WPOG_Phrases::dress( $this->own[ $key ], $key, $plain ) : $text;
+		if ( ! self::$mark ) {
+			return $out;
+		}
+		$id                        = WPOG_Phrases::id( $key );
+		WPOG_Phrases::$seen[ $id ] = array( 'key' => $key, 'vars' => $vars, 'law' => $this->law, 'plain' => $plain );
+		return self::OPEN . '#' . $id . self::NAMED . $out . self::CLOSE;
+	}
+
+	/** A text of two languages to be put into another one. */
+	public function pick( $it, $en ) {
+		return $this->phrase( WPOG_Language::pick( $it, $en, $this->lang ), array(), true );
+	}
 
 	/**
 	 * Pick the language, fill {placeholders} with escaped values and turn
 	 * [text](target) into links. The two texts are written by us, not input.
 	 */
 	public function t( $it, $en, $vars = array() ) {
-		$text = WPOG_Language::pick( $it, $en, $this->lang );
-		$text = preg_replace_callback( '/\[([^\]]+)\]\(([^)\s]+)\)/u', function ( $m ) {
-			$url = in_array( $m[2], WPOG_Label::TARGETS, true ) ? WPOG_Settings::page_url( $m[2] ) : $m[2];
+		return $this->write( WPOG_Language::pick( $it, $en, $this->lang ), $vars );
+	}
+
+	/** A text whose wording is set by law. Its placeholders are filled in by the caller. */
+	public function fixed( $text, $vars = array() ) {
+		$this->law = true;
+		$text      = self::links( $this->phrase( $text, $vars ) );
+		$this->law = false;
+		return $text;
+	}
+
+	/** Turn [text](target) into links. */
+	private static function links( $text ) {
+		return preg_replace_callback( '/\[([^\]]+)\]\(([^)\s]+)\)/u', function ( $m ) {
+			$own = in_array( $m[2], WPOG_Label::TARGETS, true );
+			$url = $own ? WPOG_Settings::page_url( $m[2] ) : esc_url( $m[2] );
 			if ( ! $url ) {
 				return $m[1];
 			}
-			return $url === $m[2] ? '<a href="' . esc_url( $url ) . '">' . $m[1] . '</a>' : self::page_link( $m[2], $url, $m[1] );
+			return $own ? self::page_link( $m[2], $url, $m[1] ) : '<a href="' . $url . '">' . $m[1] . '</a>';
 		}, $text );
-		$map  = array();
-		foreach ( $vars + $this->common() as $k => $v ) {
+	}
+
+	private function write( $text, $vars = array(), $html = array() ) {
+		$vars += $this->common();
+		$text  = self::links( $this->phrase( $text, $html + $vars ) );
+		$map   = array();
+		foreach ( $vars as $k => $v ) {
 			$map[ '{' . $k . '}' ] = esc_html( $v );
 		}
 		// A company name may already end with a full stop.
-		return preg_replace( '/(?<!\.)\.(' . self::CLOSE . '?)\.(?!\.)/u', '.$1', strtr( $text, $map ) );
+		$text = preg_replace( '/(?<!\.)\.(' . self::CLOSE . '*)\.(?!\.)/u', '.$1', strtr( $text, $map ) );
+		$map  = array();
+		foreach ( $html as $k => $v ) {
+			$map[ '{' . $k . '}' ] = $v;
+		}
+		return $map ? strtr( $text, $map ) : $text;
 	}
 
 	/** Link to a page of this site, recognisable so that its address can be kept up to date. */
@@ -406,20 +511,17 @@ class WPOG_Facts {
 
 	/** Like t(), for values that are already safe HTML. */
 	public function h( $it, $en, $html ) {
-		$map = array();
-		foreach ( $html as $k => $v ) {
-			$map[ '{' . $k . '}' ] = $v;
-		}
-		return strtr( $this->t( $it, $en ), $map );
+		return $this->write( WPOG_Language::pick( $it, $en, $this->lang ), array(), $html );
 	}
 
 	/** Text with a number: array( one, many ) for each language, where {n} is the number. */
 	private function n( $n, $it, $en ) {
-		return WPOG_Language::plural( $n, $it, $en, $this->lang );
+		return str_replace( '{n}', $n, $this->phrase( WPOG_Language::plural_form( $n, $it, $en, $this->lang ), array( 'n' => $n ), true ) );
 	}
 
 	public function p( $it, $en, $vars = array() ) {
-		return '<p>' . $this->t( $it, $en, $vars ) . '</p>';
+		$text = $this->t( $it, $en, $vars );
+		return '' === $text ? '' : '<p>' . $text . '</p>';
 	}
 
 	/** List from ready-made HTML items; empty items are skipped. */
@@ -428,18 +530,31 @@ class WPOG_Facts {
 		return $items ? "<$tag><li>" . implode( '</li><li>', $items ) . "</li></$tag>" : '';
 	}
 
-	/** Terms and descriptions from ready-made HTML; empty descriptions are skipped. */
+	/** The same list with a full stop at the end of the last item instead of its semicolon. */
+	public static function sentence( $items, $tag = 'ul' ) {
+		$items = array_values( array_filter( $items ) );
+		if ( $items ) {
+			$last           = count( $items ) - 1;
+			$items[ $last ] = preg_replace( '/[\s\x{00A0}\x{202F}]*[;.]?(' . self::CLOSE . '*)$/u', '.$1', $items[ $last ], 1 );
+		}
+		return self::ul( $items, $tag );
+	}
+
+	/** Terms and descriptions from ready-made HTML, array( term, text ); rows without a text are skipped. */
 	public static function dl( $rows ) {
 		$html = '';
-		foreach ( array_filter( $rows ) as $term => $text ) {
-			$html .= '<div><dt>' . $term . '</dt><dd>' . $text . '</dd></div>';
+		foreach ( $rows as list( $term, $text ) ) {
+			$html .= $text ? '<div><dt>' . $term . '</dt><dd>' . $text . '</dd></div>' : '';
 		}
 		return $html ? '<dl>' . $html . '</dl>' : '';
 	}
 
 	/** "a, b and c" from plain strings, escaped. */
 	public function join( $items, $or = false ) {
-		$items = array_map( 'esc_html', array_values( array_unique( array_filter( $items ) ) ) );
+		$items = array_map( function ( $item ) {
+			return esc_html( $this->phrase( $item, array(), true ) );
+		}, array_values( array_unique( array_filter( $items ) ) ) );
+		$items = array_filter( $items, 'strlen' );
 		$last  = array_pop( $items );
 		return $items ? implode( ', ', $items ) . ( $or ? $this->t( ' o ', ' or ' ) : $this->t( ' e ', ' and ' ) ) . $last : (string) $last;
 	}
@@ -471,20 +586,32 @@ class WPOG_Facts {
 		return implode( ', ', array_filter( array( $this->p['address'], $city, $this->own_country() ) ) );
 	}
 
+	/** Close a sentence that ends with a name such as "Rossi S.p.A.". */
+	public static function stop( $html ) {
+		return preg_replace( '/\.(' . self::CLOSE . '*)$/u', '$1', $html ) . '.';
+	}
+
 	/** Identity table shared by all documents. */
 	public function identity( $full = false ) {
+		// Without terms of sale the privacy policy is where these details can be read.
+		$full     = $full || ! $this->s['shop'];
 		$it       = 'IT' === $this->regime;
 		$company  = 'company' === $this->p['entity'];
 		$rows     = array(
-			$this->t( 'Nome', 'Name' )                                    => esc_html( $this->company() ),
-			$this->t( $company ? 'Sede legale' : 'Indirizzo', $company ? 'Registered office' : 'Address' ) => $this->p['address'] ? esc_html( $this->address() ) : '',
-			$this->t( 'Partita IVA', 'VAT number' )                       => esc_html( $this->p['vat'] ),
-			$this->t( 'Codice fiscale', $it ? 'Italian tax code' : 'Tax number' ) => esc_html( $this->p['tax_code'] ),
-			$this->t( 'Registro delle imprese', 'Company registration' )  => $full ? esc_html( $this->p['register'] ) : '',
-			$this->t( 'Capitale sociale', 'Share capital' )               => $full ? esc_html( $this->p['share_capital'] ) : '',
-			$this->t( 'Email', 'Email' )                                  => $this->mail(),
-			$this->t( 'PEC', 'Certified email (PEC)' )                    => $this->p['pec'] ? $this->mail( $this->p['pec'] ) : '',
-			$this->t( 'Telefono', 'Phone' )                               => $this->p['phone'] ? '<a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $this->p['phone'] ) ) . '">' . esc_html( $this->p['phone'] ) . '</a>' : '',
+			array( $this->t( 'Nome', 'Name' ), esc_html( $this->company() ) ),
+			array( $this->t( $company ? 'Sede legale' : 'Indirizzo', $company ? 'Registered office' : 'Address' ), $this->p['address'] ? esc_html( $this->address() ) : '' ),
+			array( $this->t( 'Rappresentante legale', 'Legal representative' ), $full && 'person' !== $this->p['entity'] ? esc_html( $this->p['legal_rep'] ) : '' ),
+			array( $this->t( 'Partita IVA', 'VAT number' ), esc_html( $this->p['vat'] ) ),
+			array( $this->t( 'Codice fiscale', $it ? 'Italian tax code' : 'Tax number' ), esc_html( $this->p['tax_code'] ) ),
+			array( $this->t( 'Registro delle imprese', 'Company registration' ), $full ? esc_html( $this->p['register'] ) : '' ),
+			array( $this->t( 'Capitale sociale', 'Share capital' ), $full ? esc_html( $this->p['share_capital'] ) : '' ),
+			array( $this->t( 'Email', 'Email' ), $this->mail() ),
+			array( $this->t( 'PEC', 'Certified email (PEC)' ), $this->p['pec'] ? $this->mail( $this->p['pec'] ) : '' ),
+			array( $this->t( 'Telefono', 'Phone' ), $this->p['phone'] ? '<a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $this->p['phone'] ) ) . '">' . esc_html( $this->p['phone'] ) . '</a>' : '' ),
+			array( $this->t( 'Autorità che vigila sulla nostra attività', 'Authority that supervises our business' ), $full ? esc_html( $this->p['supervisor'] ) : '' ),
+			array( $this->t( 'Titolo professionale e Paese che lo ha rilasciato', 'Professional title and country that granted it' ), $full ? esc_html( $this->p['profession_title'] ) : '' ),
+			array( $this->t( 'Ordine o albo professionale', 'Professional body' ), $full ? esc_html( $this->p['profession_body'] ) : '' ),
+			array( $this->t( 'Norme professionali', 'Professional rules' ), $full && $this->p['profession_rules'] ? '<a href="' . esc_url( $this->p['profession_rules'] ) . '">' . esc_html( preg_replace( '~^https?://(www\.)?|/$~', '', $this->p['profession_rules'] ) ) . '</a>' : '' ),
 		);
 		return self::dl( $rows );
 	}
@@ -541,7 +668,7 @@ class WPOG_Facts {
 			return '';
 		}
 		$host = preg_replace( '/^www\./', '', wp_parse_url( $map[ $c ][1], PHP_URL_HOST ) );
-		return esc_html( $map[ $c ][0] ) . ' (<a href="' . esc_url( $map[ $c ][1] ) . '">' . esc_html( $host ) . '</a>)';
+		return $this->write( $map[ $c ][0] . ' ([' . $host . '](' . $map[ $c ][1] . '))' );
 	}
 
 	/** Country where the owner is established. */
@@ -550,6 +677,10 @@ class WPOG_Facts {
 	}
 
 	public function country_name( $code ) {
+		return $this->phrase( $this->country_label( $code ), array(), true );
+	}
+
+	private function country_label( $code ) {
 		$code  = strtoupper( $code );
 		$names = self::countries( $this->lang );
 		if ( isset( $names[ $code ] ) ) {

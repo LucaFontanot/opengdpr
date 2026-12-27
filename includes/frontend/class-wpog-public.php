@@ -17,6 +17,7 @@ class WPOG_Public {
 		add_filter( 'wpog_texts_catalog', array( __CLASS__, 'texts' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ), 5 );
 		add_filter( 'script_loader_tag', array( __CLASS__, 'script_tag' ), 10, 2 );
+		add_filter( 'wp_preload_resources', array( __CLASS__, 'preload' ) );
 		add_shortcode( 'wpog_settings', array( __CLASS__, 'settings_shortcode' ) );
 		add_shortcode( 'wpog_cookie_table', array( __CLASS__, 'table_shortcode' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'prepare_preview' ), 0 );
@@ -76,6 +77,18 @@ class WPOG_Public {
 		return WPOG_PLUGIN_URL . 'assets/public/' . ( $use ? $min : $file );
 	}
 
+	private static function css_url() {
+		return add_query_arg( 'ver', WPOG_VERSION, self::asset( 'consent.css' ) );
+	}
+
+	/** The script asks for this file: a hint in the page saves a round trip before the banner. */
+	public static function preload( $list ) {
+		if ( wp_script_is( 'wpog-consent', 'enqueued' ) ) {
+			$list[] = array( 'href' => self::css_url(), 'as' => 'style' );
+		}
+		return $list;
+	}
+
 	/** JSON that cannot end the script element it is printed in. */
 	public static function json( $data ) {
 		return wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
@@ -112,14 +125,26 @@ class WPOG_Public {
 			$services = array_merge( $services, self::sample_services( $locale ) );
 			$cats     = WPOG_Schema::CATEGORIES;
 		}
+		// The built-in message names third parties only where there are some.
+		$others = array_filter( $services, function ( $s ) {
+			return 'necessary' !== $s['category'] && empty( $s['own'] );
+		} );
+		if ( ! $others && WPOG_Texts::builtin( 'banner_message', WPOG_Language::code( $locale ) ) === $texts['banner_message'] ) {
+			$texts['banner_message'] = WPOG_Language::pick(
+				'Usiamo cookie e strumenti simili necessari al sito. Con il tuo consenso ne usiamo altri per {purposes}. Se chiudi questo avviso o rifiuti, restano attivi solo quelli necessari. Puoi cambiare idea quando vuoi.',
+				'We use cookies and similar tools that the site needs. With your consent we use others for {purposes}. If you close this notice or refuse, only the necessary ones are used. You can change your mind at any time.',
+				$locale
+			);
+		}
 		return apply_filters( 'wpog_public_config', array(
 			'cookie'     => WPOG_Consent::COOKIE_NAME,
 			'version'    => (string) $g['policy_version'],
 			'days'       => WPOG_Consent::duration(),
 			'endpoint'   => rest_url( WPOG_REST::NS . '/consent' ),
-			'css'        => add_query_arg( 'ver', WPOG_VERSION, self::asset( 'consent.css' ) ),
+			'css'        => self::css_url(),
 			'customCss'  => WPOG_Design::custom_css(),
 			'lang'       => str_replace( '_', '-', $locale ),
+			'and'        => WPOG_Language::pick( ' e ', ' and ', $locale ),
 			'auto'       => ! self::is_excluded( $g['excluded_pages'] ),
 			'legal'      => ! $preview && self::is_legal_page(),
 			'reload'     => (bool) $g['reload_on_change'],
@@ -155,10 +180,8 @@ class WPOG_Public {
 			}
 		}
 		// The administrator's own code is refused or allowed like any other service.
-		foreach ( WPOG_Scripts::all() as $s ) {
-			if ( $s['active'] ) {
-				$out[ $s['id'] ] = array( 'slug' => $s['id'], 'name' => $s['name'] ? $s['name'] : WPOG_Settings::site_name(), 'provider' => '', 'category' => $s['category'], 'purpose' => '', 'url' => '', 'cookies' => array() );
-			}
+		foreach ( WPOG_Scripts::running() as $s ) {
+			$out[ $s['id'] ] = array( 'slug' => $s['id'], 'name' => $s['name'] ? $s['name'] : WPOG_Settings::site_name(), 'provider' => '', 'category' => $s['category'], 'purpose' => '', 'url' => '', 'cookies' => array() );
 		}
 		return array_values( $out );
 	}
@@ -171,6 +194,7 @@ class WPOG_Public {
 			'category' => $s['category'],
 			'purpose'  => WPOG_Services::purpose( $s, $locale ),
 			'url'      => esc_url_raw( $s['privacy_url'], array( 'http', 'https' ) ),
+			'own'      => empty( $s['first_party'] ) ? 0 : 1,
 			'found'    => isset( $s['source'] ) && 'page' === $s['source'] ? 1 : 0,
 			'cookies'  => array(),
 		);

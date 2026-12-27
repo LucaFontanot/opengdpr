@@ -57,7 +57,7 @@ class WPOG_Document_Terms {
 			'business'  => $f->p( 'Vendiamo solo a chi acquista per la propria attività professionale o imprenditoriale. Le norme a tutela dei consumatori, compreso il diritto di recesso, non si applicano a questi acquisti.', 'We sell only to customers buying for their trade, business or profession. Consumer protection rules, including the right of withdrawal, do not apply to these purchases.' ),
 			'both'      => $f->p( 'Vendiamo sia a consumatori sia a professionisti e imprese. È consumatore chi acquista per scopi estranei alla propria attività professionale o imprenditoriale: le parti che riguardano il recesso e la garanzia dei consumatori valgono solo per lui.', 'We sell both to consumers and to businesses. A consumer is anyone buying for purposes outside their trade, business or profession: the parts on withdrawal and on consumer guarantees apply only to them.' ),
 		);
-		return $f->p( 'Queste condizioni regolano tutti gli acquisti fatti su {site}. Per ogni ordine vale la versione pubblicata nel momento in cui lo invii; puoi salvarla o stamparla da questa pagina.', 'These terms govern all purchases made on {site}. Each order is subject to the version published when you place it; you can save or print it from this page.' )
+		return $f->p( 'Queste condizioni regolano tutti gli acquisti fatti su {site}. Per ogni ordine vale la versione pubblicata nel momento in cui lo invii; puoi salvarla o stamparla da questa pagina. Le versioni precedenti sono disponibili su richiesta.', 'These terms govern all purchases made on {site}. Each order is subject to the version published when you place it; you can save or print it from this page. Earlier versions are available on request.' )
 			. $who[ $f->p['sells_to'] ]
 			. ( 'only_adults' === $f->p['minors']
 				? $f->p( 'Per acquistare devi essere maggiorenne. Possiamo chiederti di confermarlo durante l’ordine e, quando la legge lo richiede, alla consegna.', 'You must be of legal age to buy. We may ask you to confirm this when ordering and, where the law requires it, on delivery.' )
@@ -80,10 +80,10 @@ class WPOG_Document_Terms {
 			$f->t( 'Al checkout inserisci i dati richiesti e scegli il pagamento' . ( $f->sells( 'physical' ) ? ' e la consegna' : '' ) . '.', 'At checkout enter the required details and choose a payment method' . ( $f->sells( 'physical' ) ? ' and a delivery option' : '' ) . '.' ),
 			$f->t( 'Controlla il riepilogo con prezzo totale e costi. Fino a questo momento puoi correggere i dati, modificare il carrello o abbandonare l’ordine.', 'Check the summary with the total price and costs. Until this point you can correct your details, change the cart or abandon the order.' ),
 			$f->t( 'Con il pulsante finale invii l’ordine e ti impegni a pagare.', 'With the final button you place the order and undertake to pay.' ),
-			$f->t( 'Ricevi un’email con il riepilogo dell’ordine.', 'You receive an email with a summary of your order.' ),
+			$f->t( 'Ricevi subito un’email che conferma la ricezione dell’ordine e ne riporta il riepilogo.', 'You immediately receive an email confirming that we received your order, with a summary.' ),
 		), 'ol' ) . $f->p(
-			'Il contratto è concluso quando ricevi la nostra conferma d’ordine. Possiamo non accettare un ordine se il pagamento non va a buon fine, se l’articolo non è disponibile, se c’è un errore evidente di prezzo o un fondato sospetto di frode: in questi casi ti avvisiamo e, se hai già pagato, ti rimborsiamo tutto senza ritardo.',
-			'The contract is concluded when you receive our order confirmation. We may decline an order if payment fails, if the item is unavailable, if there is an obvious pricing error or a well-founded suspicion of fraud: in these cases we tell you and, if you have already paid, refund you in full without delay.'
+			'Il contratto è concluso quando ti confermiamo per email che accettiamo l’ordine o, se avviene prima, quando ti comunichiamo la spedizione o ti diamo accesso a ciò che hai comprato. Possiamo non accettare un ordine se il pagamento non va a buon fine, se l’articolo non è disponibile, se c’è un errore evidente di prezzo o un fondato sospetto di frode: in questi casi ti avvisiamo e, se hai già pagato, ti rimborsiamo tutto senza ritardo.',
+			'The contract is concluded when we confirm by email that we accept your order or, if earlier, when we tell you it has been shipped or give you access to what you bought. We may decline an order if payment fails, if the item is unavailable, if there is an obvious pricing error or a well-founded suspicion of fraud: in these cases we tell you and, if you have already paid, refund you in full without delay.'
 		) . $f->p(
 			'Conserviamo i dati dell’ordine nei nostri sistemi' . ( $f->s['accounts'] ? ' e, se hai un account, puoi rivederli nella tua area personale' : '' ) . '. La conferma via email è la tua copia: conservala. Il contratto si conclude nella lingua in cui leggi il sito durante l’acquisto.',
 			'We keep order details in our systems' . ( $f->s['accounts'] ? ' and, if you have an account, you can view them in your personal area' : '' ) . '. The confirmation email is your copy: please keep it. The contract is concluded in the language in which you read the site when buying.'
@@ -96,7 +96,8 @@ class WPOG_Document_Terms {
 			: $f->p( 'I prezzi sono in {currency}. Imposte, costi di consegna e ogni altra spesa sono indicati nel riepilogo prima dell’invio dell’ordine.', 'Prices are in {currency}. Taxes, delivery costs and any other charge are shown in the summary before you place the order.', array( 'currency' => self::currency( $f ) ) );
 		$abroad = $f->sells( 'physical' ) && self::beyond_home_market( $f )
 			? $f->p( 'Per le consegne fuori dal mercato in cui abbiamo sede possono essere dovuti dazi o imposte d’importazione nel Paese di destinazione. Se conosciamo l’importo lo indichiamo prima dell’ordine.', 'For deliveries outside the market where we are based, customs duties or import taxes may be due in the destination country. If we know the amount, we state it before you order.' ) : '';
-		return $tax . $f->p( 'Possiamo cambiare i prezzi in ogni momento, ma per il tuo ordine vale quello mostrato quando lo invii.', 'We may change prices at any time, but your order is subject to the price shown when you place it.' ) . $abroad;
+		return $tax . $f->p( 'Possiamo cambiare i prezzi in ogni momento, ma per il tuo ordine vale quello mostrato quando lo invii.', 'We may change prices at any time, but your order is subject to the price shown when you place it.' ) . $abroad
+			. ( $f->p['automated'] ? $f->p( 'Se un prezzo è stato personalizzato con mezzi automatici lo indichiamo accanto al prezzo, prima dell’ordine.', 'If a price has been personalised by automated means we say so next to the price, before you order.' ) : '' );
 	}
 
 	private static function currency( WPOG_Facts $f ) {
@@ -122,7 +123,7 @@ class WPOG_Document_Terms {
 			: $f->p( 'I metodi di pagamento accettati sono indicati al checkout.', 'The accepted payment methods are shown at checkout.' );
 		$notes = array();
 		if ( isset( $g['bacs'] ) ) {
-			$notes[] = $f->t( 'Con il bonifico, l’ordine viene lavorato quando riceviamo l’accredito. Trovi le coordinate nella conferma d’ordine.', 'If you pay by bank transfer, we process the order once we receive the funds. The bank details are in your order confirmation.' );
+			$notes[] = $f->t( 'Con il bonifico, l’ordine viene lavorato quando riceviamo l’accredito. Le coordinate sono nell’email con il riepilogo dell’ordine.', 'If you pay by bank transfer, we process the order once we receive the funds. The bank details are in the email with your order summary.' );
 		}
 		if ( isset( $g['cod'] ) && $f->sells( 'physical' ) ) {
 			$notes[] = $f->t( 'Con il pagamento alla consegna, paghi quando ricevi il pacco. Se è previsto un costo aggiuntivo lo vedi nel riepilogo.', 'If you pay on delivery, you pay when you receive the parcel. Any extra cost is shown in the summary.' );
@@ -150,7 +151,7 @@ class WPOG_Document_Terms {
 		$it = 'IT' === $f->regime;
 		return $where . $when . '<p>' . $f->t(
 			'Consegniamo comunque entro 30 giorni dalla conclusione del contratto, salvo che abbiamo concordato con te un termine diverso' . ( $it ? ' (art. 61 del Codice del consumo)' : '' ) . '.',
-			'In any case we deliver within 30 days of the contract being concluded, unless we have agreed a different time with you' . ( $it ? ' (section 61 of the Italian Consumer Code)' : '' ) . '.'
+			'In any case we deliver within 30 days of the contract being concluded, unless we have agreed a different time with you' . ( $it ? ' (Article 61 of the Italian Consumer Code)' : '' ) . '.'
 		) . ' ' . $f->t(
 			'Se il termine non viene rispettato puoi concederci un tempo supplementare adeguato; se passa anche quello, puoi sciogliere il contratto e riavere tutto quello che hai pagato. Puoi farlo subito se la data era essenziale per te e ce l’avevi detto, o se rifiutiamo di consegnare.',
 			'If we miss the deadline you can give us an appropriate additional period; if that passes too, you can end the contract and get back everything you paid. You can do so straight away if the date was essential to you and you had told us, or if we refuse to deliver.'
@@ -179,8 +180,8 @@ class WPOG_Document_Terms {
 
 	private static function subscriptions( WPOG_Facts $f ) {
 		return $f->p(
-			'Prima dell’ordine indichiamo il prezzo per ogni periodo di fatturazione, la durata minima se prevista e le condizioni di rinnovo. Puoi disdire in ogni momento dalla tua area personale o scrivendoci: la disdetta vale dalla fine del periodo già pagato. La disdetta è diversa dal recesso, che puoi esercitare nei primi 14 giorni.',
-			'Before you order we state the price for each billing period, any minimum term and the renewal conditions. You can cancel the subscription at any time from your personal area or by writing to us: it ends when the period already paid for expires. This is different from the right to change your mind, which you can use in the first 14 days.'
+			'Prima dell’ordine indichiamo il prezzo per ogni periodo di fatturazione, la durata minima se prevista e le condizioni di rinnovo. Puoi inviare la disdetta in ogni momento' . ( $f->s['accounts'] ? ', dalla tua area personale o ai nostri recapiti' : ' ai nostri recapiti' ) . '. L’abbonamento termina alla fine del periodo già pagato oppure, se è prevista una durata minima, alla fine di quella. La disdetta è diversa dal recesso, che puoi esercitare nei primi 14 giorni.',
+			'Before you order we state the price for each billing period, any minimum term and the renewal conditions. You can send us your cancellation at any time' . ( $f->s['accounts'] ? ', from your personal area or using our contact details' : ' using our contact details' ) . '. The subscription ends when the period already paid for expires or, if there is a minimum term, at the end of that term. This is different from the right to change your mind, which you can use in the first 14 days.'
 		);
 	}
 
@@ -193,13 +194,14 @@ class WPOG_Document_Terms {
 		if ( WPOG_Documents::is_placed( 'withdrawal' ) ) {
 			return $html . $f->p( 'Informazioni complete e modulo tipo sono nella pagina sul [diritto di recesso](withdrawal).', $uk ? 'Full information and the model form are on the page about your [right to cancel](withdrawal).' : 'Full information and the model form are on the page about the [right of withdrawal](withdrawal).' );
 		}
+		$model = WPOG_Document_Withdrawal::official( $f );
+		$html .= $model ? '<h3>' . $f->t( 'Istruzioni ufficiali sul recesso', 'Official instructions on withdrawal' ) . '</h3>' . $model : '';
 		return $html . '<h3>' . $f->t( 'Modulo di recesso tipo', $uk ? 'Model cancellation form' : 'Model withdrawal form' ) . '</h3>' . WPOG_Document_Withdrawal::form( $f );
 	}
 
 	private static function guarantee( WPOG_Facts $f ) {
 		$html  = '';
 		$goods = $f->sells( 'physical' );
-		$other = $f->sells( 'digital' ) || $f->sells( 'services' ) || $f->sells( 'subscriptions' );
 		if ( 'UK' === $f->regime ) {
 			$html = $f->p(
 				'Ciò che vendiamo deve essere di qualità soddisfacente, adatto allo scopo e conforme alla descrizione, come prevede il Consumer Rights Act 2015.',
@@ -212,35 +214,18 @@ class WPOG_Document_Terms {
 					$f->t( 'Nei primi sei mesi si presume che il difetto ci fosse già alla consegna. Puoi far valere i tuoi diritti fino a sei anni in Inghilterra, Galles e Irlanda del Nord e cinque in Scozia.', 'In the first six months the fault is presumed to have been there on delivery. You can bring a claim for up to six years in England, Wales and Northern Ireland, and five in Scotland.' ),
 				) );
 			}
-			if ( $other ) {
-				$html .= $f->p( 'Se un contenuto digitale è difettoso hai diritto alla riparazione o alla sostituzione. Se un servizio non è svolto con cura e competenza ragionevoli puoi chiederci di ripeterlo o avere una riduzione del prezzo.', 'If digital content is faulty you are entitled to a repair or replacement. If a service is not carried out with reasonable care and skill you can ask us to repeat it or get a price reduction.' );
+			if ( $f->sells( 'digital' ) ) {
+				$html .= $f->p( 'Se un contenuto digitale è difettoso hai diritto alla riparazione o alla sostituzione.', 'If digital content is faulty you are entitled to a repair or replacement.' );
+			}
+			if ( $f->sells( 'services' ) || $f->sells( 'subscriptions' ) ) {
+				$html .= $f->p( 'Se un servizio non è svolto con cura e competenza ragionevoli puoi chiederci di ripeterlo o avere una riduzione del prezzo.', 'If a service is not carried out with reasonable care and skill you can ask us to repeat it or get a price reduction.' );
 			}
 			return $html . self::claim( $f );
 		}
 
-		$it = 'IT' === $f->regime;
-		if ( $goods ) {
-			$html .= $f->p(
-				'I prodotti sono coperti dalla garanzia legale di conformità per i difetti che si manifestano entro due anni dalla consegna' . ( $it ? ' (artt. 128 e seguenti del Codice del consumo).' : ', salvo periodi più lunghi previsti dalla legge del tuo Paese.' ),
-				'Products are covered by the legal guarantee of conformity for defects that appear within two years of delivery' . ( $it ? ' (sections 128 and following of the Italian Consumer Code).' : ', unless the law of your country provides for a longer period.' )
-			) . $f->p(
-				'Se un prodotto è difettoso o non corrisponde alla descrizione puoi scegliere tra riparazione e sostituzione, gratuite, salvo che il rimedio scelto sia impossibile o sproporzionato. Se non provvediamo in tempi ragionevoli o il difetto si ripresenta, puoi chiedere una riduzione del prezzo o sciogliere il contratto e avere il rimborso.',
-				'If a product is defective or does not match its description you can choose between repair and replacement, free of charge, unless the remedy chosen is impossible or disproportionate. If we do not act within a reasonable time or the defect returns, you can ask for a price reduction or end the contract and be refunded.'
-			);
-			if ( $it ) {
-				$html .= $f->p(
-					'Se scegli la riparazione, per i contratti conclusi dal 31 luglio 2026 la garanzia si prolunga una sola volta di dodici mesi. L’azione si prescrive in ogni caso ventisei mesi dopo la consegna, salvo questo prolungamento.',
-					'If you choose repair, for contracts concluded from 31 July 2026 the guarantee is extended once by twelve months. Legal action is in any case time-barred twenty-six months after delivery, except for this extension.'
-				);
-			}
-		}
-		if ( $other ) {
-			$html .= $f->p(
-				'Anche i contenuti e i servizi digitali devono essere conformi al contratto' . ( $it ? ' (artt. 135-octies e seguenti del Codice del consumo)' : '' ) . '. Se non lo sono, puoi chiedere che vengano corretti senza spese e, se non è possibile o non avviene in tempi ragionevoli, avere una riduzione del prezzo o sciogliere il contratto.',
-				'Digital content and digital services must also conform to the contract' . ( $it ? ' (sections 135-octies and following of the Italian Consumer Code)' : '' ) . '. If they do not, you can ask for them to be put right free of charge and, if that is impossible or does not happen within a reasonable time, have a price reduction or end the contract.'
-			);
-		}
-		return $html . self::claim( $f );
+		$html = ( $goods ? WPOG_National::goods( $f ) : '' ) . ( $f->sells( 'digital' ) ? WPOG_National::digital( $f ) : '' );
+		// This guarantee does not cover plain services: their quality is in the section about them.
+		return $html ? $html . self::claim( $f ) : '';
 	}
 
 	private static function claim( WPOG_Facts $f ) {
@@ -264,18 +249,9 @@ class WPOG_Document_Terms {
 	}
 
 	private static function support( WPOG_Facts $f ) {
-		$html = '<p>' . $f->h( 'Se qualcosa non va, contattaci {contact}. Indica il numero d’ordine e descrivi il problema: ti rispondiamo il prima possibile.', 'If something goes wrong, contact us {contact}. Give the order number and describe the problem: we will reply as soon as possible.', array( 'contact' => $f->write_to() ) ) . '</p>';
-		if ( ! $f->to_consumers() ) {
-			return $html;
-		}
-		$adr = $f->p['adr_name'];
-		if ( $adr ) {
-			$name  = $f->p['adr_url'] ? '<a href="' . esc_url( $f->p['adr_url'] ) . '">' . esc_html( $adr ) . '</a>' : esc_html( $adr );
-			$html .= '<p>' . $f->h( 'Se non troviamo una soluzione, puoi rivolgerti all’organismo di risoluzione alternativa delle controversie a cui aderiamo: {body}. Puoi comunque rivolgerti al giudice.', 'If we cannot find a solution, you can turn to the alternative dispute resolution body we have joined: {body}. You can still go to court.', array( 'body' => $name ) ) . '</p>';
-		} else {
-			$html .= $f->p( 'Se non troviamo una soluzione, puoi proporre di rivolgerci a un organismo di risoluzione alternativa delle controversie (ADR). Se un reclamo resta irrisolto ti comunichiamo, per iscritto, se accettiamo di farlo e a quale organismo. Puoi comunque rivolgerti al giudice.', 'If we cannot find a solution, you can propose that we turn to an alternative dispute resolution (ADR) body. If a complaint remains unresolved we tell you in writing whether we agree to do so and which body to use. You can still go to court.' );
-		}
-		return $html;
+		return '<p>' . $f->h( 'Se qualcosa non va, contattaci {contact}. Indica il numero d’ordine e descrivi il problema.', 'If something goes wrong, contact us {contact}. Give the order number and describe the problem.', array( 'contact' => $f->write_to() ) ) . ' ' . WPOG_National::reply_time( $f ) . '</p>'
+			. ( $f->to_consumers() ? WPOG_National::out_of_court( $f ) : '' )
+			. ( $f->p['accessibility_url'] ? '<p>' . $f->h( 'Come rendiamo accessibile il sito, e come segnalarci un problema, è spiegato nella {link}.', 'How we make this site accessible, and how to report a problem, is explained on the {link}.', array( 'link' => '<a href="' . esc_url( $f->p['accessibility_url'] ) . '">' . $f->t( 'pagina sull’accessibilità', 'accessibility page' ) . '</a>' ) ) . '</p>' : '' );
 	}
 
 	private static function liability( WPOG_Facts $f ) {
@@ -288,12 +264,17 @@ class WPOG_Document_Terms {
 	private static function law( WPOG_Facts $f ) {
 		$b2c = $f->to_consumers();
 		if ( 'UK' === $f->regime ) {
-			$html = $f->p( 'Il contratto è regolato dal diritto di Inghilterra e Galles.', 'The contract is governed by the law of England and Wales.' );
-			return $html . ( $b2c ? $f->p( 'Se vivi in Scozia o in Irlanda del Nord puoi rivolgerti anche ai tribunali di quei territori. Se vivi in un altro Paese verso cui vendiamo, conservi le tutele inderogabili della tua legge e puoi rivolgerti ai tuoi tribunali.', 'If you live in Scotland or Northern Ireland you can also bring proceedings in the courts there. If you live in another country we sell to, you keep the mandatory protection of your own law and can use your local courts.' ) : '' );
+			$laws = array(
+				'england'  => $f->p( 'Il contratto è regolato dal diritto di Inghilterra e Galles.', 'The contract is governed by the law of England and Wales.' ),
+				'scotland' => $f->p( 'Il contratto è regolato dal diritto della Scozia.', 'The contract is governed by the law of Scotland.' ),
+				'ni'       => $f->p( 'Il contratto è regolato dal diritto dell’Irlanda del Nord.', 'The contract is governed by the law of Northern Ireland.' ),
+			);
+			$html = isset( $laws[ $f->p['uk_law'] ] ) ? $laws[ $f->p['uk_law'] ] : $f->p( 'Il contratto è regolato dalla legge del territorio del Regno Unito in cui abbiamo sede.', 'The contract is governed by the law of the part of the United Kingdom where we are established.' );
+			return $html . ( $b2c ? $f->p( 'Puoi rivolgerti anche ai tribunali della parte del Regno Unito in cui vivi. Se vivi in un altro Paese verso cui vendiamo, conservi le tutele inderogabili della tua legge e puoi rivolgerti ai tuoi tribunali.', 'You can also bring proceedings in the courts of the part of the United Kingdom where you live. If you live in another country we sell to, you keep the mandatory protection of your own law and can use your local courts.' ) : '' );
 		}
 		if ( 'IT' === $f->regime ) {
 			$html = $f->p( 'Il contratto è regolato dalla legge italiana.', 'The contract is governed by Italian law.' );
-			return $html . ( $b2c ? $f->p( 'Se sei un consumatore, per ogni controversia è competente il giudice del luogo in cui hai la residenza o il domicilio in Italia (art. 66-bis del Codice del consumo). Se vivi in un altro Paese dell’Unione europea conservi le tutele inderogabili della tua legge e puoi rivolgerti ai tribunali del tuo Paese.', 'If you are a consumer, the competent court for any dispute is that of your place of residence or domicile in Italy (section 66-bis of the Italian Consumer Code). If you live in another EU country you keep the mandatory protection of your own law and can go to the courts of your country.' ) : '' );
+			return $html . ( $b2c ? $f->p( 'Se sei un consumatore, per ogni controversia è competente il giudice del luogo in cui hai la residenza o il domicilio in Italia (art. 66-bis del Codice del consumo). Se vivi in un altro Paese dell’Unione europea conservi le tutele inderogabili della tua legge e puoi rivolgerti ai tribunali del tuo Paese.', 'If you are a consumer, the competent court for any dispute is that of your place of residence or domicile in Italy (Article 66-bis of the Italian Consumer Code). If you live in another EU country you keep the mandatory protection of your own law and can go to the courts of your country.' ) : '' );
 		}
 		$html = $f->p( 'Il contratto è regolato dalla legge del Paese in cui abbiamo sede ({country}).', 'The contract is governed by the law of the country where we are established ({country}).', array( 'country' => $f->own_country() ) );
 		return $html . ( $b2c ? $f->p( 'Se sei un consumatore conservi le tutele inderogabili della legge del Paese in cui vivi e puoi rivolgerti ai suoi tribunali.', 'If you are a consumer you keep the mandatory protection of the law of the country where you live and can go to its courts.' ) : '' );

@@ -35,7 +35,8 @@ class WPOG_Logger {
             policy_version VARCHAR(20),
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             KEY consent_id (consent_id),
-            KEY consent_date (consent_date)
+            KEY consent_date (consent_date),
+            KEY action (action)
         ) {$charset_collate};";
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -130,9 +131,13 @@ class WPOG_Logger {
         if ( $days <= 0 ) {
             return;
         }
-        $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE consent_date < (NOW() - INTERVAL %d DAY)', self::table_name(), $days ) );
+        // In pieces, so that visitors can go on writing while a long log is shortened.
+        do {
+            $gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE consent_date < (NOW() - INTERVAL %d DAY) LIMIT 5000', self::table_name(), $days ) );
+        } while ( 5000 === $gone );
     }
 
+    /** With 'before' (the last row of the page before) nothing is counted or skipped: for exports. */
     public static function query( $args = array() ) {
         global $wpdb;
         $defaults = array(
@@ -141,6 +146,7 @@ class WPOG_Logger {
             'action'   => '',
             'per_page' => 50,
             'page'     => 1,
+            'before'   => null,
         );
         $args = array_merge( $defaults, $args );
         $where = array( '1=1' );
@@ -157,6 +163,10 @@ class WPOG_Logger {
             $where[] = 'action = %s';
             $params[] = $args['action'];
         }
+        if ( $args['before'] ) {
+            $where[] = '( consent_date < %s OR ( consent_date = %s AND id < %d ) )';
+            array_push( $params, $args['before']->consent_date, $args['before']->consent_date, $args['before']->id );
+        }
         $where_sql = implode( ' AND ', $where );
 
         $per_page = max( 1, (int) $args['per_page'] );
@@ -164,8 +174,8 @@ class WPOG_Logger {
         $offset   = ( $page - 1 ) * $per_page;
 
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter -- the conditions are the literals above, each with its placeholders and values.
-        $total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where_sql}", $params ) );
-        $rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where_sql} ORDER BY consent_date DESC LIMIT %d OFFSET %d", array_merge( $params, array( $per_page, $offset ) ) ) );
+        $total = $args['before'] ? 0 : (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where_sql}", $params ) );
+        $rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where_sql} ORDER BY consent_date DESC, id DESC LIMIT %d OFFSET %d", array_merge( $params, array( $per_page, $offset ) ) ) );
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
         return array( 'rows' => $rows, 'total' => $total );

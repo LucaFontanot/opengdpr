@@ -60,11 +60,9 @@
 
 	const purposes = () => {
 		const list = optional().map( ( c ) => C.texts[ 'purpose_' + c ] ).filter( Boolean );
-		try {
-			return new Intl.ListFormat( C.lang, { type: 'conjunction' } ).format( list );
-		} catch ( e ) {
-			return list.join( ', ' );
-		}
+		// Intl.ListFormat takes tens of milliseconds the first time.
+		const last = list.pop();
+		return list.length ? list.join( ', ' ) + C.and + last : last || '';
 	};
 
 	const t = ( key, vars ) => {
@@ -549,12 +547,12 @@
 				W.scrollBy( { top: Math.min( r.bottom - n.top + 16, Math.max( 0, r.top - 16 ) ), behavior: 'instant' } );
 			}
 		};
+		// It also runs once by itself, before the notice is painted.
 		const watch = new ResizeObserver( fit );
 		watch.observe( banner );
 		watch.observe( D.body );
 		W.addEventListener( 'resize', fit );
 		D.addEventListener( 'focusin', clear );
-		fit();
 		freeRoom = () => {
 			watch.disconnect();
 			W.removeEventListener( 'resize', fit );
@@ -686,7 +684,8 @@
 							showLauncher( true );
 						} ) ) ) ) );
 	};
-	const embeds = () => D.querySelectorAll( '.wpog-embed[data-wpog-category],.wpog-embed[data-wpog-service]' ).forEach( embed );
+	const EMBED = '.wpog-embed[data-wpog-category],.wpog-embed[data-wpog-service]';
+	const embeds = ( from = D ) => from.querySelectorAll( EMBED ).forEach( embed );
 
 	/* ---------- Public API ---------- */
 
@@ -728,11 +727,15 @@
 			}
 		} );
 		embeds();
-		new MutationObserver( ( list ) => {
-			if ( list.some( ( m ) => m.addedNodes.length ) ) {
-				embeds();
+		// Only what was added: pages with chats and sliders change all the time.
+		new MutationObserver( ( list ) => list.forEach( ( m ) => m.addedNodes.forEach( ( n ) => {
+			if ( 1 === n.nodeType && n.isConnected ) {
+				if ( n.matches( EMBED ) ) {
+					embed( n );
+				}
+				embeds( n );
 			}
-		} ).observe( D.body, { childList: true, subtree: true } );
+		} ) ) ).observe( D.body, { childList: true, subtree: true } );
 
 		return ready.then( () => {
 			if ( C.preview ) {

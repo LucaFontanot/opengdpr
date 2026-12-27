@@ -21,6 +21,8 @@ require_once __DIR__ . '/class-wpog-request-form.php';
 class WPOG_Requests {
 
 	const RIGHTS   = array( 'access', 'rectification', 'erasure', 'restriction', 'portability', 'objection', 'withdraw_consent', 'automated' );
+	/** Offered only by owners in the United Kingdom (s. 164A Data Protection Act 2018). */
+	const COMPLAINT = 'complaint';
 	const CHANNELS = array( 'web', 'account', 'email', 'phone', 'letter', 'person', 'other' );
 	const OPEN     = array( 'new', 'in_progress', 'extended' );
 
@@ -76,6 +78,16 @@ class WPOG_Requests {
 			'withdrawal_status'       => array( 'bool', 0 ),
 		);
 		return $groups;
+	}
+
+	/** What people can choose in the form. The duty to accept complaints is not a setting. */
+	public static function types() {
+		$types = (array) WPOG_Settings::get( 'requests', 'types' );
+		return self::takes_complaints() ? array_merge( $types, array( self::COMPLAINT ) ) : $types;
+	}
+
+	private static function takes_complaints() {
+		return 'GB' === strtoupper( (string) WPOG_Settings::get( 'profile', 'country' ) );
 	}
 
 	public static function texts( $catalog ) {
@@ -272,11 +284,18 @@ class WPOG_Requests {
 		return substr( $out, 0, 4 ) . '-' . substr( $out, 4 );
 	}
 
-	/** One month for data rights (art. 12(3) GDPR), fourteen days to refund a withdrawal. */
+	/**
+	 * One month for data rights (art. 12(3) GDPR), fourteen days to refund a withdrawal,
+	 * thirty days to acknowledge a complaint, which are not longer at a weekend.
+	 */
 	public static function due( $type, $received_at, $extended = false ) {
-		$due = 'withdrawal' === $type
-			? WPOG_Request_Dates::add_days( $received_at, 14 )
-			: WPOG_Request_Dates::add_months( $received_at, $extended ? 3 : 1 );
+		if ( 'withdrawal' === $type ) {
+			$due = WPOG_Request_Dates::add_days( $received_at, 14 );
+		} elseif ( self::COMPLAINT === $type ) {
+			$due = gmdate( 'Y-m-d H:i:s', strtotime( $received_at . ' UTC' ) + 30 * DAY_IN_SECONDS );
+		} else {
+			$due = WPOG_Request_Dates::add_months( $received_at, $extended ? 3 : 1 );
+		}
 		/** UTC datetime by which a request must be answered. */
 		return apply_filters( 'wpog_request_due', $due, $type, $received_at, $extended );
 	}
@@ -374,7 +393,7 @@ class WPOG_Requests {
 			$vars   = self::vars( $row, $l );
 			$blocks = array(
 				array( 'p', WPOG_Request_Mail::text( 'em_hello', $l, $vars ) ),
-				array( 'p', WPOG_Request_Mail::text( 'em_ack_b', $l, $vars ) ),
+				array( 'p', WPOG_Request_Mail::text( self::COMPLAINT === $row['type'] ? 'em_ack_complaint' : 'em_ack_b', $l, $vars ) ),
 				array( 'facts', $facts ),
 			);
 			if ( $withdrawn ) {
@@ -391,7 +410,7 @@ class WPOG_Requests {
 			$vars  = self::vars( $row, $l );
 			$facts = self::facts( $row, $l );
 			WPOG_Request_Mail::send( WPOG_Request_Mail::inbox(), WPOG_Request_Mail::text( 'em_admin_s', $l, $vars ), array(
-				array( 'p', WPOG_Request_Mail::text( 'em_admin_b', $l, $vars ) ),
+				array( 'p', WPOG_Request_Mail::text( self::COMPLAINT === $row['type'] ? 'em_admin_complaint' : 'em_admin_b', $l, $vars ) ),
 				array( 'facts', $facts + array( WPOG_Texts::get( 'rq_name', $l ) => WPOG_Request_Mail::harmless( $row['name'] ), WPOG_Texts::get( 'rq_email', $l ) => $row['email'] ) ),
 				array( 'button', WPOG_Request_Mail::text( 'em_admin_btn', $l ), self::admin_url( $row['id'] ) ),
 			), $l, $row['email'] );
@@ -545,6 +564,9 @@ class WPOG_Requests {
 			if ( 'withdrawal' === $row['type'] ) {
 				return __( 'The law does not allow more time for a withdrawal.', 'opengdpr' );
 			}
+			if ( self::COMPLAINT === $row['type'] ) {
+				return __( 'The law does not allow more time for a complaint. Tell the person how far you are.', 'opengdpr' );
+			}
 			if ( self::due( $row['type'], $row['received_at'] ) < current_time( 'mysql', true ) ) {
 				return __( 'The first month has passed. You can only take more time if you tell the person within the first month.', 'opengdpr' );
 			}
@@ -567,9 +589,20 @@ class WPOG_Requests {
 			$blocks[] = array( 'quote', $reply );
 		}
 		if ( 'refused' === $key || 'extended' === $key ) {
-			$blocks[] = array( 'small', WPOG_Request_Mail::text( 'withdrawal' === $row['type'] ? 'em_rights_consumer' : 'em_rights', $l ) );
+			$blocks[] = 'withdrawal' === $row['type'] ? array( 'small', WPOG_Request_Mail::text( 'em_rights_consumer', $l ) ) : self::right_to_complain( $l );
 		}
 		return WPOG_Request_Mail::send( $row['email'], WPOG_Request_Mail::text( 'em_' . $key . '_s', $l, $vars ), $blocks, $l, WPOG_Request_Mail::inbox() );
+	}
+
+	/** The authority of the owner's country, with its address as a link. */
+	private static function right_to_complain( $locale ) {
+		$link = ( new WPOG_Facts( $locale ) )->authority();
+		if ( ! preg_match( '~^(.+?) \(<a [^>]*href="([^"]+)"~su', $link, $m ) ) {
+			return array( 'small', WPOG_Request_Mail::text( 'em_rights_any', $locale ) );
+		}
+		$url  = html_entity_decode( $m[2], ENT_QUOTES, 'UTF-8' );
+		$name = html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES, 'UTF-8' );
+		return array( 'small', WPOG_Request_Mail::text( 'em_rights', $locale, array( 'authority' => $name . ', ' . $url ) ), $url );
 	}
 
 	/* ---------- maintenance ---------- */
@@ -640,8 +673,14 @@ class WPOG_Requests {
 			'objection'        => __( 'Objection', 'opengdpr' ),
 			'withdraw_consent' => __( 'Consent withdrawn', 'opengdpr' ),
 			'automated'        => __( 'Review of an automated decision', 'opengdpr' ),
+			self::COMPLAINT    => __( 'Complaint about the use of data', 'opengdpr' ),
 			'withdrawal'       => __( 'Withdrawal from a purchase', 'opengdpr' ),
 		);
+	}
+
+	/** Without the kinds of request that do not concern this owner. */
+	private static function offered_labels() {
+		return self::takes_complaints() ? self::type_labels() : array_diff_key( self::type_labels(), array( self::COMPLAINT => 1 ) );
 	}
 
 	public static function status_labels() {
@@ -742,7 +781,7 @@ class WPOG_Requests {
 			);
 		}
 		$next = self::NEXT[ $row['status'] ];
-		if ( 'withdrawal' === $row['type'] || self::due( $row['type'], $row['received_at'] ) < current_time( 'mysql', true ) ) {
+		if ( in_array( $row['type'], array( 'withdrawal', self::COMPLAINT ), true ) || self::due( $row['type'], $row['received_at'] ) < current_time( 'mysql', true ) ) {
 			$next = array_values( array_diff( $next, array( 'extended' ) ) );
 		}
 		return $out + array(
@@ -817,7 +856,7 @@ class WPOG_Requests {
 			'rows'     => $out,
 			'total'    => $total,
 			'counts'   => self::counts(),
-			'types'    => self::type_labels(),
+			'types'    => self::offered_labels(),
 			'statuses' => self::status_labels(),
 			'channels' => self::channel_labels(),
 			'pages'    => WPOG_Request_Form::pages(),
@@ -848,7 +887,7 @@ class WPOG_Requests {
 		$type  = $text( 'type' );
 		$email = sanitize_email( $text( 'email' ) );
 		$error = '';
-		if ( ! isset( self::type_labels()[ $type ] ) ) {
+		if ( ! isset( self::offered_labels()[ $type ] ) ) {
 			$error = __( 'Choose the type of request.', 'opengdpr' );
 		} elseif ( '' === $text( 'name' ) && '' === $email ) {
 			$error = __( 'Enter a name or an e-mail address.', 'opengdpr' );

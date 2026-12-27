@@ -4,6 +4,8 @@ import { useLoad, errorText } from '../hooks';
 import { Page, Section, Button, Text, Select, Switch, Choice, Modal, Confirm, Badge, Notice, Empty, Loaded, Icon, toast } from '../ui';
 import { pageUrl } from './setup';
 
+const admin = window.wpogAdmin;
+
 const GROUPS = {
 	analytics: [ __( 'Statistics', 'opengdpr' ), __( 'Count visits and show how the site is used.', 'opengdpr' ) ],
 	ads: [ __( 'Advertising', 'opengdpr' ), __( 'Show adverts, or measure the ones you pay for.', 'opengdpr' ) ],
@@ -172,9 +174,11 @@ export function Connect() {
 								);
 							} ) }
 							{ free.length === 0 && ( search || group ) && <Empty icon="search" title={ __( 'No service with this name', 'opengdpr' ) } /> }
-							<Notice action={ <Button small icon="code" href={ pageUrl( 'wpog-services' ) + '#scripts' }>{ __( 'Paste its code', 'opengdpr' ) }</Button> }>
-								{ __( 'Is yours missing? Paste the code the provider gave you and choose its category. It waits for the visitor in the same way.', 'opengdpr' ) }
-							</Notice>
+							{ admin.advanced && (
+								<Notice action={ <Button small icon="code" href={ pageUrl( 'wpog-services' ) + '#scripts' }>{ __( 'Paste its code', 'opengdpr' ) }</Button> }>
+									{ __( 'Is yours missing? Paste the code the provider gave you and choose its category. It waits for the visitor in the same way.', 'opengdpr' ) }
+								</Notice>
+							) }
 							{ edit && <Editor key={ edit.slug } service={ edit } data={ data } onClose={ () => setEdit( null ) } onSaved={ ( next ) => { state.setData( next ); setEdit( null ); } } /> }
 						</Fragment>
 					);

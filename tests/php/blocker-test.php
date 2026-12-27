@@ -118,6 +118,7 @@ WPOG_Scripts::save_all( array(
 	array( 'name' => 'D', 'category' => 'x', 'type' => 'src', 'content' => 'javascript:alert(1)', 'position' => 'head', 'active' => 1 ),
 ) );
 add_filter( 'wpog_blocker_runs', '__return_true' );
+WPOG_Settings::update( 'general', array( 'advanced' => 1 ) );
 $out  = '';
 $holds = new ReflectionProperty( 'WPOG_Blocker', 'holds' );
 $holds->setAccessible( true );
@@ -135,6 +136,21 @@ wpog_ok( 0 === strpos( $find( $h, 'img' )[0]['src'], 'data:' ), 'image of a snip
 wpog_ok( 'https://c.example/c.js' === $s[2]['src'], 'necessary snippet loads at once' );
 wpog_ok( false === strpos( $h, 'data-wpog-own' ), 'the mark is not published' );
 wpog_eq( '', WPOG_Scripts::all()[3]['content'], 'bad address is dropped' );
+
+// They depend on the advanced settings.
+$listed = function () {
+	return count( preg_grep( '/^snippet-/', wp_list_pluck( WPOG_Public::config()['services'], 'slug' ) ) );
+};
+$print = function () use ( $head ) {
+	ob_start();
+	$head->invoke( null, 'head' );
+	return ob_get_clean();
+};
+wpog_eq( 4, $listed(), 'the banner lists them' );
+WPOG_Settings::update( 'general', array( 'advanced' => 0 ) );
+wpog_eq( array( '', 0, 4 ), array( $print(), $listed(), count( WPOG_Scripts::all() ) ), 'off: not printed, not in the banner, still saved' );
+WPOG_Settings::update( 'general', array( 'advanced' => 1 ) );
+wpog_ok( false !== strpos( $print(), 'window.a=1' ) && 4 === $listed(), 'on again: they are back' );
 
 // Consent signals.
 wpog_ok( strpos( $h, "'consent',command" ) > 0 && false !== strpos( $h, 'ad_user_data' ), 'Google signals are printed' );
@@ -280,6 +296,10 @@ foreach ( array( "<style>@import url($font);", "<svg><style>.a{background:url($s
 	$h = WPOG_Blocker::rewrite( '<!DOCTYPE html><html><head><title>T</title></head><body>' . $open );
 	wpog_ok( 1 === preg_match( '/data-wpog-service="(google-fonts|youtube)"/', $h ) && ! preg_match( '#(url\(|src=")https://#', preg_replace( '/data-wpog-css="[^"]*"/', '', $rest( $h ) ) ), 'never closed: ' . $open );
 }
+
+// The text of a closing tag inside an attribute closes nothing: the frame stays open to the end of the page.
+$h = WPOG_Blocker::rewrite( '<!DOCTYPE html><html><head><title>T</title></head><body><iframe title="x" data-wpog-key="0" srcdoc="</iframe>" src="https://www.youtube.com/embed/a"><p>x' );
+wpog_ok( false === strpos( $rest( $h ), 'data-wpog-key="0"' ) && false === strpos( $rest( $h ), ' src="https://www.youtube' ), 'a closing tag in an attribute does not hide an open frame' );
 
 // Text of strangers must not take the server long, whatever it repeats.
 $slow = '';

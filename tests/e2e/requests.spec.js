@@ -543,7 +543,7 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 	await page.getByText( /^Refused on/ ).waitFor();
 	mail = ( await mails( 'anna' ) ).pop();
 	sound( mail, /^Sulla tua richiesta/, 'it-IT' );
-	ok( mail.Text.includes( 'reclamo al Garante' ), 'a refusal says how to complain' );
+	ok( mail.Text.includes( 'reclamo all’autorità per la protezione dei dati (Garante per la protezione dei dati personali, https://www.garanteprivacy.it)' ), 'a refusal says how to complain' );
 
 	// A withdrawal by phone: nobody has sent the customer a proof yet.
 	const phone = php( `$r = WPOG_Requests::create( array( 'type' => 'withdrawal', 'name' => 'Telefonata', 'email' => 'phone@${ DOMAIN }', 'locale' => 'it_IT', 'channel' => 'phone', 'identity' => 'manual', 'data' => array( 'number' => '1' ) ) ); echo (int) $r['id'];` );

@@ -66,8 +66,25 @@ class WPOG_Order_Button {
 		return ! empty( $own['placeOrderButtonLabel'] ) ? $own['placeOrderButtonLabel'] : __( 'Place Order', 'woocommerce' ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
 	}
 
-	/** Does a text make clear that ordering means paying? */
+	/**
+	 * Wordings that say it without doubt, per language. A button may carry more
+	 * words, such as "continue to payment", without telling that the order binds,
+	 * so the whole text has to match. What is not here has to be read by a person.
+	 */
+	const CLEAR = array(
+		'(invia |conferma )?ordine con obbligo di pagare|ordina con obbligo di pagare|(ordina|acquista) e paga|paga( ora| adesso| subito)?|acquista( ora| adesso| subito)?|compra( ora| adesso| subito)?',
+		'(place )?order with obligation to pay|(order|buy) and pay|pay( now)?|buy( now)?',
+		'zahlungspflichtig bestellen|kostenpflichtig bestellen|(jetzt )?kaufen|(jetzt )?zahlungspflichtigen vertrag schließen',
+		'commande(r)? avec obligation de paiement|(commander|acheter) et payer|(je )?paye(r|z)?( maintenant)?|acheter( maintenant)?',
+		'pedido con obligación de pago|(pedir|comprar) y pagar|pagar( ahora)?|comprar( ahora)?',
+		'encomenda com obrigação de pagar|encomendar com obrigação de pagar|(encomendar|comprar) e pagar|pagar( agora)?|comprar( agora)?',
+		'bestel(ling|len)? met betalingsverplichting|bestellen en betalen|(nu )?(kopen|betalen)|koop nu|betaal nu',
+		'zamówienie z obowiązkiem zapłaty|zamawiam z obowiązkiem zapłaty|(kupuję|zamawiam) i płacę|(kup|zapłać)( teraz)?',
+	);
+
+	/** Does a text make clear that ordering means paying? False means only that we cannot tell. */
 	public static function is_clear( $text ) {
-		return (bool) preg_match( '/pag(a|o|are|amento)\b|pay|buy|acquist|compra|zahlungspflichtig|kaufen|payer|paiement|achet|pagar|kopen|betal|kup|zapłat|płac/iu', $text );
+		$text = trim( preg_replace( '/[\s\x{00A0}]+/u', ' ', html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES, 'UTF-8' ) ), " .!›»→" );
+		return (bool) preg_match( '/^(' . implode( '|', self::CLEAR ) . ')$/iu', $text );
 	}
 }

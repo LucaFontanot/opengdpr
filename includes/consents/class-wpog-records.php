@@ -53,6 +53,7 @@ class WPOG_Records {
 			KEY object_id (object_id),
 			KEY user_id (user_id),
 			KEY subject (subject),
+			KEY action (action),
 			KEY created_at (created_at)
 		) " . $wpdb->get_charset_collate() . ';' );
 	}
@@ -300,7 +301,8 @@ class WPOG_Records {
 		$offset   = ( max( 1, isset( $args['page'] ) ? (int) $args['page'] : 1 ) - 1 ) * $per_page;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter -- columns and conditions above are literals, each with its placeholders and values.
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE $where", $params ) );
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE $where ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", array_merge( $params, array( $per_page, $offset ) ) ), ARRAY_A );
+		// The ids first: sorting whole rows, which hold long texts, takes seconds in a large register.
+		$rows  = $total ? $wpdb->get_results( $wpdb->prepare( "SELECT r.* FROM %i r JOIN ( SELECT id FROM %i WHERE $where ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d ) p ON p.id = r.id ORDER BY r.created_at DESC, r.id DESC", array_merge( array( self::table() ), $params, array( $per_page, $offset ) ) ), ARRAY_A ) : array();
 		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		return array( 'rows' => $rows ? $rows : array(), 'total' => $total );
 	}
@@ -388,7 +390,11 @@ class WPOG_Records {
 		global $wpdb;
 		$days = (int) WPOG_Settings::get( 'general', 'records_retention_days' );
 		if ( $days > 0 ) {
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', self::table(), gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) );
+			$limit = gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS );
+			// In pieces, so that forms can go on writing while a long register is shortened.
+			do {
+				$gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 5000', self::table(), $limit ) );
+			} while ( 5000 === $gone );
 		}
 	}
 }

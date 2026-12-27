@@ -111,7 +111,8 @@ class WPOG_Setup {
 		) );
 		$add( 'data', 'dpo_email', 'email', __( 'Email of your data protection officer', 'opengdpr' ), __( 'People must be able to contact them directly.', 'opengdpr' ), array( 'required' => true, 'when' => (bool) $p['has_dpo'], 'show_if' => array( 'situations' => array( 'has_dpo' ) ) ) );
 
-		$add( 'marketing', 'newsletter', 'choice', __( 'Do you send news or offers by email?', 'opengdpr' ), __( 'If you do, we add an optional box to your forms and explain it in the privacy policy. People must be free to say no.', 'opengdpr' ), array(
+		$add( 'marketing', 'newsletter', 'choice', __( 'Do you send news or offers by email?', 'opengdpr' ), __( 'If you do, we add an optional box to your forms and explain it in the privacy policy. People must be free to say no.', 'opengdpr' )
+			. ( WPOG_National::allows_soft_optin( $p['country'] ) ? '' : ' ' . __( 'In your country existing customers must agree too.', 'opengdpr' ) ), array(
 			'options' => $opts( array( 'yes' => __( 'Yes, or I plan to', 'opengdpr' ), 'no' => __( 'No', 'opengdpr' ) ) ),
 		) );
 		$add( 'marketing', 'newsletter_tracking', 'choice', __( 'Does your newsletter tool show who opened each email?', 'opengdpr' ), __( 'Many tools do this by default. Following each person’s opens needs their consent, so the box must say it.', 'opengdpr' ), array(
@@ -128,7 +129,7 @@ class WPOG_Setup {
 			'required' => true,
 			'when'     => (bool) $f->items( 'third_party', 'consent' ),
 		) );
-		$add( 'marketing', 'soft_optin', 'switch', __( 'Email customers about products similar to those they bought?', 'opengdpr' ), __( 'The law allows it without prior consent, but only by email, only for your own similar products and only if people can refuse at once. We add the refusal box to the checkout in place of the newsletter box.', 'opengdpr' ), array( 'when' => $shop && $consumer ) );
+		$add( 'marketing', 'soft_optin', 'switch', __( 'Email customers about products similar to those they bought?', 'opengdpr' ), __( 'The law allows it without prior consent, but only by email, only for your own similar products and only if people can refuse at once. We add the refusal box to the checkout in place of the newsletter box.', 'opengdpr' ), array( 'when' => $shop && $consumer && WPOG_National::allows_soft_optin( $p['country'] ) ) );
 
 		$add( 'shop', 'sells', 'choices', __( 'What do you sell?', 'opengdpr' ), __( 'Returns and guarantees work differently for goods, downloads and services.', 'opengdpr' ), array(
 			'required' => true,
@@ -152,6 +153,21 @@ class WPOG_Setup {
 			'show_if' => array( 'sells' => array( 'physical' ) ),
 			'options' => $opts( array( 'customer' => __( 'The customer', 'opengdpr' ), 'seller' => __( 'We do', 'opengdpr' ) ) ),
 		) );
+		$add( 'shop', 'bulky_goods', 'choice', __( 'Do you sell things too large to send back by post?', 'opengdpr' ), __( 'Such as furniture or large appliances. The customer pays for their return only if you state the cost before the order.', 'opengdpr' ), array(
+			'when'    => $physical && $consumer && 'customer' === $p['returns_paid_by'],
+			'show_if' => array( 'sells' => array( 'physical' ), 'returns_paid_by' => array( 'customer' ) ),
+			'options' => $opts( array(
+				'none'     => __( 'No', 'opengdpr' ),
+				'amount'   => __( 'Yes, their return costs a fixed amount', 'opengdpr' ),
+				'estimate' => __( 'Yes, and we can estimate the highest cost', 'opengdpr' ),
+				'seller'   => __( 'Yes, and we pay for their return', 'opengdpr' ),
+			) ),
+		) );
+		$add( 'shop', 'bulky_amount', 'text', __( 'Cost of returning large products', 'opengdpr' ), __( 'With the currency, for example “40 euros”.', 'opengdpr' ), array(
+			'required' => true,
+			'when'     => $physical && $consumer && 'customer' === $p['returns_paid_by'] && in_array( $p['bulky_goods'], array( 'amount', 'estimate' ), true ),
+			'show_if'  => array( 'sells' => array( 'physical' ), 'returns_paid_by' => array( 'customer' ), 'bulky_goods' => array( 'amount', 'estimate' ) ),
+		) );
 		$add( 'shop', 'returns_address', 'textarea', __( 'Address for returns, if different', 'opengdpr' ), __( 'Leave empty to use your main address.', 'opengdpr' ), array( 'when' => $physical && $consumer, 'show_if' => array( 'sells' => array( 'physical' ) ) ) );
 		$add( 'shop', 'withdrawal_exceptions', 'choices', __( 'Do you sell any of these?', 'opengdpr' ), __( 'Customers cannot return them, but only if you say so before they buy.', 'opengdpr' ), array(
 			'when'    => $shop && $consumer,
@@ -162,9 +178,45 @@ class WPOG_Setup {
 				'sealed_media'   => __( 'Sealed music, films or software', 'opengdpr' ),
 				'periodicals'    => __( 'Newspapers and magazines', 'opengdpr' ),
 				'dated_services' => __( 'Accommodation, events or bookings for a set date', 'opengdpr' ),
+				'mixed'          => __( 'Products that mix with others after delivery, such as fuel', 'opengdpr' ),
+				'urgent_repairs' => __( 'Urgent repairs at the customer’s home', 'opengdpr' ),
+				'price_fluctuation' => __( 'Things whose price follows the financial markets, such as gold', 'opengdpr' ),
+				'alcohol'        => __( 'Wines and spirits sold long before delivery at a price set by the market', 'opengdpr' ),
+				'auction'        => __( 'Items sold at a public auction', 'opengdpr' ),
 			) ),
 		) );
+		self::national_questions( $add, $opts, $p, $f );
 		return $q;
+	}
+
+	/** Questions of single countries, and rarer ones that only the documents page shows (step 'more'). */
+	private static function national_questions( $add, $opts, $p, WPOG_Facts $f ) {
+		$shop     = $f->s['shop'] && 'business' !== $p['sells_to'];
+		$goods    = $shop && $f->sells( 'physical' );
+		$country  = strtoupper( $p['country'] );
+		$yes_no   = $opts( array( 'yes' => __( 'Yes', 'opengdpr' ), 'no' => __( 'No', 'opengdpr' ) ) );
+		$german   = 'DE' === $country;
+		$french   = 'FR' === $country;
+		$adr_when = $shop && ( $french || ( $german && 'yes' === $p['adr_takes_part'] ) );
+		$adr_show = $german ? array( 'country' => array( 'DE' ), 'adr_takes_part' => array( 'yes' ) ) : array( 'country' => array( 'FR' ) );
+		$adr_must = $french || ( $german && 'yes' === $p['adr_takes_part'] );
+		$adr_help = $german ? '' : __( 'Shops in France must belong to a mediation service and name it here.', 'opengdpr' );
+		$add( 'shop', 'adr_takes_part', 'choice', __( 'Do you take part in out-of-court dispute resolution for consumers?', 'opengdpr' ), __( 'Shops in Germany with more than ten employees must say it. Most answer no.', 'opengdpr' ), array( 'when' => $shop && $german, 'show_if' => array( 'country' => array( 'DE' ) ), 'options' => $yes_no ) );
+		$add( $adr_when ? 'shop' : 'more', 'adr_name', 'text', __( 'Mediation or dispute resolution body', 'opengdpr' ), $adr_when ? $adr_help : __( 'Only if you belong to one.', 'opengdpr' ), array( 'required' => $shop && $adr_must, 'when' => $shop && ! ( $german && ! $adr_when ), 'show_if' => $adr_when ? $adr_show : array() ) );
+		$add( $adr_when ? 'shop' : 'more', 'adr_address', 'text', __( 'Address of that body', 'opengdpr' ), '', array( 'required' => $shop && $adr_must, 'when' => $adr_when || ( $shop && '' !== $p['adr_name'] ), 'show_if' => $adr_when ? $adr_show : array() ) );
+		$add( $adr_when ? 'shop' : 'more', 'adr_url', 'text', __( 'Website of that body', 'opengdpr' ), '', array( 'required' => $shop && $adr_must, 'when' => $adr_when || ( $shop && '' !== $p['adr_name'] ), 'show_if' => $adr_when ? $adr_show : array() ) );
+
+		$add( 'more', 'uk_law', 'choice', __( 'Where in the United Kingdom are you based?', 'opengdpr' ), __( 'It decides the law of your terms.', 'opengdpr' ), array( 'when' => $f->s['shop'] && 'GB' === $country, 'options' => $opts( array( 'england' => __( 'England or Wales', 'opengdpr' ), 'scotland' => __( 'Scotland', 'opengdpr' ), 'ni' => __( 'Northern Ireland', 'opengdpr' ) ) ) ) );
+		$add( 'more', 'guarantee_notice', 'choice', __( 'Do you show the official EU notice on the legal guarantee before the order?', 'opengdpr' ), __( 'Shops that sell products to consumers in the EU need it since 27 September 2026.', 'opengdpr' ), array( 'when' => $goods && in_array( $f->regime, array( 'IT', 'EU' ), true ), 'options' => $yes_no ) );
+		$add( 'more', 'small_business', 'choice', __( 'Are you fewer than 10 people, with at most 2 million euros of turnover or total assets?', 'opengdpr' ), __( 'Larger shops must explain how they make the site accessible to people with disabilities.', 'opengdpr' ), array( 'when' => $shop && in_array( $f->regime, array( 'IT', 'EU' ), true ), 'options' => $yes_no ) );
+		$add( 'more', 'accessibility_url', 'text', __( 'Address of your accessibility page', 'opengdpr' ), __( 'If you have one, the terms of sale link to it.', 'opengdpr' ), array( 'when' => $f->s['shop'] ) );
+		$add( 'more', 'tracking_refusal', 'choice', __( 'Can readers refuse the tracking of opens and still get your newsletter?', 'opengdpr' ), __( 'Look in the options of your newsletter tool. If you answer no, the text does not promise it.', 'opengdpr' ), array( 'when' => 'individual' === $p['newsletter_tracking'], 'options' => $yes_no ) );
+		$business = 'person' !== $p['entity'];
+		$add( 'more', 'legal_rep', 'text', __( 'Legal representative', 'opengdpr' ), $german ? __( 'Companies in Germany must name their legal representative on the site.', 'opengdpr' ) : __( 'Leave empty if it does not apply.', 'opengdpr' ), array( 'when' => in_array( $p['entity'], array( 'company', 'association', 'public' ), true ) ) );
+		$add( 'more', 'supervisor', 'text', __( 'Authority that supervises or authorised your business', 'opengdpr' ), __( 'Only for activities that need a permit, such as insurance, travel or gambling.', 'opengdpr' ), array( 'when' => $business ) );
+		$add( 'more', 'profession_title', 'text', __( 'Professional title and country that granted it', 'opengdpr' ), __( 'Only for regulated professions, such as lawyers, doctors or architects.', 'opengdpr' ), array( 'when' => $business ) );
+		$add( 'more', 'profession_body', 'text', __( 'Professional body and registration number', 'opengdpr' ), '', array( 'when' => $business && '' !== $p['profession_title'] ) );
+		$add( 'more', 'profession_rules', 'text', __( 'Address of the rules of your profession', 'opengdpr' ), '', array( 'when' => $business && '' !== $p['profession_title'] ) );
 	}
 
 	/** Short name of a profile field, used wherever a missing detail is mentioned. */
@@ -186,6 +238,13 @@ class WPOG_Setup {
 			'hosting_name'        => __( 'company that hosts the site', 'opengdpr' ),
 			'returns_address'     => __( 'address for returns', 'opengdpr' ),
 			'adr_name'            => __( 'dispute resolution body', 'opengdpr' ),
+			'adr_address'         => __( 'address of the dispute resolution body', 'opengdpr' ),
+			'adr_url'             => __( 'website of the dispute resolution body', 'opengdpr' ),
+			'bulky_amount'        => __( 'cost of returning large products', 'opengdpr' ),
+			'legal_rep'           => __( 'legal representative', 'opengdpr' ),
+			'supervisor'          => __( 'supervisory authority', 'opengdpr' ),
+			'profession_title'    => __( 'professional title', 'opengdpr' ),
+			'profession_body'     => __( 'professional body', 'opengdpr' ),
 			'vat'                 => __( 'VAT number', 'opengdpr' ),
 			'dpo_email'           => __( 'email of the data protection officer', 'opengdpr' ),
 			'eu_rep'              => __( 'representative in the European Union', 'opengdpr' ),
@@ -407,7 +466,12 @@ class WPOG_Setup {
 		$needed  = array_filter( $ask, function ( $q ) {
 			return $q['relevant'];
 		} );
-		$total   = count( $needed ) + count( $confirm );
+		$counted = function ( $q ) {
+			return 'more' !== $q['step'];
+		};
+		$needed  = array_filter( $needed, $counted );
+		$known   = array_filter( $confirm, $counted );
+		$total   = count( $needed ) + count( $known );
 		$setup   = WPOG_Settings::get( 'setup' );
 		$name    = function ( $slug ) {
 			$s = WPOG_Services::get( $slug );
@@ -446,9 +510,9 @@ class WPOG_Setup {
 				'status'       => $setup['status'],
 				'completed_at' => $setup['completed_at'],
 				'last_scan'    => $setup['last_scan'],
-				'answered'     => count( $confirm ),
+				'answered'     => count( $known ),
 				'total'        => $total,
-				'percent'      => $total ? (int) round( 100 * count( $confirm ) / $total ) : 100,
+				'percent'      => $total ? (int) round( 100 * count( $known ) / $total ) : 100,
 			),
 		);
 	}
@@ -540,9 +604,9 @@ class WPOG_Setup {
 			'digital_content_waiver' => $b2c && $f->sells( 'digital' ) ? $shop : array(),
 			'age_shop'               => $adults ? $shop : array(),
 			'terms_shop'             => $shop,
-			'soft_optin_shop'        => $f->p['soft_optin'] ? $shop : array(),
+			'soft_optin_shop'        => $f->soft_optin() ? $shop : array(),
 			// Never both on the same page: one asks for consent, the other for an objection.
-			'marketing_shop'         => $news ? array_merge( $f->p['soft_optin'] ? array() : $shop, $at['account'] ) : array(),
+			'marketing_shop'         => $news ? array_merge( $f->soft_optin() ? array() : $shop, $at['account'] ) : array(),
 			'profiling'              => $f->p['profiling'] ? array_merge( $shop, $at['account'] ) : array(),
 			'privacy_register'       => $f->s['accounts'] ? $at['account'] : array(),
 			'minors'                 => 'yes' === $f->p['minors'] ? $at['account'] : array(),
@@ -564,10 +628,15 @@ class WPOG_Setup {
 
 	private static function complete_marketing( $item, WPOG_Facts $f ) {
 		if ( 'individual' === $f->p['newsletter_tracking'] ) {
-			$more = WPOG_Language::each(
-				'Le email contengono strumenti che rilevano se e quando le apro, per capire quali contenuti mi interessano; posso disattivare solo questo rilevamento.',
-				'The emails contain tools that detect whether and when I open them, to understand which content interests me; I can switch off this detection alone.'
-			);
+			$more = 'yes' === $f->p['tracking_refusal']
+				? WPOG_Language::each(
+					'Le email contengono strumenti che rilevano se e quando le apro, per capire quali contenuti mi interessano; posso disattivare solo questo rilevamento.',
+					'The emails contain tools that detect whether and when I open them, to understand which content interests me; I can switch off this detection alone.'
+				)
+				: WPOG_Language::each(
+					'Le email contengono strumenti che rilevano se e quando le apro, per capire quali contenuti mi interessano.',
+					'The emails contain tools that detect whether and when I open them, to understand which content interests me.'
+				);
 			foreach ( $more as $locale => $text ) {
 				if ( ! empty( $item['label'][ $locale ] ) ) {
 					$item['label'][ $locale ] .= ' ' . $text;

@@ -153,6 +153,7 @@ wpog_eq( $D::iso( $D::add_months( $done['received_at'], 3 ) ), $ext['due_at'], '
 wpog_ok( false !== strpos( $last_to( $person )['message'], 'Dati in più archivi.' ), 'the reason is sent' );
 wpog_ok( false === strpos( $last_to( $person )['message'], 'chiesto al fornitore' ), 'the internal note is not sent' );
 wpog_eq( true, $ext['mail_sent'], 'the answer says the mail left' );
+wpog_ok( false !== strpos( $last_to( $person )['message'], '(Garante per la protezione dei dati personali, <a href="https://www.garanteprivacy.it"' ), 'the authority of the owner is named, with a link' );
 $end = $rest( 'POST', '/requests/' . $done['id'], array( 'status' => 'done' ) )->get_data();
 wpog_ok( null !== $end['closed_at'] && array( 'in_progress' ) === $end['next'], 'done, can only be reopened' );
 wpog_ok( count( $end['log'] ) >= 6, 'every step is in the log' );
@@ -177,6 +178,42 @@ wpog_eq( 0, count( $mails ), 'one reminder is enough' );
 foreach ( $marks as $m ) {
 	WPOG_Requests::change( $m->id, array( 'reminded' => $m->reminded ) );
 }
+
+// The authority follows the country, in the language of the person. A country we do not know has none.
+foreach ( array( 'ES' => 'https://www.aepd.es', 'FR' => 'https://www.cnil.fr', 'DE' => 'of your country', 'ZZ' => 'of your country' ) as $country => $says ) {
+	WPOG_Settings::update( 'profile', array( 'country' => $country ) );
+	$r = WPOG_Requests::create( array( 'type' => 'access', 'name' => 'Ann', 'email' => $person, 'locale' => 'en_US' ) );
+	$rest( 'POST', '/requests/' . $r['id'], array( 'status' => 'refused', 'reply' => 'No.' ) );
+	$text = $last_to( $person )['message'];
+	wpog_ok( false !== strpos( $text, $says ) && false === strpos( $text, 'garanteprivacy' ) && false === strpos( $text, '{authority}' ) && false === strpos( $text, '&lt;a' ), "right to complain in $country" );
+}
+wpog_eq( array( 'x (https://a.example/?a=1&b=2)' ), array_slice( explode( "\n\n", WPOG_Request_Mail::plain( array( array( 'small', 'x (https://a.example/?a=1&b=2)', 'https://a.example/?a=1&b=2' ) ) ) ), 0, 1 ), 'plain text has the address as it is' );
+
+/* ---------- complaints, United Kingdom ---------- */
+
+$offers = function () use ( $rest ) {
+	return array( in_array( 'complaint', WPOG_Requests::types(), true ), isset( ( (array) $rest( 'GET', '/requests' )->get_data()['types'] )['complaint'] ), false !== strpos( WPOG_Request_Form::render(), 'value="complaint"' ) );
+};
+WPOG_Settings::update( 'profile', array( 'country' => 'IT' ) );
+wpog_eq( array( false, false, false ), $offers(), 'complaints are not offered elsewhere' );
+wpog_eq( 400, $rest( 'POST', '/requests', array( 'type' => 'complaint', 'name' => 'X' ) )->get_status(), 'nor accepted' );
+WPOG_Settings::update( 'profile', array( 'country' => 'GB' ) );
+wpog_eq( array( true, true, true ), $offers(), 'owners in the United Kingdom offer them everywhere' );
+wpog_eq( '2026-02-14 10:00:00', WPOG_Requests::due( 'complaint', '2026-01-15 10:00:00' ), 'thirty days, also when they end on a Saturday' );
+$locale = 'en_GB';
+$c      = WPOG_Requests::create( array( 'type' => 'complaint', 'name' => 'Ann', 'email' => $person, 'message' => 'Too many letters.', 'locale' => 'en_GB' ) );
+WPOG_Requests::start( $c );
+$ack = $last_to( $person )['message'];
+wpog_ok( false !== strpos( $ack, 'we received your complaint' ) && false === strpos( $ack, 'will reply by' ) && false !== strpos( $ack, 'Too many letters.' ), 'the complaint is acknowledged, without promising a date' );
+wpog_ok( false !== strpos( $last_to( 'owner@example.test' )['message'], 'presenta un reclamo' ) || false !== strpos( $last_to( 'owner@example.test' )['message'], 'complains about how you use' ), 'the owner reads what the law wants' );
+$shape = $rest( 'GET', '/requests/' . $c['id'] )->get_data();
+wpog_ok( ! in_array( 'extended', $shape['next'], true ) && in_array( 'done', $shape['next'], true ), 'no more time for a complaint' );
+wpog_eq( 400, $rest( 'POST', '/requests/' . $c['id'], array( 'status' => 'extended', 'reply' => 'x' ) )->get_status(), 'not even by asking' );
+$rest( 'POST', '/requests/' . $c['id'], array( 'status' => 'refused', 'reply' => 'No.' ) );
+wpog_ok( false !== strpos( $last_to( $person )['message'], 'ico.org.uk' ), 'the outcome names the authority' );
+$locale = 'it_IT';
+WPOG_Settings::update( 'profile', array( 'country' => 'IT' ) );
+wpog_ok( '' !== $rest( 'GET', '/requests/' . $c['id'] )->get_data()['type_label'] && 'complaint' !== $rest( 'GET', '/requests/' . $c['id'] )->get_data()['type_label'], 'an old complaint keeps its name after a move' );
 
 /* ---------- consents ---------- */
 
@@ -427,6 +464,24 @@ if ( function_exists( 'wc_get_order' ) ) {
 	$ok    = $record( null, array(), array( 'number' => '#' . $guest->get_order_number(), 'via' => 'guest' ) );
 	wpog_eq( $guest->get_id(), (int) $ok['order_id'], 'guest matched by number and e-mail' );
 	wpog_ok( false === strpos( $ok['statement'], 'Tazza di prova' ), 'nothing about the order is revealed to a guest' );
+
+	// What happens next depends on the products, but only for who has proved to be the customer.
+	$next = function ( $row ) {
+		return WPOG_Withdrawal::next_text( $row );
+	};
+	$engraving = $product( 'Corso di prova', true );
+	$both      = $order( array( array( $mug, 1 ), array( $engraving, 1 ) ) );
+	$ids       = array_keys( $both->get_items() );
+	wpog_eq( 'wd_next_no_goods', $next( $record( $both, array( $ids[1] => 1 ) ) ), 'only a service: nothing to send back' );
+	$sent = $last_to( $person )['message'];
+	wpog_ok( false !== strpos( $sent, 'tratteniamo solo la parte già svolta' ) && false === strpos( $sent, 'Rispedisci' ) && false === strpos( $sent, 'Via Roma 1' ), 'its message has no return and no address' );
+	wpog_eq( 'wd_next', $next( $record( $both, array( $ids[0] => 1 ) ) ), 'the product has to come back' );
+	wpog_ok( false !== strpos( $last_to( $person )['message'], 'Rispedisci i prodotti' ) && false !== strpos( $last_to( $person )['message'], 'Via Roma 1' ), 'its message says where' );
+	wpog_eq( 'wd_next_any', $next( $ok ), 'a guest who matches an order reads the neutral text' );
+	$stranger = $record( null, array(), array( 'number' => '99999996', 'via' => 'guest', 'email' => 'next' . $person ) );
+	wpog_eq( 'wd_next_any', $next( $stranger ), 'and so does one who matches none' );
+	wpog_ok( false !== strpos( $last_to( 'next' . $person )['message'], 'Se hai ricevuto dei prodotti' ), 'in the message too' );
+	wpog_eq( 'wd_next', $next( array( 'identity' => 'link', 'data' => array( 'items' => array( array( 'id' => 1, 'qty' => 1 ) ) ) ) ), 'rows of earlier versions count as products' );
 
 	$other = $order( array( array( $mug, 1 ) ), 'processing', 'other' . $person );
 	$mails = array();

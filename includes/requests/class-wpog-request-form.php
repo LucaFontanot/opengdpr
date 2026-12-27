@@ -282,7 +282,7 @@ class WPOG_Request_Form {
 		);
 		$user   = is_user_logged_in() && wp_verify_nonce( self::input( 'wpog_nonce' ), 'wpog_request' ) ? wp_get_current_user() : null;
 		$errors = array();
-		if ( ! in_array( $v['type'], WPOG_Settings::get( 'requests', 'types' ), true ) ) {
+		if ( ! in_array( $v['type'], WPOG_Requests::types(), true ) ) {
 			$errors['type'] = WPOG_Texts::get( 'rq_err_type' );
 		}
 		if ( '' === $v['name'] ) {
@@ -366,7 +366,7 @@ class WPOG_Request_Form {
 					. '<button type="submit" class="wpog-rq__button">' . esc_html( WPOG_Texts::get( 'rq_verify_button' ) ) . '</button></form>';
 				break;
 			case 'done':
-				$out = self::notice( 'ok', WPOG_Texts::get( 'rq_done_title' ), WPOG_Request_Mail::text( 'rq_done_text', determine_locale(), array(
+				$out = self::notice( 'ok', WPOG_Texts::get( 'rq_done_title' ), WPOG_Request_Mail::text( WPOG_Requests::COMPLAINT === $s['row']['type'] ? 'rq_done_complaint' : 'rq_done_text', determine_locale(), array(
 					'due' => WPOG_Request_Dates::format( $s['row']['due_at'] ),
 					'ref' => $s['row']['reference'],
 				) ) );
@@ -386,7 +386,7 @@ class WPOG_Request_Form {
 		$e      = $s['errors'];
 
 		$cards = '';
-		foreach ( WPOG_Settings::get( 'requests', 'types' ) as $type ) {
+		foreach ( WPOG_Requests::types() as $type ) {
 			$id     = wp_unique_id( 'wpog-t-' );
 			$cards .= '<label class="wpog-rq__card" for="' . esc_attr( $id ) . '"><input type="radio" id="' . esc_attr( $id ) . '" name="wpog_type" value="' . esc_attr( $type ) . '" required' . checked( $v['type'], $type, false ) . ' aria-describedby="' . esc_attr( $id ) . '-d">'
 				. '<span><strong>' . esc_html( WPOG_Texts::get( 'rq_type_' . $type ) ) . '</strong><small id="' . esc_attr( $id ) . '-d">' . esc_html( WPOG_Texts::get( 'rq_type_' . $type . '_d' ) ) . '</small></span></label>';

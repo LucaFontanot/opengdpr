@@ -1,5 +1,5 @@
 import { h, Fragment, useState, useEffect, useRef, useMemo, __, _n, sprintf } from '../wp';
-import { Button, Loaded, Icon, Mark, Notice, Text, Area, Select, Switch, Check, Choice, Field, toast } from '../ui';
+import { Button, Loaded, Responsibility, Icon, Mark, Notice, Text, Area, Select, Switch, Check, Choice, Field, toast } from '../ui';
 import { useLoad, errorText, setIn } from '../hooks';
 import { get, post } from '../api';
 
@@ -689,6 +689,7 @@ function Finish( { data, nav, scan, onApplied } ) {
 	const [ busy, setBusy ] = useState( false );
 	const place = ( loc ) => ( integrations.find( ( i ) => i.key === loc.split( ':' )[ 0 ] ) || { name: loc } ).name;
 	const waiting = scan.state === 'running';
+	const [ agreed, setAgreed ] = useState( false );
 
 	const apply = async () => {
 		const giveBack = holdFocus();
@@ -762,7 +763,11 @@ function Finish( { data, nav, scan, onApplied } ) {
 									</li>
 								) }
 							</ol>
-							<Buttons nav={ { ...nav, saving: busy } } onNext={ apply } disabled={ waiting } label={ __( 'Put everything in place', 'opengdpr' ) } />
+							<div className="og-s-agree">
+								<Responsibility />
+								<Check checked={ agreed } onChange={ setAgreed } label={ __( 'I have understood: it is up to me to check the documents and how the site works.', 'opengdpr' ) } />
+							</div>
+							<Buttons nav={ { ...nav, saving: busy } } onNext={ apply } disabled={ waiting || ! agreed } label={ __( 'Put everything in place', 'opengdpr' ) } />
 						</Fragment>
 					);
 				} }

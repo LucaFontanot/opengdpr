@@ -477,7 +477,7 @@ class WPOG_Account {
 		foreach ( array_slice( $requests, 0, 20 ) as $row ) {
 			$open  = in_array( $row['status'], WPOG_Requests::OPEN, true );
 			$title = WPOG_Texts::get( 'rq_type_' . $row['type'] ) . ( empty( $row['data']['number'] ) ? '' : ' – ' . WPOG_Request_Mail::text( 'ac_order', determine_locale(), array( 'number' => $row['data']['number'] ) ) );
-			$due   = $open && 'withdrawal' !== $row['type'] ? ' · ' . WPOG_Request_Mail::text( 'ac_due', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $row['due_at'] ) ) ) : '';
+			$due   = $open && ! in_array( $row['type'], array( 'withdrawal', WPOG_Requests::COMPLAINT ), true ) ? ' · ' . WPOG_Request_Mail::text( 'ac_due', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $row['due_at'] ) ) ) : '';
 			$out  .= '<li><span class="wpog-rq__name">' . esc_html( $title ) . '<small>' . esc_html( WPOG_Request_Dates::format( $row['received_at'] ) . ' · ' . $row['reference'] . $due ) . '</small></span><span class="wpog-rq__badge is-' . esc_attr( $row['status'] ) . '">' . esc_html( WPOG_Texts::get( 'st_' . $row['status'] ) ) . '</span></li>';
 		}
 		return '<ul class="wpog-rq__list">' . $out . '</ul>';

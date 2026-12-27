@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       OpenGDPR
- * Plugin URI:        https://github.com/LucaFontanot/wp-opengdpr
+ * Plugin URI:        https://github.com/LucaFontanot/opengdpr
  * Description:       Cookie banner, script blocking, legal documents, consent checkboxes for forms and WooCommerce, privacy requests and proof of consent. Everything stays on your site.
  * Version:           2.0.0
  * Requires at least: 6.5

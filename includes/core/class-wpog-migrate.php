@@ -71,6 +71,14 @@ class WPOG_Migrate {
 		update_option( 'wpog_migrated_v2', gmdate( 'c' ), false );
 	}
 
+	/** Snippets saved before they had a switch go on running. */
+	public static function keep_scripts() {
+		$saved = get_option( 'wpog_general', array() );
+		if ( WPOG_Scripts::all() && ! isset( $saved['advanced'] ) ) {
+			WPOG_Settings::update( 'general', array( 'advanced' => 1 ) );
+		}
+	}
+
 	/** Before 1.5.1 the checkbox texts were kept with the modules. */
 	private static function early_labels( $old ) {
 		$out = array();

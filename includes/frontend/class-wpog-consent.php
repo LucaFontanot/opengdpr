@@ -265,6 +265,10 @@ JS;
 	/** CSV download, opened by the admin app as a link with a REST nonce. */
 	public static function export( WP_REST_Request $r ) {
 		$filters = self::filters( $r );
+		$last    = null;
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions -- blocked on some hosts.
+		}
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="cookie-choices-' . wp_date( 'Y-m-d' ) . '.csv"' );
@@ -273,8 +277,9 @@ JS;
 		// The mark makes spreadsheet programs read the file as UTF-8.
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		fputcsv( $out, $cols, ',', '"', '\\' );
-		for ( $page = 1; ; $page++ ) {
-			$rows = WPOG_Logger::query( $filters + array( 'page' => $page, 'per_page' => 1000 ) )['rows'];
+		do {
+			$rows = WPOG_Logger::query( $filters + array( 'before' => $last, 'per_page' => 1000 ) )['rows'];
+			$last = end( $rows );
 			foreach ( $rows as $row ) {
 				$line = array();
 				foreach ( $cols as $c ) {
@@ -284,10 +289,7 @@ JS;
 				}
 				fputcsv( $out, $line, ',', '"', '\\' );
 			}
-			if ( count( $rows ) < 1000 ) {
-				break;
-			}
-		}
+		} while ( 1000 === count( $rows ) );
 		exit;
 	}
 }

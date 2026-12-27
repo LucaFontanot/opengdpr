@@ -169,7 +169,9 @@ class WPOG_Presets {
 				'I explicitly consent to the processing of the health data I enter, for … (specific purpose).'
 			),
 		) );
-		$add( 'minors', __( 'Age for online services', 'opengdpr' ), __( 'In Italy a person can give their own consent online from the age of 14. Below that a parent must do it.', 'opengdpr' ), array(
+		$add( 'minors', __( 'Age for online services', 'opengdpr' ), 
+			/* translators: %d: age in years */
+			sprintf( __( 'In your country people can give their own consent online from the age of %d. Below that a parent must do it.', 'opengdpr' ), WPOG_National::digital_age( WPOG_Settings::get( 'profile' ) ) ), array(
 			'kind'     => 'declaration',
 			'purpose'  => 'age',
 			'required' => true,

@@ -113,6 +113,8 @@
 }
 .og-s-plan p strong { color: var(--ink); font-weight: 600; }
 .og-app .og-s-finish h1 { max-width: none; }
+.og-s-agree { display: grid; gap: 16px; padding: 24px 0 28px; border-top: 1px solid #c6d5cf; }
+.og-s-agree .og-responsibility { margin: 0; }
 .og-s-finish > .og-s-step__go { margin-top: 8px; }
 
 /* Done */

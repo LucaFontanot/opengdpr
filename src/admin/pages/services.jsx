@@ -858,7 +858,7 @@ export function Services() {
 		'in-use': InUse,
 		scan: Scan,
 		library: Library,
-		scripts: Scripts,
+		...( admin.advanced ? { scripts: Scripts } : {} ),
 		sites: OtherSites,
 	};
 	const Current = tabs[ tab ] || InUse;
@@ -872,10 +872,15 @@ export function Services() {
 					{ id: 'in-use', label: __( 'In use', 'opengdpr' ), icon: 'cookie', count: state.data ? state.data.active.length : 0 },
 					{ id: 'scan', label: __( 'Scan', 'opengdpr' ), icon: 'scan' },
 					{ id: 'library', label: __( 'Library', 'opengdpr' ), icon: 'list' },
-					{ id: 'scripts', label: __( 'Your scripts', 'opengdpr' ), icon: 'code' },
+					...( admin.advanced ? [ { id: 'scripts', label: __( 'Your scripts', 'opengdpr' ), icon: 'code' } ] : [] ),
 					{ id: 'sites', label: __( 'Other sites', 'opengdpr' ), icon: 'globe' },
 				] }
 			/>
+			{ tab === 'scripts' && ! admin.advanced && (
+				<Notice action={ <Button small icon="code" href={ pageUrl( 'wpog-settings' ) + '#advanced' }>{ __( 'Open the setting', 'opengdpr' ) }</Button> }>
+					{ __( '“Your scripts” appears here after you turn on the advanced settings.', 'opengdpr' ) }
+				</Notice>
+			) }
 			<Loaded state={ state }>
 				{ () => <Current { ...shared } reloadServices={ refresh } onNew={ ( name ) => setEdit( { name } ) } /> }
 			</Loaded>

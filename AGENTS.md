@@ -65,8 +65,9 @@ assets/
   public/             Scripts and styles for visitors. consent.min.* and gate.min.js are built
   checkout/           Classic and block checkout, consents in the order screen
 languages/            Translations (section 13)
-tools/                Build and translation scripts
-tests/                php/ (WP-CLI), e2e/ (Playwright), env/ (test site)
+tools/                Build, translation and version scripts
+tests/                php/ (WP-CLI), e2e/ (Playwright), env/ (test site and scripts of the checks)
+.github/workflows/    Checks and release
 .wordpress-org/       Icons, banners and screenshots for the plugin directory
 docs/                 Design document of version 2
 build.sh              Makes dist/opengdpr.zip
@@ -112,8 +113,11 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_REST_Consents` | Routes for consents and proofs |
 | `WPOG_Integration`, `WPOG_Integrations` | Contract of an adapter; register of the active ones |
 | `WPOG_Documents` | The four documents: sections, versions, publishing, block, shortcode |
+| `WPOG_Phrases` | The owner's version of any sentence of the documents: safe HTML, list for the editor, checks before saving |
 | `WPOG_Facts` | What the documents know about the site; retention periods, transfers |
+| `WPOG_National` | What changes with the country of the owner: guarantee, complaints, mediation, age of consent, years for orders, e-mails to customers |
 | `WPOG_Document_Privacy`, `WPOG_Document_Cookie`, `WPOG_Document_Terms`, `WPOG_Document_Withdrawal` | Sections of each document |
+| `WPOG_Document_Instructions` | Official model instructions on withdrawal (Annex I.A of Directive 2011/83/EU), filled in with the facts; the wording is in `includes/documents/withdrawal-instructions.php` |
 | `WPOG_Requests` | Register of requests: workflow, deadlines, reminders |
 | `WPOG_Request_Dates`, `WPOG_Request_Form`, `WPOG_Request_Mail` | Legal dates and holidays; public form, blocks, built-in addresses; e-mails |
 | `WPOG_Withdrawal`, `WPOG_Withdrawal_Form`, `WPOG_Withdrawal_Admin` | Online withdrawal: rules; public steps; exceptions and order screen |
@@ -135,7 +139,7 @@ Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (
 | Shop | `woocommerce_checkout` (8.6; classic, block and pay-for-order), `woocommerce_register` |
 | Accounts, comments | `ultimate_member` Ultimate Member (2.6), `registration` WordPress registration, `comments` comments and reviews |
 
-The class is `WPOG_` plus the file name, for example `WPOG_Ninja_Forms`. `WPOG_Adapter` holds what form adapters share, `WPOG_WooCommerce_Blocks` the block checkout, `WPOG_Audience` what newsletter adapters share, `WPOG_WooCommerce_Shop` what the shop adapters share.
+The class is `WPOG_` plus the file name, for example `WPOG_Ninja_Forms`. `WPOG_Adapter` holds what form adapters share, `WPOG_WooCommerce_Blocks` the block checkout, `WPOG_Audience` what newsletter adapters share, `WPOG_WooCommerce_Shop` what the shop adapters share, `WPOG_WooCommerce_Order_Documents` the terms and the information on withdrawal attached to the order e-mail.
 
 ---
 
@@ -165,10 +169,10 @@ Left by 1.x: `wpog_form_consent_log` and `wpog_terms_consent_log` are copied to 
 | `wpog_general`, `wpog_design`, `wpog_profile`, `wpog_setup`, `wpog_requests`, `wpog_captcha` | Setting groups; the fields are in `WPOG_Schema` and in the `wpog_schema` filters of `WPOG_Requests`, `WPOG_Facts`, `WPOG_Captcha` and `WPOG_Order_Button` |
 | `wpog_texts` | The owner's texts: `{ locale: { key: text } }` |
 | `wpog_consents`, `wpog_consents_history` | Consent boxes; versions replaced in the last 90 days, for forms still open or cached |
-| `wpog_services`, `wpog_custom_services`, `wpog_scripts` | Choices about services, the owner's services, custom snippets |
+| `wpog_services`, `wpog_custom_services`, `wpog_scripts` | Choices about services, the owner's services, custom snippets. The snippets run only while `general.advanced` is on |
 | `wpog_connections`, `wpog_connections_twice` | Connected services `{ slug: { active, values } }`; pages where one of them was met a second time |
 | `wpog_cross_domains` | Other sites that may load the banner |
-| `wpog_documents` | Order, hidden sections and own sections of each document |
+| `wpog_documents` | For each document: order, hidden sections, own sections and texts added to a section (`custom`), rewritten sentences (`phrases`, `{ locale: { built-in text: the owner's } }`) |
 | `wpog_captcha_secret`, `wpog_captcha_state` | Secret key of the check against robots, never sent to a browser, shown or exported; mark of the keys that were tried, last failure |
 | `wpog_n_<end>_<md5>` | Counters of the limits. `<end>` is when the window ends. Written only by `WPOG_REST::hit()`, deleted every day |
 | `wpog_scan_state`, `wpog_cookie_db_last_fetch` | Progress of the scan; date of the cookie list |
@@ -188,6 +192,7 @@ Transients: `wpog_open_setup`, `wpog_cookie_db_failed`, `wpog_captcha_down` (one
 | User | `_wpog_verified_email` | Address the person has proved to read |
 | User | `_wpog_consent_privacy`, `_wpog_consent_marketing`, `_wpog_consent_date`, `_wpog_consent_ip` | From 1.x; only exported and erased |
 | Order | `_wpog_consents` | Consents given at checkout |
+| Order | `_wpog_documents_sent` | Ids of the rows of `wpog_document_versions` that reached the customer, separated by commas |
 | Order | `_wpog_delivered_at`, `_wpog_withdrawal_request` | Delivery date; reference of the withdrawal |
 | Product, product category | `_wpog_withdrawal` | Reason why there is no right of withdrawal |
 
@@ -207,7 +212,7 @@ Order data is read and written through the WooCommerce order object, never throu
 | `/texts`, `/pages`, `/menu` | GET, POST; GET; POST |
 | `/export`, `/import` | GET; POST |
 | `/services`, `/services/{slug}`, `/custom-services/{slug}` | GET; POST; PUT, DELETE |
-| `/scripts` | GET, PUT (also needs `unfiltered_html`) |
+| `/scripts` | GET, PUT (also needs `unfiltered_html` and the setting `advanced`) |
 | `/connections`, `/connections/{slug}` | GET; PUT, DELETE (also need `unfiltered_html`) |
 | `/codes`, `/codes/menu` | GET; POST (also needs `edit_theme_options`) |
 | `/scan`, `/scan/start`, `/scan/url`, `/scan/ingest`, `/scan/finish`, `/scan/findings/{id}` | GET; the others POST |
@@ -216,7 +221,7 @@ Order data is read and written through the WooCommerce order object, never throu
 | `/consents`, `/consents/preview` | GET, PUT; POST |
 | `/records`, `/records/export`, `/records/withdraw` | GET; GET; POST |
 | `/documents`, `/documents/{type}/preview`, `/documents/{type}/versions`, `/documents/{type}/versions/{id}` | GET |
-| `/documents/{type}/publish`, `/documents/{type}/sections` | POST |
+| `/documents/{type}/publish`, `/documents/{type}/sections`, `/documents/{type}/texts` | POST |
 | `/checks`, `/checks/{id}/fix` | GET; POST |
 | `/setup`, `/setup/apply` | GET; POST |
 | `/captcha`, `/captcha/test` | GET, POST; POST |
@@ -244,7 +249,7 @@ There are no `admin-ajax.php` or `admin-post.php` actions. Public forms post to 
 |---|---|
 | `[wpog_settings label="" class="" type="button\|link"]` | Opens the cookie preferences. A link to `#wpog-settings` or an element with the class `wpog-open` does the same |
 | `[wpog_link to="settings\|privacy\|cookie\|terms\|withdrawal\|requests" label="" type="link\|button" class=""]` | A link or button; nothing if the page does not exist |
-| `[wpog_links]` | All the links in a row. The setting `footer_links` prints it at the bottom of every page |
+| `[wpog_links]` | All the links in a row. The setting `footer_links` prints it at the bottom of every page. For shops in Portugal that sell to consumers it ends with the electronic complaints book |
 | `[wpog_ad slot=""]`, `[wpog_ad unit="" sizes="300x250"]` | An advert of the connected AdSense or Ad Manager account |
 | `[wpog_cookie_table category=""]` | Table of the cookies in use |
 | `[wpog_document type="privacy\|cookie\|terms\|withdrawal"]` | A document |
@@ -292,7 +297,7 @@ Filters:
 | Services and blocking | `wpog_services_library`, `wpog_connections_catalogue`, `wpog_own_hosts`, `wpog_blocker_runs`, `wpog_block_dependent`, `wpog_gate_script`, `wpog_public_config`, `wpog_used_categories`, `wpog_scan_urls` |
 | Consents | `wpog_consent_must_confirm`, `wpog_consents_for_location`, `wpog_integrations`, `wpog_custom_forms` |
 | Documents | `wpog_document_sections`, `wpog_document_facts`, `wpog_document_fingerprint`, `wpog_dpf_valid` |
-| Requests and withdrawal | `wpog_request_due`, `wpog_public_holidays`, `wpog_order_delivered_at`, `wpog_withdrawal_deadline`, `wpog_vat_meta_keys` |
+| Requests and withdrawal | `wpog_request_due`, `wpog_public_holidays`, `wpog_order_delivered_at`, `wpog_withdrawal_deadline`, `wpog_vat_meta_keys`, `wpog_order_document_emails` (ids of the WooCommerce e-mails that can carry the documents of the order) |
 | Checks, setup, network | `wpog_checks`, `wpog_setup_services`, `wpog_trust_proxy_headers` (off: the address of the connection is used. `true` for one proxy, or the number of proxies: the address is the one the first of them added at the right of `X-Forwarded-For`) |
 
 Scheduled: `wpog_daily_event` (retention of the three registers, reminders, end of the 1.x logs) and the single event `wpog_withdrawal_deliver`, which sends the acknowledgement of a withdrawal if the first attempt was interrupted. `wpog_withdrawal_retry` runs every hour while messages about withdrawals are owed, for seven days at most.
@@ -353,16 +358,24 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 - **No request to third parties** from the visitor's browser or from the server, except the cookie list, downloaded when an administrator starts a scan, and the check against robots, if the owner switches it on.
 - **The withdrawal form is public, so its sender is a stranger** unless a signed link or the account of the order says otherwise (`WPOG_Withdrawal::is_proven()`). A statement of a stranger is stored and acknowledged within limits, but does not change the status of the order or the quantities left, and the page never tells whether the order exists. Statements without an order have a list of their own (`WPOG_Requests::LOOSE`) and are deleted after the retention period, counted from the day they arrived.
 - **The personal link of an order proves who is writing**, so a page prints it only for the logged-in customer or with the key of the order in the address (`WPOG_Withdrawal_Form::holds()`); the public order tracking page has the plain form. An order takes statements only while something is left, at most thirty a day, one at a time (`WPOG_Withdrawal::store()`).
+- **The customer keeps the texts of the order.** The first e-mail about an order (`WPOG_WooCommerce_Order_Documents::EMAILS`) has one HTML file for the terms and one for the information on withdrawal, made from the stored version, never from the present text. The version is the one whose hash is in the proof of the order; without a proof, the one published last before the order. If the accepted page is not a document of the plugin, or a stored copy does not match its hash, nothing is attached and the message does not mention it. Later messages do not repeat the files, unless a newer version was accepted when paying or the owner sends the order again. Renewals carry none. The files are in a folder of the system's temporary directory with a random name, deleted when the message has left, at the end of the request and once a day. A failure is written in the WooCommerce log and never stops the message.
+- **Every word of a document can be rewritten by the owner.** A text reaches a document only through `WPOG_Facts::t()`, `p()`, `h()`, `pick()` or, when it is not a pair of literals, `phrase()`. `documents-test.php` finds any word that does not. A rewritten sentence belongs to one document and one language and is stored under the built-in text: when that text changes, the sentence stops applying, and the editor and the check `own_texts` say so. An empty text removes the sentence; titles cannot be empty. Texts set by law are written while `WPOG_Facts::$law` is on, so that the editor warns.
+- **What a stranger reads after a withdrawal is always the same.** `WPOG_Withdrawal::next_text()` speaks of products or services only when the sender is proven.
+- **Complaints about data (`WPOG_Requests::COMPLAINT`) exist only for owners in the United Kingdom**, and there they are not a setting. The thirty days are for the acknowledgement, which leaves by itself when the person confirms the address; they are not longer at a weekend and cannot be extended.
+- **A check never says that something is wrong when it cannot know.** `WPOG_Order_Button::CLEAR` lists whole texts per language; any other wording is to be read by a person.
 - **An account owns an address only after it proved it** (`WPOG_Account::is_verified()`, `owner_of()`). Before that it sees no history of the address and changes no consent.
 - **What a stranger typed goes into an e-mail only through `WPOG_Request_Mail::harmless()`** and has a maximum length.
 - **The check against robots is required where it is on.** A form goes on without it only when the server itself finds that the service does not answer or refuses the keys, never because a browser says so. The keys count only after the administrator has tried them. WordPress runs some of its checks twice, so `WPOG_Captcha::check()` keeps its answer for the rest of the request. The service is contacted when a person starts to use the form and has allowed it.
 - **What an owner types for a connected service ends up inside a script.** `WPOG_Connections::check()` accepts only values that match the whole pattern of the field and contain none of the characters of `UNSAFE`, also when they come from the database or from an import.
 - **Code that waits is printed only if the page will be rewritten.** Snippets, connections and adverts ask `WPOG_Blocker::holds()` first. If the rewriting fails, `without_own()` takes that code out of the page.
 - **An advert belongs to the connected account.** Authors can write `[wpog_ad]`, so `WPOG_Ads` refuses an Ad Manager path whose network code is not the connected one (`WPOG_Ads::network()`).
+- **Snippets of the owner depend on `general.advanced`**, off on a new site. While it is off they stay in the database, are not printed (`WPOG_Scripts::running()`) and cannot be changed. Only who has `unfiltered_html` can change the setting: `WPOG_REST` drops it from settings and imports and keeps it on a reset. `WPOG_Migrate::keep_scripts()` turns it on once, on sites that had snippets before 2.0.2 of the database. Connections, adverts and custom CSS do not depend on it.
 - **A connection that is paused or removed becomes undecided** (`WPOG_Services::forget()`, only for services whose source is `connection`; those the owner listed by hand stay), never "switched off": if the site loads the service in another way, it must still wait.
+- **The plugin must not slow the site down.** Options read on every page exist and are autoloaded (`WPOG_Core::install()` creates the empty ones). In the page nothing looks at the whole document again when something is added: `consent.js` and `gate.js` read only the new nodes. Lists and exports of the registers continue from the last row (`before`), never with a growing `OFFSET`; old rows are deleted in pieces.
 - Escape late, prepare SQL, check capability and nonce, limit public routes with `WPOG_REST::throttle()`.
 - PHP 7.4 syntax, tabs, `ABSPATH` guard in every file, comments only where the reason is not obvious.
 - Accessibility: WCAG 2.2 AA, keyboard, visible focus, reduced motion.
+- **The owner is responsible, and the plugin says so.** `Responsibility` (`src/admin/ui`) appears in the overview, on the documents page, before publishing and at the end of the setup, where it must be ticked. Never write that the plugin guarantees compliance. `README.md` and `readme.txt` have the same note.
 - Texts are short and plain, in the interface as in the documents.
 
 ### How to add
@@ -373,7 +386,9 @@ Not touched: the admin area, feeds, REST, AMP, embeds, the customizer and page b
 - **A check:** an id in `WPOG_Checks::CHECKS` and a method `check_<id>()`; `fix_<id>()` if it can be fixed automatically. From another plugin: `wpog_checks`.
 - **A setting:** a field in `WPOG_Schema`, or through `wpog_schema`. Nothing else is needed to save and sanitise it.
 - **A text for visitors:** an entry in `includes/i18n/texts.php` (or the `wpog_texts_catalog` filter) with section, label, English and Italian. The owner can then change it in the settings.
-- **A text of the documents:** Italian and English next to each other, `$f->t( 'Italiano', 'English' )`.
+- **A text of the documents:** Italian and English next to each other, `$f->t( 'Italiano', 'English' )`. Rewording one takes away the version of the owners who had changed it, so do it only when needed. A list whose items end with a semicolon goes through `WPOG_Facts::sentence()`.
+- **A rule of one country:** in `WPOG_National`, never a condition on the country inside a document. Without a verified source leave the general text: the country is then missing from the constants and a check asks the owner to confirm.
+- **A question about the business:** `WPOG_Setup::questions()`. The step `more` is for rare cases: the guided setup skips it, the documents page shows it under “Special cases”.
 - **A text of the admin interface:** `__( 'English', 'opengdpr' )`.
 - After any of the last three: `npm run i18n`.
 
@@ -402,14 +417,32 @@ tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both ch
 - The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
 
 ```
-# PHP: blocker, captcha, checks, connections, consents, core, documents, forms, frontend, language, requests, scanner, services, setup, woocommerce
+# PHP: blocker, captcha, checks, connections, consents, core, documents, forms, frontend, instructions, language, order-documents, requests, scanner, services, setup, woocommerce
 docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```
 
+`tests/env/php.sh` runs them all. The suites can run at the same time, except `order-documents` with `documents` and `setup`: those two delete every document version that appeared while they ran.
+
 `tests/php/helpers.php` has the assertions; `tests/php/sandbox.php` keeps options in memory, so a test leaves the site as it was.
 
-Browser tests are in `tests/e2e/` (banner, blocker, captcha, checkout, connect, forms, requests) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active. Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
+Browser tests are in `tests/e2e/` (banner, blocker, captcha, checkout, connect, documents, forms, requests) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active, so also on GitHub: the plugin directory has closed its page (December 2026). Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
+
+### On GitHub
+
+`checks.yml` runs on pull requests, on `master` and by hand. Each group of browser tests has a new site of its own. The same scripts work on this computer:
+
+| Script | What it checks |
+|---|---|
+| `tools/version.mjs [tag]` | One version in the plugin header, `WPOG_VERSION`, the stable tag and the changelog of `readme.txt`. Prints the notes of the release |
+| `tests/env/syntax.sh` | Syntax of the PHP files; the workflow runs it with the oldest and the newest PHP |
+| `tests/env/php.sh` | All the PHP suites |
+| `tests/env/translations.sh` | Every language is complete and its files are up to date |
+| `tests/env/plugin-check.sh` | Plugin Check of WordPress on `dist/opengdpr.zip` |
+
+The host plugins are installed in their latest version, so the checks can fail after a change of theirs.
+
+`release.yml` starts with a tag `v1.2.3`: it runs all the checks and publishes in the releases the very ZIP that passed them. To release: change the version in the three places, write the changelog, merge into `master`, then `git tag v1.2.3` and `git push origin v1.2.3`. It does not send anything to the plugin directory of WordPress. The actions are pinned to a commit; the comment beside it names the version.
 
 ---
 
@@ -419,9 +452,11 @@ Browser tests are in `tests/e2e/` (banner, blocker, captcha, checkout, connect, 
 - `WPOG_Language` looks for other languages in `languages/visitors/<language>.php`, as `{ English text: translation }`. Regional variants use the file of their language; without a translation the text appears in English.
 - The language follows WordPress, or WPML and Polylang on sites with several languages.
 - The admin interface uses the usual WordPress files, `languages/opengdpr-<locale>.po`, `.mo` and `.json`.
+- `languages/opengdpr-<locale>.l10n.php` holds the same texts as the `.mo`. WordPress prefers it because PHP keeps it in memory: the `.mo` would be read again on every request. The i18n tool writes both.
 - `tools/i18n.mjs` (`npm run i18n`) collects the texts and updates every language in its list `LANGUAGES`: Italian, German, French, Spanish, Dutch, Polish, Portuguese. All are complete.
 - `npm run i18n -- check de` lists what is missing or wrong in a language. `export de` writes a work file to `dist/i18n/`, `import FILE` reads it back. Do not write in the built files by hand.
 - `tools/visitor-texts.php` finds the visitors' texts in the code. `tools/fixed-wording.json` holds the words set by EU law, which are not translated freely.
+- `includes/documents/withdrawal-instructions.php` holds the model instructions on withdrawal in the eight languages, word for word from EUR-Lex, and the two sentences that differ in the Italian Codice del consumo. It is a text of the law, slips included: it stays out of `languages/visitors/` and `i18n.mjs`, and nobody rewords or translates it in the code. Only the owner of a site can change it, for that site. When the law changes, take the new text from EUR-Lex and Normattiva and update the hashes in `instructions-test.php`. Other languages show it in English.
 - A new language needs an entry in `LANGUAGES`, and its plural rule in `WPOG_Language::plural()` if it is not the usual one.
 
 ---
@@ -432,6 +467,9 @@ Browser tests are in `tests/e2e/` (banner, blocker, captcha, checkout, connect, 
 - Elementor Pro and Gravity Forms are written against their public interfaces and not yet tested on the paid products. The paid ARForms is written against the hook names of the free one and not yet tested either.
 - Without ajax, ARForms empties the fields to `0` when the server refuses a form. Ajax is its default.
 - The law behind the documents, the deadlines and the wording is that of Italy and the EU. Public holidays are complete only for Italy; other countries use `wpog_public_holidays`.
+- The documents of an order are files that exist only while the e-mail is sent. A plugin that keeps messages in a queue and sends them in a later request must copy the attachments, or they are missing. Orders of a point of sale have no attachments.
+- A complaint of the United Kingdom is acknowledged after the person has opened the link in the first e-mail. Those never confirmed stay in the register for thirty days: the owner has to look at them.
+- The rules in `WPOG_National` were read in official sources in December 2026 and not checked by lawyers of each country. The extension of the guarantee after a repair (Directive (EU) 2024/1799) is written in full only for Italy; elsewhere the text says that the law may extend the period. Codes of conduct and the cancellation button for subscriptions of German law are not provided.
 - One profile, one country and one set of documents per site, also when the site has several languages.
 - FluentCRM can only ask people who receive nothing yet, so a subscriber who is not on a list is not added to it by a form. Mailchimp does not tell the site who confirmed: the proof stays `unconfirmed`. It also asks once per audience, so a box connected to several audiences sends several messages. Newsletter asks unsubscribed people only when its own setting for them allows it.
 - `[wpog_consents]` cannot notice a form sent without its hidden field. Code that handles the form should call `wpog_consents_errors()`.

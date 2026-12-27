@@ -203,6 +203,16 @@ wpog_eq( 200, $request( 'GET', '' )->get_status(), 'read' );
 $r = $request( 'PUT', '/meta-pixel', array( 'values' => array( 'id' => 'x' ) ) );
 wpog_ok( 400 === $r->get_status() && isset( $r->get_data()['data']['fields'] ), 'errors by field' );
 wpog_eq( 404, $request( 'PUT', '/unknown', array() )->get_status(), 'unknown service' );
+$elsewhere = function () use ( $request ) {
+	return array_column( $request( 'GET', '' )->get_data()['items'], 'elsewhere', 'slug' )['hotjar'];
+};
+WPOG_Scripts::save_all( array( array( 'name' => 'Pasted', 'type' => 'src', 'content' => 'https://static.hotjar.com/c/hotjar-1.js', 'active' => 1 ) ) );
+WPOG_Settings::update( 'general', array( 'advanced' => 1 ) );
+wpog_eq( array( 'Pasted' ), $elsewhere(), 'a script of the owner loads it too' );
+WPOG_Settings::update( 'general', array( 'advanced' => 0 ) );
+wpog_eq( array(), $elsewhere(), 'not when the advanced settings are off' );
+wpog_ok( null !== WPOG_Connections::running( 'google-analytics' ), 'connections do not depend on them' );
+WPOG_Scripts::save_all( array() );
 $stop = function ( $caps ) {
 	unset( $caps['unfiltered_html'] );
 	return $caps;
@@ -243,7 +253,8 @@ wpog_eq( 'google-adsense', WPOG_Services::match_url( 'https://pagead2.googlesynd
 WPOG_Connections::save( 'google-adsense', array( 'id' => 'ca-pub-1234567890123456' ) );
 wpog_eq( 'google-adsense', WPOG_Services::match_url( $ads ), 'with AdSense they stay where they were' );
 
-/* Links and buttons. */
+/* Links and buttons. The filter is for addresses, so no page may be chosen. */
+WPOG_Settings::update( 'general', array( 'privacy_page_id' => 0, 'cookie_page_id' => 0 ) );
 wpog_eq( '<a href="#wpog-settings" class="">Go</a>', do_shortcode( '[wpog_link label="Go"]' ), 'link to the preferences' );
 wpog_ok( false !== strpos( do_shortcode( '[wpog_link type="button"]' ), 'wpog-open' ), 'button for the preferences' );
 wpog_eq( '', do_shortcode( '[wpog_link to="elsewhere"]' ), 'unknown target' );

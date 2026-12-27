@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-26T23:41:31+00:00\n"
+"POT-Creation-Date: 2026-12-27T16:29:34+00:00\n"
 "Language: pt_PT\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -15,7 +15,7 @@ msgstr "OpenGDPR"
 
 #. Plugin URI of the plugin
 #: opengdpr.php
-msgid "https://github.com/LucaFontanot/wp-opengdpr"
+msgid "https://github.com/LucaFontanot/opengdpr"
 msgstr ""
 
 #. Description of the plugin
@@ -94,9 +94,13 @@ msgid "Open"
 msgstr "Abrir"
 
 #: includes/blocker/class-wpog-scripts.php
-#: includes/services/class-wpog-connections.php
+#: includes/services/class-wpog-connections.php src/admin/pages/settings.jsx
 msgid "Your account is not allowed to add code to this site."
 msgstr "A sua conta não tem permissão para adicionar código a este site."
+
+#: includes/blocker/class-wpog-scripts.php
+msgid "Turn on the advanced settings first."
+msgstr "Ative primeiro as definições avançadas."
 
 #: includes/captcha/class-wpog-captcha.php
 #: includes/checks/class-wpog-checks.php
@@ -586,6 +590,24 @@ msgid "Published from the checks"
 msgstr "Publicado a partir das verificações"
 
 #: includes/checks/class-wpog-checks.php
+msgid "Some sentences you wrote are no longer in your documents"
+msgstr "Algumas frases que escreveu já não estão nos seus documentos"
+
+#. translators: %s: names of documents
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"Our text or your site has changed, so they no longer apply. Check them under "
+"“Texts” in: %s."
+msgstr ""
+"O nosso texto ou o seu site mudou, por isso já não se aplicam. Verifique-as "
+"em «Textos» em: %s."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Open the documents"
+msgstr "Abrir os documentos"
+
+#: includes/checks/class-wpog-checks.php
 msgid "A page links to a platform that no longer exists"
 msgstr "Uma página tem uma ligação para uma plataforma que já não existe"
 
@@ -701,10 +723,6 @@ msgstr ""
 "documento e a ligação aparece automaticamente."
 
 #: includes/checks/class-wpog-checks.php
-msgid "Open the documents"
-msgstr "Abrir os documentos"
-
-#: includes/checks/class-wpog-checks.php
 msgid "People choose whether to receive your news"
 msgstr "As pessoas escolhem se querem receber as suas novidades"
 
@@ -785,22 +803,30 @@ msgstr "O botão de encomenda indica que a encomenda tem de ser paga"
 #. translators: %s: button text
 #: includes/checks/class-wpog-checks.php
 #, php-format
-msgid "The order button only says “%s”"
-msgstr "O botão de encomenda diz apenas “%s”"
+msgid "Check the order button: it says “%s”"
+msgstr "Verifique o botão de encomenda: diz “%s”"
 
 #: includes/checks/class-wpog-checks.php
 msgid ""
-"The last button must say that ordering means paying. Otherwise the customer "
-"is not bound by the order."
+"The last button must make clear that ordering means paying, for example “Buy "
+"now” or “Order with obligation to pay”. Otherwise the customer is not bound "
+"by the order. We do not recognise this wording: if it is clear in your "
+"language, leave it."
 msgstr ""
-"O último botão tem de indicar que encomendar implica pagar. Caso contrário, "
-"o cliente não fica vinculado pela encomenda."
+"O último botão tem de deixar claro que encomendar implica pagar, por exemplo "
+"“Comprar agora” ou “Encomenda com obrigação de pagar”. Caso contrário, o "
+"cliente não fica vinculado à encomenda. Não reconhecemos este texto: se for "
+"claro no seu idioma, mantenha-o."
 
 #. translators: %s: button text
 #: includes/checks/class-wpog-checks.php
 #, php-format
 msgid "Change it to “%s”"
 msgstr "Mudar para “%s”"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Customers see the official notice on the legal guarantee"
+msgstr "Os clientes veem o aviso oficial sobre a garantia legal"
 
 #: includes/checks/class-wpog-checks.php
 msgid "Show the official notice on the legal guarantee"
@@ -811,12 +837,98 @@ msgid ""
 "Since 27 September 2026 shops selling goods must display the European notice "
 "on the legal guarantee, in colour and with its fixed design. Download the "
 "official file in your language and put it where customers see it before they "
-"order. We cannot tell whether you already did."
+"order. Two more things to show, if they apply: the official label on "
+"products the producer guarantees for more than two years, and any delivery "
+"option with a lower environmental impact."
 msgstr ""
-"Desde 27 de setembro de 2026, as lojas que vendem bens têm de apresentar o "
-"aviso europeu sobre a garantia legal, a cores e com o seu design fixo. "
+"Desde 27 de setembro de 2026, as lojas que vendem bens têm de mostrar o "
+"aviso europeu sobre a garantia legal, a cores e com o seu formato fixo. "
 "Descarregue o ficheiro oficial no seu idioma e coloque-o onde os clientes o "
-"vejam antes de encomendar. Não conseguimos saber se já o fez."
+"vejam antes de encomendar. Há mais duas coisas a mostrar, se for o caso: o "
+"rótulo oficial nos produtos com garantia do produtor superior a dois anos e "
+"as opções de entrega com menor impacto ambiental."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"We cannot see whether you already did: tell us among the special cases of "
+"the terms of sale."
+msgstr ""
+"Não conseguimos ver se já o fez: indique-o nos casos especiais das condições "
+"de venda."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Open the terms of sale"
+msgstr "Abrir as condições de venda"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Confirm how long the legal guarantee lasts in your country"
+msgstr "Confirme quanto tempo dura a garantia legal no seu país"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"We do not know the exact period there, so your terms describe it in general "
+"words. Ask a lawyer or a consumer association, then add the period to the "
+"section on the guarantee."
+msgstr ""
+"Não sabemos o prazo exato nesse país, por isso as suas condições descrevem-"
+"no em termos gerais. Pergunte a um advogado ou a uma associação de "
+"consumidores e acrescente depois o prazo à secção sobre a garantia."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Customers find the button to cancel a subscription"
+msgstr "Os clientes encontram o botão para cancelar uma subscrição"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Check that subscriptions can be cancelled with a button"
+msgstr "Verifique se as subscrições podem ser canceladas com um botão"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"In Germany every shop with paid subscriptions needs a button “Verträge hier "
+"kündigen” that is always easy to reach, a page to confirm and a button "
+"“jetzt kündigen”. OpenGDPR does not provide it: use a subscription plugin "
+"that does. Without it customers can cancel at any time, without notice."
+msgstr ""
+"Na Alemanha, todas as lojas com subscrições pagas precisam de um botão "
+"“Verträge hier kündigen” sempre fácil de encontrar, de uma página de "
+"confirmação e de um botão “jetzt kündigen”. O OpenGDPR não os fornece: "
+"utilize um plugin de subscrições que o faça. Sem eles, os clientes podem "
+"cancelar a qualquer momento, sem aviso prévio."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Your terms link to the page on accessibility"
+msgstr "As suas condições têm uma ligação para a página sobre acessibilidade"
+
+#: includes/checks/class-wpog-checks.php
+msgid "Explain how accessible your shop is"
+msgstr "Explique até que ponto a sua loja é acessível"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Since 28 June 2025 online shops must work for people with disabilities and "
+"explain how they do it. Write a page about it and enter its address among "
+"the special cases of the terms of sale. Businesses with fewer than 10 people "
+"and at most 2 million euros of turnover or total assets are exempt: if you "
+"are one, say so there."
+msgstr ""
+"Desde 28 de junho de 2025, as lojas online têm de funcionar para pessoas com "
+"deficiência e explicar como o fazem. Escreva uma página sobre isso e "
+"introduza o endereço nos casos especiais das condições de venda. As empresas "
+"com menos de 10 pessoas e, no máximo, 2 milhões de euros de volume de "
+"negócios ou de balanço total estão isentas: se for o seu caso, indique-o aí."
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Say whether you take part in out-of-court dispute resolution for consumers"
+msgstr "Indique se participa na resolução alternativa de litígios de consumo"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"Shops in Germany with more than ten employees must state it in their terms "
+"and on the site, also when the answer is no."
+msgstr ""
+"As lojas na Alemanha com mais de dez trabalhadores têm de o indicar nas "
+"condições e no site, mesmo quando a resposta é não."
 
 #: includes/checks/class-wpog-checks.php
 msgid "People can ask for their data online"
@@ -910,6 +1022,24 @@ msgid "Use the recommended periods"
 msgstr "Usar os prazos recomendados"
 
 #: includes/checks/class-wpog-checks.php
+msgid "Confirm how long you keep orders"
+msgstr "Confirme durante quanto tempo conserva as encomendas"
+
+#: includes/checks/class-wpog-checks.php
+msgid ""
+"The law on invoices of your country decides it, and we do not know that "
+"period. Ask your accountant and enter it among the periods of the privacy "
+"policy."
+msgstr ""
+"Depende da lei do seu país sobre faturas, e não sabemos qual é esse prazo. "
+"Pergunte ao seu contabilista e introduza-o nos prazos da política de "
+"privacidade."
+
+#: includes/checks/class-wpog-checks.php
+msgid "Open the privacy policy"
+msgstr "Abrir a política de privacidade"
+
+#: includes/checks/class-wpog-checks.php
 msgid "The connection is encrypted"
 msgstr "A ligação está cifrada"
 
@@ -978,21 +1108,40 @@ msgid "Open the plugins"
 msgstr "Abrir os plugins"
 
 #: includes/checks/class-wpog-checks.php
+msgid "Have an agreement with those who handle data for you"
+msgstr "Tenha um contrato com quem trata dados por sua conta"
+
+#. translators: %s: names of companies
+#: includes/checks/class-wpog-checks.php
+#, php-format
+msgid ""
+"Companies that use personal data on your behalf need a data processing "
+"agreement with you. Most have one ready in your account or in their terms: "
+"accept it and keep a copy. Those that use the data for their own purposes "
+"need other terms. Check yours: %s."
+msgstr ""
+"As empresas que utilizam dados pessoais por sua conta precisam de um "
+"contrato de tratamento de dados consigo. A maioria tem um pronto na sua "
+"conta ou nas condições dela: aceite-o e guarde uma cópia. As que utilizam os "
+"dados para finalidades próprias precisam de outras condições. Verifique as "
+"suas: %s."
+
+#: includes/checks/class-wpog-checks.php
 msgid "What only you can check"
 msgstr "O que só pode ser verificado por si"
 
 #: includes/checks/class-wpog-checks.php
 msgid ""
-"No plugin can guarantee that you follow the law. Make sure you have "
-"contracts with those who handle data for you, that only the right people can "
-"open it, that you keep a register of processing where required, and that you "
-"know what to do if data is lost or stolen. For anything unusual ask a lawyer."
+"No plugin can guarantee that you follow the law. Make sure that only the "
+"right people can open the data you keep, that you keep a register of "
+"processing where required, and that you know what to do if data is lost or "
+"stolen. For anything unusual ask a lawyer."
 msgstr ""
-"Nenhum plugin pode garantir que cumpre a lei. Confirme que tem contratos com "
-"quem trata dados por sua conta, que só as pessoas certas os podem abrir, que "
-"mantém um registo das atividades de tratamento quando exigido e que sabe o "
-"que fazer se os dados forem perdidos ou roubados. Para qualquer situação "
-"invulgar, consulte um advogado."
+"Nenhum plugin pode garantir que cumpre a lei. Certifique-se de que só as "
+"pessoas certas podem abrir os dados que conserva, de que mantém um registo "
+"das atividades de tratamento quando exigido e de que sabe o que fazer se os "
+"dados forem perdidos ou roubados. Em situações invulgares, consulte um "
+"advogado."
 
 #: includes/consents/class-wpog-presets.php
 msgid "Privacy notice for forms"
@@ -1088,8 +1237,8 @@ msgid ""
 "repeated in the order email, as the law requires."
 msgstr ""
 "Mostrado apenas com produtos descarregáveis. Sem este pedido, o cliente "
-"mantém o direito de retratação de 14 dias mesmo depois de descarregar. O "
-"texto é repetido no email da encomenda, como a lei exige."
+"mantém o direito de livre resolução de 14 dias mesmo depois de descarregar. "
+"O texto é repetido no email da encomenda, como a lei exige."
 
 #: includes/consents/class-wpog-presets.php
 msgid "Privacy notice for registration"
@@ -1149,13 +1298,15 @@ msgstr ""
 msgid "Age for online services"
 msgstr "Idade para serviços online"
 
+#. translators: %d: age in years
 #: includes/consents/class-wpog-presets.php
+#, php-format
 msgid ""
-"In Italy a person can give their own consent online from the age of 14. "
+"In your country people can give their own consent online from the age of %d. "
 "Below that a parent must do it."
 msgstr ""
-"Em Itália, uma pessoa pode dar o seu próprio consentimento online a partir "
-"dos 14 anos. Abaixo dessa idade, tem de ser um dos pais a dá-lo."
+"No seu país, as pessoas podem dar o próprio consentimento online a partir "
+"dos %d anos. Abaixo dessa idade, tem de ser um dos pais a fazê-lo."
 
 #: includes/consents/class-wpog-rest-consents.php
 msgid "The list of consents is missing."
@@ -1217,7 +1368,7 @@ msgstr "Política de cookies"
 #: includes/requests/class-wpog-withdrawal-admin.php src/admin/pages/codes.jsx
 #: src/admin/pages/setup.jsx
 msgid "Right of withdrawal"
-msgstr "Direito de retratação"
+msgstr "Direito de livre resolução"
 
 #: includes/documents/class-wpog-documents.php
 msgid "Only you can see this note."
@@ -1283,6 +1434,30 @@ msgstr ""
 "Pode publicar uma política de privacidade completa na página “Documentos "
 "legais”. Se escrever a sua própria, adicione esta secção sobre a prova de "
 "consentimento que este plugin conserva."
+
+#: includes/documents/class-wpog-phrases.php
+msgid "This text is no longer in the document. Reload the page."
+msgstr "Este texto já não está no documento. Recarregue a página."
+
+#. translators: %d: number of characters
+#: includes/documents/class-wpog-phrases.php
+#, php-format
+msgid "A text can have at most %d characters."
+msgstr "Um texto pode ter no máximo %d caracteres."
+
+#: includes/documents/class-wpog-phrases.php
+msgid ""
+"A title cannot be empty. To hide a whole section, switch it off under "
+"“Sections”."
+msgstr ""
+"Um título não pode ficar vazio. Para ocultar uma secção inteira, desative-a "
+"em «Secções»."
+
+#. translators: %s: a word in braces, such as {name}
+#: includes/documents/class-wpog-phrases.php
+#, php-format
+msgid "The site cannot fill in %s in this sentence."
+msgstr "O site não consegue preencher %s nesta frase."
 
 #: includes/frontend/class-wpog-design.php
 msgid "Harbour"
@@ -1696,6 +1871,14 @@ msgstr "A lei não permite mais tempo para uma retratação."
 
 #: includes/requests/class-wpog-requests.php
 msgid ""
+"The law does not allow more time for a complaint. Tell the person how far "
+"you are."
+msgstr ""
+"A lei não permite mais tempo para uma reclamação. Informe a pessoa sobre o "
+"ponto em que está."
+
+#: includes/requests/class-wpog-requests.php
+msgid ""
 "The first month has passed. You can only take more time if you tell the "
 "person within the first month."
 msgstr ""
@@ -1737,6 +1920,10 @@ msgstr "Consentimento retirado"
 #: includes/requests/class-wpog-requests.php
 msgid "Review of an automated decision"
 msgstr "Revisão de uma decisão automatizada"
+
+#: includes/requests/class-wpog-requests.php
+msgid "Complaint about the use of data"
+msgstr "Reclamação sobre a utilização de dados"
 
 #: includes/requests/class-wpog-requests.php src/admin/pages/requests.jsx
 msgid "Withdrawal from a purchase"
@@ -1963,8 +2150,8 @@ msgid ""
 "Enter the date to close the withdrawal period on time. Until then it stays "
 "open."
 msgstr ""
-"Introduza a data para encerrar o prazo de retratação a tempo. Até lá, mantém-"
-"se em aberto."
+"Introduza a data para encerrar o prazo de livre resolução a tempo. Até lá, "
+"mantém-se em aberto."
 
 #: includes/requests/class-wpog-withdrawal-admin.php
 msgid "Withdrawal received"
@@ -3574,6 +3761,10 @@ msgstr ""
 "livremente."
 
 #: includes/setup/class-wpog-setup.php
+msgid "In your country existing customers must agree too."
+msgstr "No seu país, os clientes existentes também têm de dar o consentimento."
+
+#: includes/setup/class-wpog-setup.php
 msgid "Yes, or I plan to"
 msgstr "Sim, ou tenciono fazê-lo"
 
@@ -3721,6 +3912,38 @@ msgid "We do"
 msgstr "Nós"
 
 #: includes/setup/class-wpog-setup.php
+msgid "Do you sell things too large to send back by post?"
+msgstr "Vende artigos demasiado grandes para serem devolvidos pelo correio?"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Such as furniture or large appliances. The customer pays for their return "
+"only if you state the cost before the order."
+msgstr ""
+"Como móveis ou grandes eletrodomésticos. O cliente só paga a devolução se "
+"indicar o custo antes da encomenda."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Yes, their return costs a fixed amount"
+msgstr "Sim, a devolução tem um custo fixo"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Yes, and we can estimate the highest cost"
+msgstr "Sim, e podemos estimar o custo máximo"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Yes, and we pay for their return"
+msgstr "Sim, e pagamos a devolução"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Cost of returning large products"
+msgstr "Custo da devolução de produtos grandes"
+
+#: includes/setup/class-wpog-setup.php
+msgid "With the currency, for example “40 euros”."
+msgstr "Com a moeda, por exemplo “40 euros”."
+
+#: includes/setup/class-wpog-setup.php
 msgid "Address for returns, if different"
 msgstr "Endereço para devoluções, se for diferente"
 
@@ -3761,6 +3984,180 @@ msgstr "Jornais e revistas"
 #: includes/setup/class-wpog-setup.php
 msgid "Accommodation, events or bookings for a set date"
 msgstr "Alojamento, eventos ou reservas para uma data marcada"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Products that mix with others after delivery, such as fuel"
+msgstr "Produtos que se misturam com outros após a entrega, como combustível"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Urgent repairs at the customer’s home"
+msgstr "Reparações urgentes em casa do cliente"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Things whose price follows the financial markets, such as gold"
+msgstr "Artigos cujo preço segue os mercados financeiros, como o ouro"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Wines and spirits sold long before delivery at a price set by the market"
+msgstr ""
+"Vinhos e bebidas espirituosas vendidos muito antes da entrega a um preço "
+"definido pelo mercado"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Items sold at a public auction"
+msgstr "Artigos vendidos em hasta pública"
+
+#: includes/setup/class-wpog-setup.php src/admin/pages/services.jsx
+#: src/admin/pages/setup.jsx
+msgid "Yes"
+msgstr "Sim"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Shops in France must belong to a mediation service and name it here."
+msgstr ""
+"As lojas em França têm de aderir a um serviço de mediação e indicá-lo aqui."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Do you take part in out-of-court dispute resolution for consumers?"
+msgstr "Participa na resolução alternativa de litígios de consumo?"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Shops in Germany with more than ten employees must say it. Most answer no."
+msgstr ""
+"As lojas na Alemanha com mais de dez trabalhadores têm de o indicar. A "
+"maioria responde que não."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Mediation or dispute resolution body"
+msgstr "Entidade de mediação ou de resolução de litígios"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Only if you belong to one."
+msgstr "Só se tiver aderido a uma."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Address of that body"
+msgstr "Endereço dessa entidade"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Website of that body"
+msgstr "Site dessa entidade"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Where in the United Kingdom are you based?"
+msgstr "Em que parte do Reino Unido está estabelecido?"
+
+#: includes/setup/class-wpog-setup.php
+msgid "It decides the law of your terms."
+msgstr "Determina a lei aplicável às suas condições."
+
+#: includes/setup/class-wpog-setup.php
+msgid "England or Wales"
+msgstr "Inglaterra ou País de Gales"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Scotland"
+msgstr "Escócia"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Northern Ireland"
+msgstr "Irlanda do Norte"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Do you show the official EU notice on the legal guarantee before the order?"
+msgstr ""
+"Mostra o aviso oficial da UE sobre a garantia legal antes da encomenda?"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Shops that sell products to consumers in the EU need it since 27 September "
+"2026."
+msgstr ""
+"As lojas que vendem produtos a consumidores na UE precisam dele desde 27 de "
+"setembro de 2026."
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Are you fewer than 10 people, with at most 2 million euros of turnover or "
+"total assets?"
+msgstr ""
+"A empresa tem menos de 10 pessoas e, no máximo, 2 milhões de euros de volume "
+"de negócios ou de balanço total?"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Larger shops must explain how they make the site accessible to people with "
+"disabilities."
+msgstr ""
+"As lojas maiores têm de explicar como tornam o site acessível a pessoas com "
+"deficiência."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Address of your accessibility page"
+msgstr "Endereço da sua página sobre acessibilidade"
+
+#: includes/setup/class-wpog-setup.php
+msgid "If you have one, the terms of sale link to it."
+msgstr "Se tiver uma, as condições de venda incluem uma ligação para ela."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Can readers refuse the tracking of opens and still get your newsletter?"
+msgstr ""
+"Os leitores podem recusar o rastreio das aberturas e continuar a receber a "
+"newsletter?"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Look in the options of your newsletter tool. If you answer no, the text does "
+"not promise it."
+msgstr ""
+"Veja nas opções da sua ferramenta de newsletter. Se responder que não, o "
+"texto não o promete."
+
+#: includes/setup/class-wpog-setup.php src/admin/pages/settings.jsx
+msgid "Legal representative"
+msgstr "Representante legal"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Companies in Germany must name their legal representative on the site."
+msgstr ""
+"As sociedades na Alemanha têm de indicar o nome dos representantes no site."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Leave empty if it does not apply."
+msgstr "Deixe vazio se não se aplicar."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Authority that supervises or authorised your business"
+msgstr "Autoridade que supervisiona ou autorizou a sua atividade"
+
+#: includes/setup/class-wpog-setup.php
+msgid ""
+"Only for activities that need a permit, such as insurance, travel or "
+"gambling."
+msgstr ""
+"Só para atividades que exigem autorização, como seguros, viagens ou jogos de "
+"azar."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Professional title and country that granted it"
+msgstr "Título profissional e país que o concedeu"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Only for regulated professions, such as lawyers, doctors or architects."
+msgstr ""
+"Só para profissões regulamentadas, como advogados, médicos ou arquitetos."
+
+#: includes/setup/class-wpog-setup.php
+msgid "Professional body and registration number"
+msgstr "Ordem ou associação profissional e número de inscrição"
+
+#: includes/setup/class-wpog-setup.php
+msgid "Address of the rules of your profession"
+msgstr "Endereço das regras da sua profissão"
 
 #: includes/setup/class-wpog-setup.php
 msgid "official name"
@@ -3825,6 +4222,34 @@ msgstr "endereço para devoluções"
 #: includes/setup/class-wpog-setup.php
 msgid "dispute resolution body"
 msgstr "entidade de resolução de litígios"
+
+#: includes/setup/class-wpog-setup.php
+msgid "address of the dispute resolution body"
+msgstr "endereço da entidade de resolução de litígios"
+
+#: includes/setup/class-wpog-setup.php
+msgid "website of the dispute resolution body"
+msgstr "site da entidade de resolução de litígios"
+
+#: includes/setup/class-wpog-setup.php
+msgid "cost of returning large products"
+msgstr "custo da devolução de produtos grandes"
+
+#: includes/setup/class-wpog-setup.php
+msgid "legal representative"
+msgstr "representante legal"
+
+#: includes/setup/class-wpog-setup.php
+msgid "supervisory authority"
+msgstr "autoridade de supervisão"
+
+#: includes/setup/class-wpog-setup.php
+msgid "professional title"
+msgstr "título profissional"
+
+#: includes/setup/class-wpog-setup.php
+msgid "professional body"
+msgstr "ordem ou associação profissional"
 
 #: includes/setup/class-wpog-setup.php
 msgid "email of the data protection officer"
@@ -4773,7 +5198,7 @@ msgstr "Preferências"
 msgid "Reopen button"
 msgstr "Botão para reabrir"
 
-#: src/admin/pages/design.jsx
+#: src/admin/pages/design.jsx src/admin/pages/documents.jsx
 msgid "Texts"
 msgstr "Textos"
 
@@ -5396,13 +5821,141 @@ msgstr "Tablet"
 msgid "Undo"
 msgstr "Anular"
 
+#: src/admin/pages/document-texts.jsx
+msgid ""
+"Every sentence of the document. Click one here or in the text to read it and "
+"change it. What you write is your responsibility."
+msgstr ""
+"Todas as frases do documento. Clique numa frase aqui ou no texto para a ler "
+"e alterar. É responsável pelo que escreve."
+
+#: src/admin/pages/document-texts.jsx
+msgid ""
+"%d sentence you wrote is not in the document any more, because our text or "
+"your site changed. Check whether you still need it."
+msgid_plural ""
+"%d sentences you wrote are not in the document any more, because our text or "
+"your site changed. Check whether you still need them."
+msgstr[0] ""
+"%d frase que escreveu já não está no documento, porque o nosso texto ou o "
+"seu site mudou. Verifique se ainda precisa dela."
+msgstr[1] ""
+"%d frases que escreveu já não estão no documento, porque o nosso texto ou o "
+"seu site mudou. Verifique se ainda precisa delas."
+
+#: src/admin/pages/document-texts.jsx
+msgid "It replaced:"
+msgstr "Substituía:"
+
+#: src/admin/pages/document-texts.jsx
+msgid "Text deleted"
+msgstr "Texto eliminado"
+
+#: src/admin/pages/document-texts.jsx src/admin/pages/documents.jsx
+msgid "Delete my text"
+msgstr "Eliminar o meu texto"
+
+#: src/admin/pages/document-texts.jsx
+msgid "Search in the texts"
+msgstr "Procurar nos textos"
+
+#: src/admin/pages/document-texts.jsx
+msgid "Around the text"
+msgstr "À volta do texto"
+
+#: src/admin/pages/document-texts.jsx
+msgid "switched off"
+msgstr "desativada"
+
+#: src/admin/pages/document-texts.jsx
+msgid "%d changed"
+msgid_plural "%d changed"
+msgstr[0] "%d alterada"
+msgstr[1] "%d alteradas"
+
+#: src/admin/pages/document-texts.jsx src/admin/pages/documents.jsx
+msgid "Text removed"
+msgstr "Texto retirado"
+
+#: src/admin/pages/document-texts.jsx
+msgid "No sentence contains these words."
+msgstr "Nenhuma frase contém estas palavras."
+
+#: src/admin/pages/document-texts.jsx
+msgid "Go back to our texts"
+msgstr "Voltar aos nossos textos"
+
+#: src/admin/pages/document-texts.jsx
+msgid "Go back to our texts?"
+msgstr "Voltar aos nossos textos?"
+
+#: src/admin/pages/document-texts.jsx
+msgid "Delete my sentences"
+msgstr "Eliminar as minhas frases"
+
+#: src/admin/pages/document-texts.jsx src/admin/pages/documents.jsx
+msgid "Document updated"
+msgstr "Documento atualizado"
+
+#: src/admin/pages/document-texts.jsx
+msgid ""
+"All the sentences you changed in this document are deleted, in %s. The "
+"sections you added stay."
+msgstr ""
+"Todas as frases que alterou neste documento são eliminadas, em %s. As "
+"secções que adicionou ficam."
+
+#: src/admin/pages/document-texts.jsx
+msgid ""
+"This wording is set by law. If you change it, you can no longer say that you "
+"gave the official text."
+msgstr ""
+"Este texto é fixado por lei. Se o alterar, já não pode dizer que forneceu o "
+"texto oficial."
+
+#: src/admin/pages/document-texts.jsx src/admin/pages/documents.jsx
+msgid "Text in %s"
+msgstr "Texto em %s"
+
+#: src/admin/pages/document-texts.jsx
+msgid "For bold, write <strong>word</strong>."
+msgstr "Para negrito, escreva <strong>palavra</strong>."
+
+#: src/admin/pages/document-texts.jsx
+msgid ""
+"You removed %s. From now on that detail is up to you: it no longer follows "
+"your settings."
+msgstr ""
+"Retirou %s. A partir de agora esse dado depende de si: já não segue as suas "
+"definições."
+
+#: src/admin/pages/document-texts.jsx
+msgid "This text appears %d time in the document and changes everywhere."
+msgid_plural ""
+"This text appears %d times in the document and changes everywhere."
+msgstr[0] "Este texto aparece %d vez no documento e muda em todo o lado."
+msgstr[1] "Este texto aparece %d vezes no documento e muda em todo o lado."
+
+#: src/admin/pages/document-texts.jsx
+msgid "Our text"
+msgstr "O nosso texto"
+
+#: src/admin/pages/document-texts.jsx src/admin/pages/documents.jsx
+msgid "Use our text"
+msgstr "Usar o nosso texto"
+
+#: src/admin/pages/document-texts.jsx
+msgid "Remove from the document"
+msgstr "Retirar do documento"
+
 #: src/admin/pages/documents.jsx
 msgid ""
-"Written from your details, your services and your forms. What is highlighted "
-"comes from you: click it to change it."
+"Written from your details, your services and your forms. Click any sentence "
+"to change its words, or a highlighted detail to change it everywhere."
 msgstr ""
-"Escrito a partir dos seus dados, dos seus serviços e dos seus formulários. O "
-"que está realçado foi indicado por si: clique para alterar."
+"Escritos a partir dos seus dados, dos seus serviços e dos seus formulários. "
+"Clique numa frase para mudar as palavras, ou num dado realçado para o mudar "
+"em todo o lado."
 
 #: src/admin/pages/documents.jsx
 msgid "%d detail missing"
@@ -5523,10 +6076,6 @@ msgid "Open the page"
 msgstr "Abrir a página"
 
 #: src/admin/pages/documents.jsx
-msgid "Use our text"
-msgstr "Usar o nosso texto"
-
-#: src/admin/pages/documents.jsx
 msgid "Publish new version"
 msgstr "Publicar nova versão"
 
@@ -5549,6 +6098,10 @@ msgstr "Como o site é utilizado"
 #: src/admin/pages/documents.jsx
 msgid "How you sell"
 msgstr "Como vende"
+
+#: src/admin/pages/documents.jsx
+msgid "Special cases"
+msgstr "Casos especiais"
 
 #: src/admin/pages/documents.jsx
 msgid "Messages from forms"
@@ -5595,10 +6148,6 @@ msgid "In months. Leave a field empty to use the usual period."
 msgstr "Em meses. Deixe um campo vazio para usar o prazo habitual."
 
 #: src/admin/pages/documents.jsx
-msgid "Document updated"
-msgstr "Documento atualizado"
-
-#: src/admin/pages/documents.jsx
 msgid ""
 "Drag to change the order. Add your own words to a section, or a new section."
 msgstr ""
@@ -5634,24 +6183,16 @@ msgid "Delete section"
 msgstr "Eliminar secção"
 
 #: src/admin/pages/documents.jsx
-msgid "Delete my text"
-msgstr "Eliminar o meu texto"
-
-#: src/admin/pages/documents.jsx
 msgid "Save text"
 msgstr "Guardar texto"
 
 #: src/admin/pages/documents.jsx
 msgid ""
-"Your words are added at the end of this section. The rest keeps following "
-"your settings."
+"Your words are added at the end of this section. To change the sentences "
+"that are already there, use “Texts”."
 msgstr ""
-"As suas palavras são adicionadas no fim desta secção. O resto continua a "
-"seguir as suas definições."
-
-#: src/admin/pages/documents.jsx
-msgid "Text in %s"
-msgstr "Texto em %s"
+"As suas palavras são adicionadas no fim desta secção. Para alterar as frases "
+"que já lá estão, use «Textos»."
 
 #: src/admin/pages/documents.jsx
 msgid ""
@@ -6547,6 +7088,10 @@ msgid "%s wants a person to review a decision"
 msgstr "%s quer que uma pessoa reveja uma decisão"
 
 #: src/admin/pages/requests.jsx
+msgid "%s complains about how you use their data"
+msgstr "%s apresenta uma reclamação sobre a forma como utiliza os dados"
+
+#: src/admin/pages/requests.jsx
 msgid "%s cancels a purchase"
 msgstr "%s retrata-se de uma compra"
 
@@ -6778,6 +7323,32 @@ msgstr ""
 #: src/admin/pages/requests.jsx
 msgid "Explain the outcome and the reasons in plain words."
 msgstr "Explique o resultado e os motivos em palavras simples."
+
+#: src/admin/pages/requests.jsx
+msgid "Confirm that you received it"
+msgstr "Confirme que recebeu a reclamação"
+
+#: src/admin/pages/requests.jsx
+msgid "Done automatically by e-mail."
+msgstr "Feito automaticamente por email."
+
+#: src/admin/pages/requests.jsx
+msgid "You have 30 days. Write to the person that you are looking into it."
+msgstr "Tem 30 dias. Escreva à pessoa a dizer que está a analisar o assunto."
+
+#: src/admin/pages/requests.jsx
+msgid "Find out what happened"
+msgstr "Descubra o que aconteceu"
+
+#: src/admin/pages/requests.jsx
+msgid "Start right away. If it takes long, tell the person how far you are."
+msgstr "Comece já. Se demorar, informe a pessoa sobre o ponto em que está."
+
+#: src/admin/pages/requests.jsx
+msgid "Tell them the outcome without undue delay, and what you changed."
+msgstr ""
+"Comunique o resultado à pessoa sem demora injustificada, bem como o que "
+"alterou."
 
 #: src/admin/pages/requests.jsx
 msgid "Find the order"
@@ -7594,7 +8165,8 @@ msgstr "Colocar uma ligação no fundo de todas as páginas"
 #: src/admin/pages/requests.jsx
 msgid "The law wants it easy to find for the whole withdrawal period."
 msgstr ""
-"A lei exige que seja fácil de encontrar durante todo o prazo de retratação."
+"A lei exige que seja fácil de encontrar durante todo o prazo de livre "
+"resolução."
 
 #: src/admin/pages/requests.jsx
 msgid "Link it in the order e-mails"
@@ -7942,10 +8514,6 @@ msgstr "Provavelmente %s"
 #: src/admin/pages/services.jsx
 msgid "Yes, %1$s is %2$s"
 msgstr "Sim, %1$s é %2$s"
-
-#: src/admin/pages/services.jsx src/admin/pages/setup.jsx
-msgid "Yes"
-msgstr "Sim"
 
 #: src/admin/pages/services.jsx
 msgid "What %s is for"
@@ -8489,6 +9057,15 @@ msgstr "Os seus scripts"
 msgid "Other sites"
 msgstr "Outros sites"
 
+#: src/admin/pages/services.jsx
+msgid "Open the setting"
+msgstr "Abrir a definição"
+
+#: src/admin/pages/services.jsx
+msgid "“Your scripts” appears here after you turn on the advanced settings."
+msgstr ""
+"“Os seus scripts” aparece aqui depois de ativar as definições avançadas."
+
 #: src/admin/pages/settings.jsx
 msgid "6 months"
 msgstr "6 meses"
@@ -8803,10 +9380,6 @@ msgstr "Nome e apelido, ou nome comercial"
 #: src/admin/pages/settings.jsx
 msgid "Full name of the organisation"
 msgstr "Nome completo da organização"
-
-#: src/admin/pages/settings.jsx
-msgid "Legal representative"
-msgstr "Representante legal"
 
 #: src/admin/pages/settings.jsx
 msgid "Where to find you"
@@ -9361,6 +9934,46 @@ msgstr ""
 "mais tarde."
 
 #: src/admin/pages/settings.jsx
+msgid "Code of your own"
+msgstr "Código próprio"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Adds the tab “Your scripts” to “Cookies & services”, where you paste code "
+"that goes into every page."
+msgstr ""
+"Adiciona o separador “Os seus scripts” a “Cookies e serviços”, onde cola o "
+"código que entra em todas as páginas."
+
+#: src/admin/pages/settings.jsx
+msgid "Enable advanced settings"
+msgstr "Ativar as definições avançadas"
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"Only for people who know code: wrong code can break the site or load "
+"services without consent."
+msgstr ""
+"Só para quem sabe programar: um código errado pode danificar o site ou "
+"carregar serviços sem consentimento."
+
+#: src/admin/pages/settings.jsx
+msgid ""
+"When you save, your scripts stop running. They are kept and come back if you "
+"turn this on again."
+msgstr ""
+"Ao guardar, os seus scripts deixam de funcionar. Ficam conservados e voltam "
+"se ativar novamente esta opção."
+
+#: src/admin/pages/settings.jsx
+msgid "When you save, the scripts you added before come back."
+msgstr "Ao guardar, os scripts que adicionou antes voltam a funcionar."
+
+#: src/admin/pages/settings.jsx
+msgid "Open your scripts"
+msgstr "Abrir os seus scripts"
+
+#: src/admin/pages/settings.jsx
 msgid "Behaviour"
 msgstr "Comportamento"
 
@@ -9383,6 +9996,10 @@ msgstr "O seu menu"
 #: src/admin/pages/settings.jsx
 msgid "Data"
 msgstr "Dados"
+
+#: src/admin/pages/settings.jsx
+msgid "Advanced"
+msgstr "Avançado"
 
 #: src/admin/pages/setup.jsx
 msgid "Choose a country"
@@ -9861,6 +10478,13 @@ msgid "Add them for me"
 msgstr "Adicionar por mim"
 
 #: src/admin/pages/setup.jsx
+msgid ""
+"I have understood: it is up to me to check the documents and how the site "
+"works."
+msgstr ""
+"Compreendi: cabe-me a mim verificar os documentos e o funcionamento do site."
+
+#: src/admin/pages/setup.jsx
 msgid "Put everything in place"
 msgstr "Aplicar tudo"
 
@@ -9959,6 +10583,24 @@ msgid "Move, position %1$d of %2$d. Use the arrow keys."
 msgstr "Mover, posição %1$d de %2$d. Use as teclas de seta."
 
 #: src/admin/ui/index.jsx
+msgid "You are responsible for your site."
+msgstr "O responsável pelo seu site é você."
+
+#: src/admin/ui/index.jsx
+msgid ""
+"Data protection is a serious matter. This plugin helps you, but it can make "
+"mistakes and does not give legal advice. Check the documents it writes and "
+"that everything works on your site, with the help of a lawyer when needed. "
+"The authors of the plugin are not liable for errors or for the use you make "
+"of it."
+msgstr ""
+"A proteção de dados é um assunto sério. Este plugin ajuda, mas pode cometer "
+"erros e não dá aconselhamento jurídico. Verifique os documentos que escreve "
+"e se tudo funciona no seu site, com a ajuda de um advogado quando "
+"necessário. Os autores do plugin não se responsabilizam por erros nem pela "
+"utilização que fizer dele."
+
+#: src/admin/ui/index.jsx
 msgid "Loading"
 msgstr "A carregar"
 
@@ -9989,6 +10631,10 @@ msgstr "termos e condições"
 #: src/admin/ui/index.jsx
 msgid "Insert a link to the"
 msgstr "Inserir uma ligação para:"
+
+#: src/admin/ui/index.jsx
+msgid "Filled in by the site:"
+msgstr "Preenchidos pelo site:"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
@@ -10267,6 +10913,16 @@ msgstr "Tipo: decisão automatizada, descrição"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
+msgid "Type: complaint (United Kingdom)"
+msgstr "Tipo: reclamação (Reino Unido)"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Type: complaint, description"
+msgstr "Tipo: reclamação, descrição"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
 msgid "Type: withdrawal from a contract"
 msgstr "Tipo: retratação de um contrato"
 
@@ -10304,6 +10960,11 @@ msgstr "Recebido: título"
 #: includes/i18n/texts.php
 msgid "Received: text"
 msgstr "Recebido: texto"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Received: text for a complaint"
+msgstr "Recebido: texto para uma reclamação"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
@@ -10472,8 +11133,18 @@ msgstr "Texto do aviso de receção, falha do email"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
-msgid "What happens next"
-msgstr "O que acontece a seguir"
+msgid "What happens next, with products to send back"
+msgstr "O que acontece a seguir, com produtos a devolver"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "What happens next, nothing to send back"
+msgstr "O que acontece a seguir, nada a devolver"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "What happens next, order not yet checked"
+msgstr "O que acontece a seguir, encomenda ainda não verificada"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
@@ -10887,6 +11558,11 @@ msgstr "Direito de reclamação"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
+msgid "Right to complain, authority not known"
+msgstr "Direito de reclamação, autoridade desconhecida"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
 msgid "Right to complain, withdrawal"
 msgstr "Direito de reclamação, retratação"
 
@@ -10924,6 +11600,11 @@ msgstr "Para si, novo pedido: assunto"
 #: includes/i18n/texts.php
 msgid "To you, new request: text"
 msgstr "Para si, novo pedido: texto"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "To you, new complaint: text"
+msgstr "Para si, nova reclamação: texto"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
@@ -11087,6 +11768,11 @@ msgstr "Ligação para o formulário de pedidos de privacidade"
 
 #. Name of a text for visitors, shown to the administrator
 #: includes/i18n/texts.php
+msgid "Link to the complaints book (Portugal)"
+msgstr "Ligação para o livro de reclamações (Portugal)"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
 msgid "History: not confirmed"
 msgstr "Histórico: não confirmado"
 
@@ -11114,3 +11800,13 @@ msgstr "Pagamento expresso sem as confirmações necessárias"
 #: includes/i18n/texts.php
 msgid "Order email: title above the confirmed statements"
 msgstr "Email da encomenda: título acima das declarações confirmadas"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Order email: attached documents"
+msgstr "Email da encomenda: documentos anexados"
+
+#. Name of a text for visitors, shown to the administrator
+#: includes/i18n/texts.php
+msgid "Order email: name of an attached document"
+msgstr "Email da encomenda: nome de um documento anexado"

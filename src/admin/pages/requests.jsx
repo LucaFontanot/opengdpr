@@ -18,6 +18,7 @@ const asks = ( type, name ) => sprintf( {
 	objection: __( '%s objects to a use of their data', 'opengdpr' ),
 	withdraw_consent: __( '%s takes back a consent', 'opengdpr' ),
 	automated: __( '%s wants a person to review a decision', 'opengdpr' ),
+	complaint: __( '%s complains about how you use their data', 'opengdpr' ),
 	withdrawal: __( '%s cancels a purchase', 'opengdpr' ),
 }[ type ] || '%s', name || __( 'Someone', 'opengdpr' ) );
 
@@ -95,6 +96,12 @@ function stepsFor( r ) {
 			identity,
 			{ title: __( 'Let a person look at it', 'opengdpr' ), text: __( 'Someone who can change the outcome must review the decision and what the person says about it.', 'opengdpr' ) },
 			answer( __( 'Explain the outcome and the reasons in plain words.', 'opengdpr' ) ),
+		],
+		complaint: [
+			identity,
+			{ title: __( 'Confirm that you received it', 'opengdpr' ), text: happened( r, 'acknowledged' ) ? __( 'Done automatically by e-mail.', 'opengdpr' ) : __( 'You have 30 days. Write to the person that you are looking into it.', 'opengdpr' ), done: answered || happened( r, 'acknowledged', 'reply' ) },
+			{ title: __( 'Find out what happened', 'opengdpr' ), text: __( 'Start right away. If it takes long, tell the person how far you are.', 'opengdpr' ) },
+			answer( __( 'Tell them the outcome without undue delay, and what you changed.', 'opengdpr' ) ),
 		],
 		withdrawal: [
 			{
@@ -662,7 +669,7 @@ function RequestSettings( { values, types } ) {
 	const d = useDraft( values, ( draft ) => post( '/settings/requests', draft ) );
 	const s = d.draft;
 	const set = ( key ) => ( v ) => d.setDraft( ( x ) => ( { ...x, [ key ]: v } ) );
-	const rights = Object.entries( types ).filter( ( [ k ] ) => k !== 'withdrawal' );
+	const rights = Object.entries( types ).filter( ( [ k ] ) => k !== 'withdrawal' && k !== 'complaint' );
 	const days = ( list, current ) => [ ...new Set( [ ...list, current ] ) ].sort( ( a, b ) => a - b ).map( ( n ) => ( { value: n, label: sprintf( _n( '%d day', '%d days', n, 'opengdpr' ), n ) } ) );
 	const years = { 0: __( 'Forever', 'opengdpr' ), 365: __( '1 year', 'opengdpr' ), 730: __( '2 years', 'opengdpr' ), 1825: __( '5 years', 'opengdpr' ), 3650: __( '10 years', 'opengdpr' ) };
 	return (

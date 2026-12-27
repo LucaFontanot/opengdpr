@@ -15,7 +15,7 @@ $wpog_t = function ( $section, $label, $en, $it ) {
 return array(
 	// Banner.
 	'banner_title'      => $wpog_t( 'banner', 'Title', 'Your privacy, your choice', 'La tua privacy, la tua scelta' ),
-	'banner_message'    => $wpog_t( 'banner', 'Message', 'We use technical cookies to make this site work. With your consent we and selected third parties also use cookies for {purposes}. If you close this notice or refuse, only technical cookies are used. You can change your mind at any time.', 'Usiamo cookie tecnici per far funzionare il sito. Con il tuo consenso, noi e terze parti selezionate usiamo anche cookie per {purposes}. Se chiudi questo avviso o rifiuti, restano attivi solo i cookie tecnici. Puoi cambiare idea in qualsiasi momento.' ),
+	'banner_message'    => $wpog_t( 'banner', 'Message', 'We use cookies and similar tools that the site needs. With your consent, we and third parties use others for {purposes}. If you close this notice or refuse, only the necessary ones are used. You can change your mind at any time.', 'Usiamo cookie e strumenti simili necessari al sito. Con il tuo consenso, noi e terze parti ne usiamo altri per {purposes}. Se chiudi questo avviso o rifiuti, restano attivi solo quelli necessari. Puoi cambiare idea quando vuoi.' ),
 	'banner_accept'     => $wpog_t( 'banner', 'Accept button', 'Accept all', 'Accetta tutti' ),
 	'banner_reject'     => $wpog_t( 'banner', 'Reject button', 'Reject all', 'Rifiuta tutti' ),
 	'banner_customize'  => $wpog_t( 'banner', 'Customise button', 'Customise', 'Personalizza' ),

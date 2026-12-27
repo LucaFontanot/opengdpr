@@ -71,6 +71,10 @@
 .og-stack { display: grid; gap: 18px; }
 .og-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .og-spread { justify-content: space-between; }
+.og-responsibility { display: flex; gap: 12px; max-width: 80ch; margin-top: 32px; color: var(--soft); font-size: 14px; }
+.og-responsibility svg { flex: none; margin-top: 2px; }
+.og-stack > .og-responsibility { margin-top: 0; }
+.og-responsibility strong { color: var(--ink); font-weight: 600; }
 .og-muted { color: var(--soft); }
 
 .og-mark { padding: 0 .18em; border-radius: 2px; background: linear-gradient(100deg, transparent .4%, var(--mark) 2.2%, #ffec8a 97%, transparent 99.6%); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -172,6 +176,9 @@
 .og-label__links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--soft); font-size: 13.5px; }
 .og-label__links button { display: inline-flex; gap: 5px; align-items: center; padding: 3px 9px; border: 0; border-radius: 20px; background: var(--tint); color: var(--ink); font: inherit; cursor: pointer; }
 .og-label__links button:hover { background: #d2e0da; }
+.og-label__links button { max-width: 100%; }
+.og-app .og-label__links code { padding: 0; background: none; font-size: 12.5px; }
+.og-label__sample { overflow: hidden; max-width: 150px; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
 .og-fakelink { color: var(--petrol); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Sortable */
@@ -214,7 +221,7 @@
 .og-notice--warn { background: var(--warn-bg); } .og-notice--warn > .og-icon { color: var(--warn); }
 .og-notice--fail { background: var(--fail-bg); } .og-notice--fail > .og-icon { color: var(--fail); }
 .og-empty { display: grid; gap: 10px; justify-items: center; padding: 48px 20px; color: var(--soft); text-align: center; }
-.og-empty h3 { color: var(--ink); font-size: 18px; }
+.og-app .og-empty h2 { color: var(--ink); font-size: 18px; }
 .og-empty p { max-width: 48ch; }
 .og-loading { display: grid; gap: 14px; padding: 22px 0; }
 .og-loading i { height: 16px; border-radius: 4px; background: var(--tint); animation: og-breathe 1.2s ease-in-out infinite alternate; }

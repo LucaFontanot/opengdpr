@@ -473,7 +473,7 @@ class WPOG_Withdrawal_Form {
 		$text   = WPOG_Request_Mail::text( $failed ? 'wd_receipt_nomail' : 'wd_receipt_text', determine_locale(), array( 'date' => WPOG_Request_Dates::format( $row['received_at'], '', true ) ) );
 		return WPOG_Request_Form::notice( $failed ? 'info' : 'ok', WPOG_Texts::get( 'wd_receipt_title' ), $text )
 			. '<div class="wpog-rq__receipt"><p><strong>' . esc_html( WPOG_Texts::get( 'wd_ref' ) . ': ' . $row['reference'] ) . '</strong></p><p>' . nl2br( esc_html( $row['statement'] ) ) . '</p></div>'
-			. '<p>' . esc_html( WPOG_Texts::get( 'wd_next' ) ) . '</p>'
+			. '<p>' . esc_html( WPOG_Texts::get( WPOG_Withdrawal::next_text( $row ) ) ) . '</p>'
 			. '<button type="button" class="wpog-rq__button is-quiet" data-wpog-print hidden>' . esc_html( WPOG_Texts::get( 'wd_print' ) ) . '</button>';
 	}
 }

@@ -39,6 +39,7 @@ class WPOG_Loader {
 		'frontend/class-wpog-links',
 		'frontend/class-wpog-cross-domain',
 		'documents/class-wpog-documents',
+		'documents/class-wpog-document-instructions',
 		'setup/class-wpog-setup',
 		'checks/class-wpog-checks',
 		'requests/class-wpog-requests',

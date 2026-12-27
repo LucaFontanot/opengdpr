@@ -19,6 +19,7 @@ class WPOG_WooCommerce_Shop {
 		add_filter( 'wpog_page_url', array( __CLASS__, 'page_url' ), 10, 2 );
 		add_filter( 'wpog_texts_catalog', array( __CLASS__, 'texts' ) );
 		add_action( 'woocommerce_email_after_order_table', array( __CLASS__, 'email' ), 15, 3 );
+		WPOG_WooCommerce_Order_Documents::init();
 		if ( ! is_admin() ) {
 			return;
 		}

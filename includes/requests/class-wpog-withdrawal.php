@@ -120,9 +120,7 @@ class WPOG_Withdrawal {
 
 	private static function has_goods( $order ) {
 		foreach ( $order->get_items() as $item ) {
-			$product = $item->get_product();
-			// A product deleted since then is taken for a physical one: that period is the longer.
-			if ( ! $product || $product->needs_shipping() ) {
+			if ( self::is_goods( $item ) ) {
 				return true;
 			}
 		}
@@ -345,10 +343,36 @@ class WPOG_Withdrawal {
 			$qty = null === $wanted ? $item['left'] : ( isset( $wanted[ $id ] ) ? (int) $wanted[ $id ] : 0 );
 			$qty = $item['blocked'] ? 0 : min( $qty, $item['left'] );
 			if ( $qty > 0 ) {
-				$lines[] = array( 'id' => $id, 'name' => $item['name'], 'qty' => $qty, 'reason' => $item['reason'] );
+				$lines[] = array( 'id' => $id, 'name' => $item['name'], 'qty' => $qty, 'reason' => $item['reason'], 'goods' => self::is_goods( $order->get_item( $id ) ) );
 			}
 		}
 		return $lines;
+	}
+
+	/** A product deleted since then is taken for a physical one: its period is the longer and it may have to come back. */
+	private static function is_goods( $line ) {
+		$product = $line->get_product();
+		return ! $product || $product->needs_shipping();
+	}
+
+	/**
+	 * What happens after a statement. It depends on the products only when the sender
+	 * is the customer: to anybody else it would tell that the order exists.
+	 *
+	 * @return string Key of the text.
+	 */
+	public static function next_text( $row ) {
+		$lines = isset( $row['data']['items'] ) ? (array) $row['data']['items'] : array();
+		if ( ! self::is_proven( $row ) || ! $lines ) {
+			return 'wd_next_any';
+		}
+		foreach ( $lines as $line ) {
+			// Rows of earlier versions do not say it.
+			if ( ! isset( $line['goods'] ) || $line['goods'] ) {
+				return 'wd_next';
+			}
+		}
+		return 'wd_next_no_goods';
 	}
 
 	private static function flags( $order ) {
@@ -524,10 +548,10 @@ class WPOG_Withdrawal {
 			array( 'p', $t( 'em_wd_b', $l, $vars ) ),
 			array( 'facts', array( WPOG_Texts::get( 'wd_ref', $l ) => $row['reference'] ) ),
 			array( 'quote', WPOG_Request_Mail::harmless( $row['statement'], $row['email'] ) ),
-			array( 'p', $t( 'wd_next', $l ) ),
+			array( 'p', $t( self::next_text( $row ), $l ) ),
 		);
 		$back   = trim( (string) WPOG_Settings::get( 'profile', 'returns_address' ) );
-		if ( $back ) {
+		if ( $back && 'wd_next_no_goods' !== self::next_text( $row ) ) {
 			$blocks[] = array( 'facts', array( WPOG_Texts::get( 'em_return_to', $l ) => $back ) );
 		}
 		return WPOG_Request_Mail::send( $row['email'], $t( 'em_wd_s', $l, $vars ), $blocks, $l, WPOG_Request_Mail::inbox() );

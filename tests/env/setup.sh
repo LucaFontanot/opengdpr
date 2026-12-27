@@ -14,8 +14,9 @@ if ! wp core is-installed 2>/dev/null; then
 fi
 wp rewrite structure '/%postname%/' --hard
 wp theme install storefront twentytwentyfive || true
+# Those that the directory no longer has are skipped, and so are their tests.
 for p in woocommerce contact-form-7 wpforms-lite ninja-forms fluentform forminator formidable elementor \
-         mailchimp-for-wp mailpoet newsletter fluent-crm wp-consent-api everest-forms arforms-form-builder sureforms jetpack-forms ultimate-member; do
+         mailchimp-for-wp mailpoet newsletter fluent-crm wp-consent-api everest-forms arforms-form-builder sureforms jetpack ultimate-member; do
   wp plugin is-installed "$p" || wp plugin install "$p" || echo "skip $p"
 done
 wp plugin list --fields=name,status,version

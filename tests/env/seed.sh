@@ -3,7 +3,7 @@
 # pages and both kinds of checkout. Safe to run repeatedly. Run after setup.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
-wp() { docker compose exec -T cli wp "$@" 2>/dev/null; }
+wp() { docker compose exec -T cli wp "$@"; }
 
 wp plugin activate woocommerce opengdpr >/dev/null
 wp rewrite structure '/%postname%/' >/dev/null
@@ -14,7 +14,7 @@ wp site switch-language it_IT >/dev/null || true
 wp language plugin install woocommerce it_IT >/dev/null || true
 wp option update timezone_string Europe/Rome >/dev/null
 
-docker compose exec -T cli wp eval-file - 2>/dev/null <<'PHP'
+docker compose exec -T cli wp eval-file - <<'PHP'
 <?php
 $page = function ( $slug, $title, $content ) {
 	$p = get_page_by_path( $slug );
@@ -63,7 +63,19 @@ WPOG_Settings::update( 'general', array_filter( array(
 	'terms_page_id'   => $general['terms_page_id'] ? 0 : $terms,
 ) ) );
 if ( ! WPOG_Settings::get( 'profile', 'company' ) ) {
-	WPOG_Settings::update( 'profile', array( 'company' => 'Bottega Demo S.r.l.' ) );
+	WPOG_Settings::update( 'profile', array(
+		'company'         => 'Bottega Demo S.r.l.',
+		'address'         => 'Via Roma 1',
+		'postcode'        => '34121',
+		'city'            => 'Trieste',
+		'province'        => 'TS',
+		'vat'             => 'IT01234567890',
+		'email'           => 'privacy@bottega.example.test',
+		'pec'             => 'bottega@pec.example.test',
+		'phone'           => '+39 040 123456',
+		'hosting_name'    => 'Aruba S.p.A.',
+		'hosting_country' => 'IT',
+	) );
 }
 
 $cat = function ( $slug, $name ) {
@@ -114,8 +126,9 @@ PHP
 wp rewrite flush >/dev/null
 
 # Form and newsletter plugins: one page each, named prova-<plugin>.
-wp plugin activate contact-form-7 wpforms-lite ninja-forms fluentform forminator formidable everest-forms arforms-form-builder sureforms jetpack ultimate-member mailchimp-for-wp mailpoet newsletter fluent-crm >/dev/null || true
-docker compose exec -T cli wp eval-file - 2>/dev/null <<'PHP'
+# Not in the context of the admin area: WooCommerce would open its welcome page there and end the command.
+wp plugin activate --context=cli contact-form-7 wpforms-lite ninja-forms fluentform forminator formidable everest-forms arforms-form-builder sureforms jetpack ultimate-member mailchimp-for-wp mailpoet newsletter fluent-crm elementor wp-consent-api >/dev/null || true
+docker compose exec -T cli wp eval-file - <<'PHP'
 <?php
 global $wpdb;
 // Pages that already exist are left alone, so their forms are too.
@@ -180,6 +193,9 @@ $page( 'everest', function () use ( $code, $first ) {
 	return $code( '[everest_form id="' . $first( 'everest_form' ) . '"]' );
 } );
 $page( 'ultimate-member', function () use ( $code, $first ) {
+	// It makes its forms only for an administrator.
+	wp_set_current_user( 1 );
+	UM()->setup()->install_default_forms();
 	return $code( '[ultimatemember form_id="' . $first( 'um_form', array( 'meta_key' => '_um_mode', 'meta_value' => 'register' ) ) . '"]' );
 } );
 
@@ -235,3 +251,21 @@ $host = (array) get_option( 'newsletter_subscription', array() );
 update_option( 'newsletter_subscription', array_merge( $host, array( 'noconfirmation' => 0 ) ) );
 echo "Form pages ready\n";
 PHP
+
+# Many plugins finish their installation, or open a welcome page, the first time
+# an administrator arrives. Go on until the dashboard opens by itself.
+site="http://localhost:${WPOG_PORT:-8093}"
+jar="$(mktemp)"
+trap 'rm -f "$jar"' EXIT
+curl -sS -o /dev/null -c "$jar" -b 'wordpress_test_cookie=WP%20Cookie%20check' -d 'log=admin&pwd=admin&testcookie=1' "$site/wp-login.php"
+calm=0
+for _ in $(seq 30); do
+	if [ "$(curl -sS -o /dev/null -w '%{http_code}' -b "$jar" "$site/wp-admin/index.php")" = 200 ]; then calm=$((calm + 1)); else calm=0; fi
+	if [ "$calm" = 3 ]; then break; fi
+done
+if [ "$calm" -lt 3 ]; then
+	echo "The dashboard does not open" >&2
+	exit 1
+fi
+curl -sS -o /dev/null "$site/"
+echo "Site ready: $site"

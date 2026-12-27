@@ -149,6 +149,7 @@
 
 /* Emphasised right, model form */
 .wpog-doc__callout {
+	margin: 0 0 1.4em;
 	padding: 1.1em 1.3em;
 	border: 2px solid currentColor;
 	border-radius: 10px;
