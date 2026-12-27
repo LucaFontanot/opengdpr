@@ -110,11 +110,37 @@ class WPOG_Consent {
 		if ( strlen( rawurlencode( $plain ) ) <= self::LONG ) {
 			return $plain;
 		}
+		return wp_json_encode( array_merge( $data, array( 'services' => array( '*' => self::short_list( $data['services'] ) ) ) ) );
+	}
+
+	/** 'allowed.~refused', also the form in which the register keeps them. */
+	public static function short_list( $services ) {
 		$list = array();
-		foreach ( $data['services'] as $slug => $on ) {
+		foreach ( $services as $slug => $on ) {
 			$list[] = ( $on ? '' : '~' ) . $slug;
 		}
-		return wp_json_encode( array_merge( $data, array( 'services' => array( '*' => implode( '.', $list ) ) ) ) );
+		return implode( '.', $list );
+	}
+
+	/** { slug: allowed } from a row of the register. Rows written before 2.0.4 have only the categories. */
+	private static function services_of( $row ) {
+		return '' === (string) $row->services ? array() : self::unpack( array( '*' => $row->services ) );
+	}
+
+	/** Names for people: [ { name, category, on } ]. A service that no longer exists keeps its slug. */
+	private static function named( $services ) {
+		static $snippets = null;
+		if ( null === $snippets ) {
+			$snippets = array_column( WPOG_Scripts::all(), null, 'id' );
+		}
+		$out = array();
+		foreach ( $services as $slug => $on ) {
+			$s     = WPOG_Services::get( $slug );
+			$name  = $s ? WPOG_Services::name( $s, get_user_locale() ) : ( empty( $snippets[ $slug ]['name'] ) ? $slug : $snippets[ $slug ]['name'] );
+			$from  = $s ? $s : ( isset( $snippets[ $slug ] ) ? $snippets[ $slug ] : array() );
+			$out[] = array( 'name' => $name, 'category' => isset( $from['category'] ) ? $from['category'] : '', 'on' => $on );
+		}
+		return $out;
 	}
 
 	/** List of services of a cookie, whichever way it was written. */
@@ -239,6 +265,9 @@ JS;
 			'page'     => max( 1, (int) $r['page'] ),
 			'per_page' => $r['per_page'] ? min( 200, max( 1, (int) $r['per_page'] ) ) : 25,
 		) );
+		foreach ( $out['rows'] as $row ) {
+			$row->services = self::named( self::services_of( $row ) );
+		}
 		$out['stats'] = WPOG_Logger::stats() + array( 'days' => self::days() );
 		return $out;
 	}
@@ -273,7 +302,7 @@ JS;
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="cookie-choices-' . wp_date( 'Y-m-d' ) . '.csv"' );
 		$out  = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		$cols = array( 'consent_id', 'consent_date', 'action', 'necessary', 'functional', 'analytics', 'marketing', 'policy_version', 'ip_address', 'user_agent' );
+		$cols = array( 'consent_id', 'consent_date', 'action', 'necessary', 'functional', 'analytics', 'marketing', 'services_allowed', 'services_refused', 'policy_version', 'ip_address', 'user_agent' );
 		// The mark makes spreadsheet programs read the file as UTF-8.
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		fputcsv( $out, $cols, ',', '"', '\\' );
@@ -282,6 +311,11 @@ JS;
 			$last = end( $rows );
 			foreach ( $rows as $row ) {
 				$line = array();
+				$all  = self::services_of( $row );
+				$yes  = array_filter( $all );
+
+				$row->services_allowed = implode( ' ', array_keys( $yes ) );
+				$row->services_refused = implode( ' ', array_keys( array_diff_key( $all, $yes ) ) );
 				foreach ( $cols as $c ) {
 					$v = (string) $row->$c;
 					// A leading sign would be run as a formula by a spreadsheet.

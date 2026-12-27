@@ -149,7 +149,7 @@ All have the site prefix. Dates are in UTC, except `wpog_consent_log`, which use
 
 | Table | Owner | Content |
 |---|---|---|
-| `wpog_consent_log` | `WPOG_Logger` | Cookie choices: random id, categories, action, policy version, shortened IP, browser |
+| `wpog_consent_log` | `WPOG_Logger` | Cookie choices: random id, categories, services (`allowed.~refused`; empty in rows older than 2.0.4), action, policy version, shortened IP, browser |
 | `wpog_records` | `WPOG_Records` | Proofs: item and version, kind, purpose, action, exact text, documents with version and hash, place, order or entry, person as a pseudonym, language |
 | `wpog_requests` | `WPOG_Requests` | Requests and withdrawals: reference, type, status, channel, person, statement with hash, log, dates. `owed` holds the messages still to send (`OWES_RECEIPT`, `OWES_NOTICE`) |
 | `wpog_document_versions` | `WPOG_Documents` | Every version of every document per language, with SHA-256 hash |

@@ -397,7 +397,13 @@ const CATEGORIES = [
 	[ 'analytics', __( 'statistics', 'opengdpr' ) ],
 	[ 'marketing', __( 'marketing', 'opengdpr' ) ],
 ];
-const allowed = ( r ) => CATEGORIES.filter( ( [ k ] ) => Number( r[ k ] ) ).map( ( c ) => c[ 1 ] );
+const names = ( list ) => list.map( ( s ) => s.name ).join( ', ' );
+// A category counts as allowed when nothing in it was refused; services allowed in the others are named one by one.
+const allowed = ( r ) => [
+	...CATEGORIES.filter( ( [ k ] ) => Number( r[ k ] ) ).map( ( c ) => c[ 1 ] ),
+	...r.services.filter( ( s ) => s.on && s.category !== 'necessary' && ! Number( r[ s.category ] ) ).map( ( s ) => s.name ),
+];
+const refused = ( r ) => CATEGORIES.filter( ( [ k ] ) => ! Number( r[ k ] ) && ! r.services.some( ( s ) => s.on && s.category === k ) ).map( ( c ) => c[ 1 ] );
 
 function Chart( { days } ) {
 	const [ at, setAt ] = useState( null );
@@ -484,7 +490,9 @@ function CookieProof( { r, onClose } ) {
 			<Facts
 				rows={ [
 					[ __( 'Allowed', 'opengdpr' ), list.length ? list.join( ', ' ) : __( 'only what the site needs to work', 'opengdpr' ) ],
-					[ _x( 'Refused', 'cookie categories', 'opengdpr' ), CATEGORIES.map( ( c ) => c[ 1 ] ).filter( ( c ) => ! list.includes( c ) ).join( ', ' ) ],
+					[ _x( 'Refused', 'cookie categories', 'opengdpr' ), refused( r ).join( ', ' ) ],
+					[ __( 'Services allowed', 'opengdpr' ), names( r.services.filter( ( s ) => s.on ) ) ],
+					[ __( 'Services refused', 'opengdpr' ), names( r.services.filter( ( s ) => ! s.on ) ) ],
 					[ __( 'Version of the question', 'opengdpr' ), r.policy_version ],
 					[ __( 'Shortened network address', 'opengdpr' ), r.ip_address ],
 					[ __( 'Device', 'opengdpr' ), device( r.user_agent || '' ) ],

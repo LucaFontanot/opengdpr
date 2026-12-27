@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPOG_Settings {
 
-	const DB_VERSION = '2.0.3';
+	const DB_VERSION = '2.0.4';
 
 	/** @var array Values merged with defaults, per group, for this request. */
 	private static $cache = array();

@@ -31,6 +31,7 @@ class WPOG_Logger {
             functional TINYINT(1) DEFAULT 0,
             analytics TINYINT(1) DEFAULT 0,
             marketing TINYINT(1) DEFAULT 0,
+            services TEXT,
             action VARCHAR(20) NOT NULL,
             policy_version VARCHAR(20),
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -118,6 +119,7 @@ class WPOG_Logger {
             'functional'     => ! empty( $data['categories']['functional'] ) ? 1 : 0,
             'analytics'      => ! empty( $data['categories']['analytics'] ) ? 1 : 0,
             'marketing'      => ! empty( $data['categories']['marketing'] ) ? 1 : 0,
+            'services'       => WPOG_Consent::short_list( isset( $data['services'] ) ? $data['services'] : array() ),
             'action'         => in_array( $data['action'] ?? '', array( 'accept_all', 'reject_all', 'custom' ), true ) ? $data['action'] : 'custom',
             'policy_version' => substr( (string) ( $data['version'] ?? '' ), 0, 20 ),
         );

@@ -96,6 +96,20 @@ wpog_eq( 200, $send( $home, $many )->get_status(), 'the long list is accepted' )
 wpog_eq( null, WPOG_Consent::validate( array( 'categories' => null ) + $many ), 'a broken long list is refused' );
 wpog_eq( 400, $send( $home, array( 'x' => str_repeat( 'a', 70000 ) ) + $many )->get_status(), 'a huge body is refused' );
 
+/* The proof says what was chosen for each service, not only for the category */
+$mixed = array( 'id' => wp_generate_uuid4(), 'action' => 'custom', 'categories' => array( 'necessary' => true, 'analytics' => false ), 'services' => array( 'google-analytics' => true, 'microsoft-clarity' => false ) ) + $good;
+wpog_eq( 200, $send( $home, $mixed )->get_status(), 'a mixed choice is accepted' );
+wpog_eq( 'google-analytics.~microsoft-clarity', $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT services FROM ' . WPOG_Logger::table_name() . ' WHERE consent_id = %s', $mixed['id'] ) ), 'the choice of each service is stored' );
+wp_set_current_user( 1 );
+$rows = rest_do_request( new WP_REST_Request( 'GET', '/wpog/v2/cookie-log' ) )->get_data()['rows'];
+$rows = array_values( array_filter( $rows, function ( $r ) use ( $mixed ) {
+	return $r->consent_id === $mixed['id'];
+} ) );
+wpog_eq( array( array( 'name' => 'Google Analytics 4', 'category' => 'analytics', 'on' => true ), array( 'name' => 'Microsoft Clarity', 'category' => 'analytics', 'on' => false ) ), $rows[0]->services, 'the register shows their names' );
+wp_set_current_user( 0 );
+$kept = $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT services FROM ' . WPOG_Logger::table_name() . ' WHERE consent_id = %s', $good['id'] ) );
+wpog_eq( 'google-analytics', $kept, 'a choice for one service too' );
+
 /* A version written before its format was fixed is logged, not refused */
 $old = array( 'version' => 'May 2026 – agg. privacy', 'id' => wp_generate_uuid4() ) + $good;
 wpog_eq( 200, $send( $home, $old )->get_status(), 'a version with spaces is accepted' );
