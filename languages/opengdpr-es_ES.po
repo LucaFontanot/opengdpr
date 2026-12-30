@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-30T12:41:19+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:52:45+00:00\n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2266,6 +2266,18 @@ msgstr "Suscriptores, sin lista concreta"
 #, php-format
 msgid "“%1$s” (box “%2$s”)"
 msgstr "«%1$s» (casilla «%2$s»)"
+
+#. translators: %s: name of a consent box
+#: includes/integrations/adapters/class-wpog-openforms.php
+#, php-format
+msgid ""
+"The box “%s” of OpenGDPR appears on this form and asks the same thing as a "
+"field of the form, so visitors are asked twice. Remove the field, or do not "
+"show the box on this form."
+msgstr ""
+"La casilla «%s» de OpenGDPR aparece en este formulario y pregunta lo mismo "
+"que un campo del formulario, así que a los visitantes se les pregunta dos "
+"veces. Quita el campo o no muestres la casilla en este formulario."
 
 #. translators: %s: list of forms, each with the name of a box
 #: includes/integrations/adapters/class-wpog-openforms.php

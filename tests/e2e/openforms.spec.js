@@ -228,4 +228,10 @@ test( 'a form with a privacy field of its own: both recorded once, and the owner
 	await note.scrollIntoViewIfNeeded();
 	await expect( note ).toBeVisible();
 	await shot( page, 'admin-note' );
+
+	// And in the editor of the form.
+	await page.goto( URL + `/wp-admin/admin.php?page=openforms&form=${ site.own }` );
+	await page.locator( '.of-issues__head' ).click( { timeout: 30000 } );
+	await expect( page.locator( '.of-issues li', { hasText: 'OpenGDPR' } ).getByText( '“E2E privacy”' ).first() ).toBeVisible();
+	await shot( page, 'editor-note' );
 } );

@@ -241,6 +241,13 @@ wpog_ok( false !== strpos( $of->note(), 'WPOG con privacy' ) && false !== strpos
 wpog_ok( false === strpos( $of->note(), 'WPOG prova' ) && false === strpos( $of->note(), 'WPOG bozza' ), 'and not about others' );
 $found = array_column( $of->checks( array() ), null, 'id' );
 wpog_eq( 'warn', $found['openforms_twice']['status'], 'also among the checks' );
+$notes = function ( $form ) {
+	return apply_filters( 'openforms_form_notices', array(), Forms::get( $form )['doc'], $form );
+};
+wpog_ok( 1 === count( $notes( $other ) ) && false !== strpos( $notes( $other )[0]['message'], 'Informativa' ) && ! $notes( $id ), 'and in the editor of that form' );
+if ( class_exists( 'OpenForms\Form_Notices' ) ) {
+	wpog_eq( 0, strpos( $notes( $other )[0]['url'], admin_url() ), 'with a link that OpenForms accepts' );
+}
 WPOG_Consents::save_all( array( $box( 'p', array( 'kind' => 'notice', 'purpose' => 'privacy', 'display' => 'checkbox', 'locations' => array( "openforms:$id" ) ) ) ) );
 wpog_eq( array( '', array() ), array( $of->note(), $of->checks( array() ) ), 'solved, it is silent' );
 

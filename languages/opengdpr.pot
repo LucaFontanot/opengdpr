@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T12:41:19+00:00\n"
-"Project-Id-Version: OpenGDPR 2.2.0\n"
+"POT-Creation-Date: 2026-12-30T12:52:45+00:00\n"
+"Project-Id-Version: OpenGDPR 2.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
 "X-Domain: opengdpr\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -1979,6 +1979,15 @@ msgstr ""
 #: includes/integrations/adapters/class-wpog-openforms.php
 #, php-format
 msgid "“%1$s” (box “%2$s”)"
+msgstr ""
+
+#. translators: %s: name of a consent box
+#: includes/integrations/adapters/class-wpog-openforms.php
+#, php-format
+msgid ""
+"The box “%s” of OpenGDPR appears on this form and asks the same thing as a "
+"field of the form, so visitors are asked twice. Remove the field, or do not "
+"show the box on this form."
 msgstr ""
 
 #. translators: %s: list of forms, each with the name of a box

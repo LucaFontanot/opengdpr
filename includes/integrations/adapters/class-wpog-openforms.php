@@ -59,6 +59,7 @@ class WPOG_Openforms extends WPOG_Adapter {
 		add_filter( 'openforms_entry_meta', array( $this, 'keep' ), 10, 4 );
 		add_action( 'openforms_entry_created', array( $this, 'save' ), 10, 2 );
 		add_filter( 'wpog_checks', array( $this, 'checks' ) );
+		add_filter( 'openforms_form_notices', array( $this, 'notices' ), 10, 3 );
 	}
 
 	/* ---------- Boxes ---------- */
@@ -205,20 +206,41 @@ class WPOG_Openforms extends WPOG_Adapter {
 
 	/* ---------- The same question twice ---------- */
 
-	/** Published forms that ask with a field of their own what a box of ours asks, as readable names. */
-	private function doubles() {
+	/** Names of our boxes on a form that ask what a field of the form asks already. */
+	private function same( $doc, $form_id ) {
+		$asked = array_intersect_key( self::SAME, array_flip( wp_list_pluck( isset( $doc['fields'] ) ? (array) $doc['fields'] : array(), 'type' ) ) );
 		$out   = array();
-		$items = wp_list_filter( WPOG_Consents::all(), array( 'active' => true, 'display' => 'checkbox' ) );
-		foreach ( $items ? self::all( array( 'status' => 'published' ) ) : array() as $form ) {
-			$asked = array_intersect_key( self::SAME, array_flip( wp_list_pluck( $form['doc']['fields'], 'type' ) ) );
-			foreach ( $items as $item ) {
-				if ( in_array( $item['purpose'], $asked, true ) && WPOG_Consents::is_placed( $item, $this->key(), (string) $form['id'] ) ) {
-					/* translators: 1: title of a form, 2: name of a consent box */
-					$out[] = sprintf( __( '“%1$s” (box “%2$s”)', 'opengdpr' ), $form['title'], $item['title'] );
-				}
+		foreach ( $asked ? wp_list_filter( WPOG_Consents::all(), array( 'active' => true, 'display' => 'checkbox' ) ) : array() as $item ) {
+			if ( in_array( $item['purpose'], $asked, true ) && WPOG_Consents::is_placed( $item, $this->key(), (string) $form_id ) ) {
+				$out[] = $item['title'];
 			}
 		}
 		return $out;
+	}
+
+	/** The published forms with such boxes, as readable names. */
+	private function doubles() {
+		$out = array();
+		foreach ( WPOG_Consents::all() ? self::all( array( 'status' => 'published' ) ) : array() as $form ) {
+			foreach ( $this->same( $form['doc'], $form['id'] ) as $title ) {
+				/* translators: 1: title of a form, 2: name of a consent box */
+				$out[] = sprintf( __( '“%1$s” (box “%2$s”)', 'opengdpr' ), $form['title'], $title );
+			}
+		}
+		return $out;
+	}
+
+	/** The same warning in the editor of OpenForms, while the form is being written. */
+	public function notices( $notices, $doc, $form_id ) {
+		foreach ( $this->same( $doc, $form_id ) as $title ) {
+			$notices[] = array(
+				'plugin'  => 'OpenGDPR',
+				/* translators: %s: name of a consent box */
+				'message' => sprintf( __( 'The box “%s” of OpenGDPR appears on this form and asks the same thing as a field of the form, so visitors are asked twice. Remove the field, or do not show the box on this form.', 'opengdpr' ), $title ),
+				'url'     => admin_url( 'admin.php?page=wpog-consents' ),
+			);
+		}
+		return $notices;
 	}
 
 	private static function explain( $doubles ) {

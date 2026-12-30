@@ -168,7 +168,7 @@ Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (
 
 The class is `WPOG_` plus the file name, for example `WPOG_Ninja_Forms`. `WPOG_Adapter` holds what form adapters share, `WPOG_WooCommerce_Blocks` the block checkout, `WPOG_Audience` what newsletter adapters share, `WPOG_WooCommerce_Shop` what the shop adapters share, `WPOG_WooCommerce_Order_Documents` the terms and the information on withdrawal attached to the order e-mail.
 
-`WPOG_Openforms` uses `openforms_extra_html` (boxes), `openforms_extra_errors` (missing ticks), `openforms_entry_meta` (snapshot kept with the message under `opengdpr`: `submission`, `given_at`, `consents`) and `openforms_entry_created` (proof, at once or when the message leaves the quarantine). Ids of the boxes are `{instance}-wpog-{item}`, because a page can hold copies of a form. The consent fields of OpenForms are recorded by OpenForms itself through `WPOG_Records::log()` as `openforms_{form}_{key}`; `note()` and the check `openforms_twice` name the forms that ask the same thing twice.
+`WPOG_Openforms` uses `openforms_extra_html` (boxes), `openforms_extra_errors` (missing ticks), `openforms_entry_meta` (snapshot kept with the message under `opengdpr`: `submission`, `given_at`, `consents`) and `openforms_entry_created` (proof, at once or when the message leaves the quarantine). Ids of the boxes are `{instance}-wpog-{item}`, because a page can hold copies of a form. The consent fields of OpenForms are recorded by OpenForms itself through `WPOG_Records::log()` as `openforms_{form}_{key}`; `note()`, the check `openforms_twice` and `openforms_form_notices` (editor of OpenForms) name the forms that ask the same thing twice.
 
 ---
 

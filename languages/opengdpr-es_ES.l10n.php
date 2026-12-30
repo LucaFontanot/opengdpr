@@ -391,6 +391,7 @@ return array( 'domain' => 'opengdpr', 'language' => 'es_ES', 'plural-forms' => '
 'Enter your Mailchimp key in that plugin to choose an audience here.' => 'Introduce tu clave de Mailchimp en ese plugin para elegir aquí una audiencia.',
 'Subscribers, no particular list' => 'Suscriptores, sin lista concreta',
 '“%1$s” (box “%2$s”)' => '«%1$s» (casilla «%2$s»)',
+'The box “%s” of OpenGDPR appears on this form and asks the same thing as a field of the form, so visitors are asked twice. Remove the field, or do not show the box on this form.' => 'La casilla «%s» de OpenGDPR aparece en este formulario y pregunta lo mismo que un campo del formulario, así que a los visitantes se les pregunta dos veces. Quita el campo o no muestres la casilla en este formulario.',
 'These forms already have a field of their own for the same thing, so visitors are asked twice: %s. Remove the field in OpenForms, or do not show the box on that form. Until then both answers are recorded.' => 'Estos formularios ya tienen un campo propio para lo mismo, así que a los visitantes se les pregunta dos veces: %s. Quita el campo en OpenForms o no muestres la casilla en ese formulario. Hasta entonces se registran ambas respuestas.',
 'Some forms ask the same thing twice' => 'Algunos formularios preguntan dos veces lo mismo',
 'Open the consents' => 'Abrir los consentimientos',
