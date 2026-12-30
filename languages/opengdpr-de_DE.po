@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-27T20:08:12+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:31:17+00:00\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2388,6 +2388,10 @@ msgstr ""
 #: includes/requests/class-wpog-privacy-tools.php
 msgid "Date (UTC)"
 msgstr "Datum (UTC)"
+
+#: includes/requests/class-wpog-privacy-tools.php
+msgid "Form sent on (UTC)"
+msgstr "Formular gesendet am (UTC)"
 
 #: includes/requests/class-wpog-privacy-tools.php
 msgid "Text shown"
@@ -8281,6 +8285,15 @@ msgstr "Angaben zum Widerruf"
 #: src/admin/pages/records.jsx
 msgid "The text they read"
 msgstr "Der gelesene Text"
+
+#: src/admin/pages/records.jsx
+msgid "Recorded on"
+msgstr "Erfasst am"
+
+#. translators: %s: date and time
+#: src/admin/pages/records.jsx
+msgid "%s, when the form was accepted"
+msgstr "%s, als das Formular angenommen wurde"
 
 #: src/admin/pages/records.jsx
 msgid "Version of the text"

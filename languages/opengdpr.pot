@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T20:08:12+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:31:17+00:00\n"
 "Project-Id-Version: OpenGDPR 2.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
 "X-Domain: opengdpr\n"
@@ -2064,6 +2064,10 @@ msgstr ""
 
 #: includes/requests/class-wpog-privacy-tools.php
 msgid "Date (UTC)"
+msgstr ""
+
+#: includes/requests/class-wpog-privacy-tools.php
+msgid "Form sent on (UTC)"
 msgstr ""
 
 #: includes/requests/class-wpog-privacy-tools.php
@@ -7360,6 +7364,15 @@ msgstr ""
 
 #: src/admin/pages/records.jsx
 msgid "The text they read"
+msgstr ""
+
+#: src/admin/pages/records.jsx
+msgid "Recorded on"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/admin/pages/records.jsx
+msgid "%s, when the form was accepted"
 msgstr ""
 
 #: src/admin/pages/records.jsx

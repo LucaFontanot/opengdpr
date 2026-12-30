@@ -164,6 +164,7 @@ class WPOG_REST_Consents {
 		$row['source_name'] = $source ? $source->name() : $row['source'];
 		$row['documents']  = $row['documents'] ? json_decode( $row['documents'], true ) : array();
 		$row['created_at'] = str_replace( ' ', 'T', $row['created_at'] ) . 'Z';
+		$row['given_at']   = empty( $row['given_at'] ) ? null : str_replace( ' ', 'T', $row['given_at'] ) . 'Z';
 		foreach ( array( 'id', 'item_version', 'object_id', 'user_id' ) as $key ) {
 			$row[ $key ] = (int) $row[ $key ];
 		}
@@ -194,7 +195,7 @@ class WPOG_REST_Consents {
 
 	/** Write the register to an open file, in portions. */
 	public static function write_csv( $out, $args ) {
-		$cols = array( 'id', 'created_at', 'submission', 'item', 'item_version', 'kind', 'purpose', 'action', 'text', 'documents', 'source', 'source_id', 'source_title', 'object_id', 'user_id', 'ip', 'user_agent', 'page_url', 'locale' );
+		$cols = array( 'id', 'created_at', 'submission', 'item', 'item_version', 'kind', 'purpose', 'action', 'text', 'documents', 'source', 'source_id', 'source_title', 'object_id', 'user_id', 'ip', 'user_agent', 'page_url', 'locale', 'given_at' );
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- spreadsheets need this to recognise UTF-8.
 		fputcsv( $out, $cols, ',', '"', '' );
 		$args['per_page'] = 500;
@@ -203,7 +204,7 @@ class WPOG_REST_Consents {
 			foreach ( $rows as $row ) {
 				$line = array();
 				foreach ( $cols as $col ) {
-					$line[] = self::csv_cell( $row[ $col ] );
+					$line[] = self::csv_cell( isset( $row[ $col ] ) ? $row[ $col ] : '' );
 				}
 				fputcsv( $out, $line, ',', '"', '' );
 				$args['before'] = $row;

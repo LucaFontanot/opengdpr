@@ -127,7 +127,7 @@ File name: `includes/<area>/class-wpog-<name>.php`. `WPOG_Loader::FILES` lists t
 | `WPOG_CLI` | The `wp opengdpr` commands |
 | `WPOG_Consents`, `WPOG_Label`, `WPOG_Presets` | Consent boxes, their texts with links, ready-made boxes |
 | `WPOG_Consent_Renderer` | Boxes as HTML, validation, signed list of what was shown |
-| `WPOG_Records` | Proof of consent: write, withdraw, search, anonymise, delete when old |
+| `WPOG_Records` | Proof of consent: write (`log()`; `snapshot()` now and `log_snapshot()` later), withdraw, search, anonymise, delete when old |
 | `WPOG_Secret` | Key for signatures and pseudonyms |
 | `WPOG_REST_Consents` | Routes for consents and proofs |
 | `WPOG_Integration`, `WPOG_Integrations` | Contract of an adapter; register of the active ones |
@@ -178,7 +178,7 @@ All have the site prefix. Dates are in UTC, except `wpog_consent_log`, which use
 |---|---|---|
 | `wpog_consent_log` | `WPOG_Logger` | Cookie choices: random id, categories, services (`allowed.~refused`; empty in rows older than 2.0.4), action, policy version, shortened IP, browser. Also `given_at` (UTC), `method` (`accept`, `refuse`, `close`, `preferences`, `embed`, `api`, `small`), `notice`, `page` (path only), `site`, `gpc`, `late`, `country`, `region`: a new column is one line in `WPOG_Logger::CONTEXT` |
 | `wpog_notices` | `WPOG_Notices` | Content of each notice shown (texts, services, purposes, colours) with its SHA-256 hash. Copies older than 90 days that no proof names are deleted, except the latest of each language |
-| `wpog_records` | `WPOG_Records` | Proofs: item and version, kind, purpose, action, exact text, documents with version and hash, place, order or entry, person as a pseudonym, language |
+| `wpog_records` | `WPOG_Records` | Proofs: item and version, kind, purpose, action, exact text, documents with version and hash, place, order or entry, person as a pseudonym, language. `created_at` is when the row was written; `given_at` (NULL in all other rows) is when the person sent a form that was accepted later. `WPOG_Records::when()` gives the date that counts |
 | `wpog_requests` | `WPOG_Requests` | Requests and withdrawals: reference, type, status, channel, person, statement with hash, log, dates. `owed` holds the messages still to send (`OWES_RECEIPT`, `OWES_NOTICE`) |
 | `wpog_document_versions` | `WPOG_Documents` | Every version of every document per country (`''` is the general document) and language, with SHA-256 hash |
 | `wpog_scan` | `WPOG_Scanner` | What the scan found (`detail`, `missed`) and what the owner decided. Status: `new`, `resolved`, `ignored`, `gone`, `kept`, `aside` |
@@ -337,7 +337,7 @@ Actions:
 |---|---|
 | `wpog_settings_updated`, `wpog_services_updated`, `wpog_consents_saved` | Something was saved. The first two also clear page caches |
 | `wpog_services_met` | A public page loads services by itself, not through `WPOG_Connections` or `WPOG_Scripts` (list of slugs) |
-| `wpog_consent_given`, `wpog_consent_withdrawn` | A proof was written; adapters update their mailing lists |
+| `wpog_consent_given`, `wpog_consent_withdrawn` | A proof was written; adapters update their mailing lists. Not fired for a proof written late if the person decided or asked to stop since, or if it is older than the register keeps |
 | `wpog_consent_unconfirmed` | An address that had left was typed again; adapters may only ask it to confirm by e-mail |
 | `wpog_custom_form_recorded` | A form with `[wpog_consents]` was sent |
 | `wpog_document_published`, `wpog_setup_done` | |
@@ -425,6 +425,8 @@ Not touched: the admin area, feeds, REST, embeds, the customizer and page builde
 - **For an order the country of the invoice decides,** not the address of the connection (`WPOG_Editions::place_of()`). An edition is named in a proof only if the person could read it: when editions are only offered, the proof has the general document.
 - **What another plugin would translate once more is marked** with `WPOG_Languages::mark()`: the text shown must be the text in the proof.
 - **Proofs are never edited.** A withdrawal is a new row. Only two things touch old rows: erasure of a person, which blanks IP, browser and account, and the retention period.
+- **A proof written late takes its place by the day of the person** (`given_at`, UTC). Every question about the present state orders by `COALESCE( given_at, created_at )`; at the same second the late row loses. It never counts as proved, never undoes a later withdrawal, objection or request to stop (`WPOG_Requests::stops_after()`), and is deleted by its own date, so before the withdrawal that followed it.
+- **What waits is a snapshot.** Between sending and acceptance an item can change or disappear: `WPOG_Records::snapshot()` keeps text, documents, version and language, `log_snapshot()` writes them with the same `submission` once. Lists are only those the item had then and still has.
 - **What was shown is signed.** A form sends the signed version and language of its texts, so the proof holds the text that was really on the page.
 - **A consent can never be mandatory** and no box is pre-ticked. A privacy policy is information (`notice`), not something to accept.
 - **An address in a form proves nothing.** Only somebody who is logged in and has verified the address (`WPOG_Account::is_verified()`) is put back on a list directly. Everybody else gets the confirmation e-mail of the host plugin, at most three a day; where the host cannot send one, nobody is added. The register says `unconfirmed` until the click, then a `given` row with the same text follows.
@@ -506,7 +508,7 @@ tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both ch
 - The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
 
 ```
-# PHP: advertising, blocker, caches, captcha, checks, connections, consents, cookies, core, diagnosis, documents, editions, first-visit, forms, frontend, instructions, language, multilingual, order-documents, requests, scanner, services, setup, woocommerce
+# PHP: advertising, blocker, caches, captcha, checks, connections, consents, cookies, core, diagnosis, documents, editions, first-visit, forms, frontend, instructions, language, multilingual, order-documents, records, requests, scanner, services, setup, woocommerce
 docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```

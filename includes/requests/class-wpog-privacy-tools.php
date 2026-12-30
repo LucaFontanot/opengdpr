@@ -79,7 +79,7 @@ class WPOG_Privacy_Tools {
 		foreach ( $rows as $row ) {
 			$item = array();
 			foreach ( $fields as $key => $name ) {
-				if ( '' !== (string) $row[ $key ] ) {
+				if ( isset( $row[ $key ] ) && '' !== (string) $row[ $key ] ) {
 					$item[] = array( 'name' => $name, 'value' => (string) $row[ $key ] );
 				}
 			}
@@ -93,6 +93,7 @@ class WPOG_Privacy_Tools {
 		$rows = WPOG_Records::for_subject( $email, $user, $page );
 		$out  = self::export( 'wpog-consents', __( 'Consents', 'opengdpr' ), $rows, array(
 			'created_at'   => __( 'Date (UTC)', 'opengdpr' ),
+			'given_at'     => __( 'Form sent on (UTC)', 'opengdpr' ),
 			'text'         => __( 'Text shown', 'opengdpr' ),
 			'action'       => __( 'Choice', 'opengdpr' ),
 			'source'       => __( 'Collected at', 'opengdpr' ),

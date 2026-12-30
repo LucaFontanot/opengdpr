@@ -130,7 +130,7 @@ const sentence = ( r ) => sprintf( {
 	objected: __( 'On %1$s the person objected to “%2$s” on %3$s.', 'opengdpr' ),
 	/* translators: 1: date and time, 2: name of the consent, 3: where */
 	lifted: __( 'On %1$s the person lifted their earlier objection to “%2$s” on %3$s.', 'opengdpr' ),
-}[ r.action ], fullDate( r.created_at ), r.item_title, place( r ) );
+}[ r.action ], fullDate( r.given_at || r.created_at ), r.item_title, place( r ) );
 
 const DOCS = {
 	privacy: __( 'Privacy policy', 'opengdpr' ),
@@ -152,6 +152,7 @@ function Proof( { r, onClose } ) {
 			<blockquote>{ r.text }</blockquote>
 			<Facts
 				rows={ [
+					[ __( 'Recorded on', 'opengdpr' ), r.given_at && sprintf( /* translators: %s: date and time */ __( '%s, when the form was accepted', 'opengdpr' ), fullDate( r.created_at ) ) ],
 					[ __( 'Version of the text', 'opengdpr' ), r.item_version ],
 					...docs.map( ( [ k, d ] ) => [
 						sprintf( __( 'Linked: %s', 'opengdpr' ), DOCS[ k ] || k ),

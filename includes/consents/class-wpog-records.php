@@ -5,6 +5,10 @@
  * Rows of version 1 are copied in later, so the order is that of created_at;
  * the id only decides between rows of the same second.
  *
+ * A form can be accepted days after it was sent. Then created_at is the day of
+ * the recording and given_at the moment of the person, which decides what holds
+ * now and when the row is old. given_at is empty in all the other rows.
+ *
  * The subject is stored as a keyed hash of the e-mail address, so a person's
  * records can be found when they ask for them, without keeping the address.
  */
@@ -16,6 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- the register is a table of its own, and a proof must be read as it is stored.
 
 class WPOG_Records {
+
+	/** After this many seconds a record counts as late: what the person did meanwhile is not known. */
+	const LATE = 60;
+
+	/** @var bool[] Sites whose table has the column given_at. */
+	private static $dated = array();
 
 	public static function table() {
 		global $wpdb;
@@ -46,6 +56,7 @@ class WPOG_Records {
 			page_url varchar(500) NOT NULL DEFAULT '',
 			locale varchar(20) NOT NULL DEFAULT '',
 			created_at datetime NOT NULL,
+			given_at datetime NULL,
 			PRIMARY KEY  (id),
 			KEY submission (submission),
 			KEY item (item),
@@ -54,8 +65,45 @@ class WPOG_Records {
 			KEY user_id (user_id),
 			KEY subject (subject),
 			KEY action (action),
-			KEY created_at (created_at)
+			KEY created_at (created_at),
+			KEY given_at (given_at)
 		) " . $wpdb->get_charset_collate() . ';' );
+	}
+
+	/**
+	 * Whether the column given_at is there. While the table of a large site is
+	 * being changed other visitors go on sending forms, and a query that fails
+	 * would make somebody who left look like somebody who never came.
+	 */
+	private static function dated() {
+		global $wpdb;
+		$site = get_current_blog_id();
+		if ( empty( self::$dated[ $site ] ) ) {
+			self::$dated[ $site ] = (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', self::table(), 'given_at' ) );
+		}
+		return self::$dated[ $site ];
+	}
+
+	/** SQL for the moment of the person. */
+	private static function moment() {
+		return self::dated() ? 'COALESCE( given_at, created_at )' : 'created_at';
+	}
+
+	/** SQL for the order, newest first. In the same second a late row gives way to one written at once. */
+	private static function newest() {
+		return self::dated() ? 'COALESCE( given_at, created_at ) DESC, ( given_at IS NOT NULL ) ASC, id DESC' : 'created_at DESC, id DESC';
+	}
+
+	/** When the person gave the answer of a row, in UTC. */
+	public static function when( $row ) {
+		return ! empty( $row['given_at'] ) ? $row['given_at'] : $row['created_at'];
+	}
+
+	/** The moment in $ctx, if it is one and is past; otherwise ''. */
+	private static function given_at( $ctx ) {
+		$at = isset( $ctx['given_at'] ) && is_string( $ctx['given_at'] ) ? str_replace( 'T', ' ', rtrim( $ctx['given_at'], 'Z' ) ) : '';
+		$at = preg_match( '/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/D', $at ) ? strtotime( $at . ' UTC' ) : false;
+		return $at > 0 && $at < time() ? gmdate( 'Y-m-d H:i:s', $at ) : '';
 	}
 
 	/** Keyed hash of an e-mail address; '' when there is none. */
@@ -70,43 +118,171 @@ class WPOG_Records {
 	 * @param array[] $items  Consent items that were displayed.
 	 * @param array   $values { item id: bool } what was ticked, as returned by
 	 *                        WPOG_Consent_Renderer::posted(): it also names the texts that were shown.
-	 * @param array   $ctx    { source, source_id, source_title, object_id, user_id, email, page_url, locale }
+	 * @param array   $ctx    { source, source_id, source_title, object_id, user_id, email, page_url, locale,
+	 *                        by_staff: bool, the request is not the person's,
+	 *                        given_at: 'Y-m-d H:i:s' in UTC, when the person sent the form, if it is recorded
+	 *                        later. A date that is not past counts as now,
+	 *                        submission: UUID of the submission. One that is stored already is not stored again,
+	 *                        proved: false if the request cannot prove who is writing }
 	 * @return string Submission id.
 	 */
 	public static function log( $items, $values, $ctx ) {
-		$submission    = wp_generate_uuid4();
-		$ctx['proved'] = self::is_proved( $ctx );
-		// Lets newsletter connections tell one form with many lists from many forms.
-		$ctx['submission'] = $submission;
+		$answers = array();
+		foreach ( $items as $item ) {
+			$item = WPOG_Consents::as_seen( $item, $values );
+			if ( $item ) {
+				$answers[] = array( $item, ! empty( $values[ $item['id'] ] ), null );
+			}
+		}
+		return self::store( $answers, $ctx );
+	}
+
+	/**
+	 * What log() would write, to be kept with a form that may be accepted later:
+	 * by then the boxes, the documents and their addresses can be others.
+	 *
+	 * @return array[] Plain values, one per item. Nothing in them names the person.
+	 */
+	public static function snapshot( $items, $values, $ctx = array() ) {
+		$out = array();
 		foreach ( $items as $item ) {
 			$item = WPOG_Consents::as_seen( $item, $values );
 			if ( ! $item ) {
 				continue;
 			}
-			$ticked    = ! empty( $values[ $item['id'] ] );
-			$objection = 'objection' === $item['kind'];
+			$locale = isset( $item['locale'] ) ? $item['locale'] : ( ! empty( $ctx['locale'] ) ? $ctx['locale'] : WPOG_Languages::current() );
+			$out[]  = array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'purpose' => $item['purpose'],
+				'display' => $item['display'],
+				'ticked'  => ! empty( $values[ $item['id'] ] ),
+				'connect' => $item['connect'],
+			) + WPOG_Languages::in( $locale, function () use ( $item, $locale, $ctx ) {
+				return self::seen( $item, $locale, $ctx );
+			} );
+		}
+		return $out;
+	}
+
+	/**
+	 * Record a snapshot. $ctx as for log().
+	 *
+	 * @return string Submission id.
+	 */
+	public static function log_snapshot( $snapshot, $ctx ) {
+		$answers = array();
+		foreach ( is_array( $snapshot ) ? $snapshot : array() as $s ) {
+			if ( ! is_array( $s ) || empty( $s['id'] ) || ! isset( $s['kind'], $s['purpose'], $s['display'], $s['ticked'], $s['item_version'], $s['text'], $s['documents'], $s['locale'] ) || ! in_array( $s['kind'], WPOG_Consents::KINDS, true ) ) {
+				continue;
+			}
+			// Only lists that were there then and still are: of the others nobody was told, or the owner took them away.
+			$now     = WPOG_Consents::get( $s['id'] );
+			$connect = array();
+			foreach ( $now && $now['kind'] === $s['kind'] && ! empty( $s['connect'] ) && is_array( $s['connect'] ) ? $now['connect'] : array() as $c ) {
+				if ( in_array( $c, $s['connect'], false ) ) { // phpcs:ignore WordPress.PHP.StrictInArray -- the order of the keys does not matter.
+					$connect[] = $c;
+				}
+			}
+			$item            = WPOG_Consents::sanitize( array( 'connect' => $connect, 'label' => array( $s['locale'] => $s['text'] ) ) + $s );
+			$item['version'] = (int) $s['item_version'];
+			$item['locale']  = $s['locale'];
+			$answers[]       = array( $item, (bool) $s['ticked'], $s );
+		}
+		return self::store( $answers, $ctx );
+	}
+
+	/** @param array[] $answers { 0: item, 1: ticked, 2: texts that were shown, or null for those of the item }. */
+	private static function store( $answers, $ctx ) {
+		$submission = isset( $ctx['submission'] ) && is_string( $ctx['submission'] ) && wp_is_uuid( $ctx['submission'] ) ? $ctx['submission'] : '';
+		if ( $submission && self::query( array( 'submission' => $submission, 'per_page' => 1 ) )['total'] ) {
+			return $submission;
+		}
+		$submission      = $submission ? $submission : wp_generate_uuid4();
+		$given           = self::given_at( $ctx );
+		$late            = $given && strtotime( $given . ' UTC' ) < time() - self::LATE;
+		$ctx['given_at'] = $given;
+		// Whoever is logged in when a form is accepted later is not the person who sent it.
+		$ctx['proved'] = ! $late && ( ! isset( $ctx['proved'] ) || $ctx['proved'] ) && self::is_proved( $ctx );
+		// Lets newsletter connections tell one form with many lists from many forms.
+		$ctx['submission'] = $submission;
+		// A request to stop, made after this form, found nothing to withdraw then.
+		$asked = $given ? WPOG_Requests::stops_after( $ctx, $given ) : array();
+		foreach ( $answers as list( $item, $ticked, $seen ) ) {
+			$item['connect'] = is_array( $item['connect'] ) ? $item['connect'] : array();
+			$objection       = 'objection' === $item['kind'];
+			// What the person decided after this form is in force already: the row is only history.
+			$passed = $given && self::decided_after( $item['id'], $ctx, $given );
 			if ( 'text' === $item['display'] ) {
 				$action = 'shown';
 			} elseif ( $objection ) {
 				$action = $ticked ? 'objected' : 'shown';
 			} else {
 				$action = $ticked ? 'given' : 'refused';
-				if ( $ticked && ! $ctx['proved'] && self::must_confirm( $item, $ctx ) ) {
+				if ( $ticked && ! $ctx['proved'] && self::must_confirm( $item, $ctx, $passed || $asked ) ) {
 					$action = 'unconfirmed';
 				}
 			}
-			$row = self::insert( $item, $action, isset( $item['locale'] ) ? array_merge( $ctx, array( 'locale' => $item['locale'] ) ) : $ctx, $submission );
-			if ( $row && ( 'given' === $action || ( $objection && ! $ticked && ! self::objected( $item['id'], $ctx ) ) ) ) {
+			$row = self::insert( $item, $action, isset( $item['locale'] ) ? array_merge( $ctx, array( 'locale' => $item['locale'] ) ) : $ctx, $submission, $seen, $given );
+			if ( ! $row || $passed ) {
+				continue;
+			}
+			// Later answers may have been deleted with the retention period: nobody is added on such an old word.
+			$stop = $asked || ( $given && self::is_old( $given ) );
+			if ( 'objected' === $action ) {
+				do_action( 'wpog_consent_withdrawn', $item, $ctx, $row );
+			} elseif ( ! $stop && ( 'given' === $action || ( $objection && ! $ticked && ! self::objected( $item['id'], $ctx ) ) ) ) {
 				/** Fires once per accepted item; newsletter connections listen here. */
 				do_action( 'wpog_consent_given', $item, $ctx, $row );
-			} elseif ( $row && 'unconfirmed' === $action ) {
+			} elseif ( ! $stop && 'unconfirmed' === $action ) {
 				/** Newsletter connections may only ask the address by e-mail here, not add it. */
 				do_action( 'wpog_consent_unconfirmed', $item, $ctx, $row );
-			} elseif ( $row && 'objected' === $action ) {
-				do_action( 'wpog_consent_withdrawn', $item, $ctx, $row );
+			} elseif ( 'given' === $action && 'consent' === $item['kind'] && isset( $asked['all'] ) ) {
+				// The person took back every consent: this one too, on that day.
+				self::insert( $item, 'withdrawn', array(
+					'source'       => 'privacy_request',
+					'source_id'    => $asked['all']['reference'],
+					'source_title' => '',
+					'object_id'    => 0,
+					'page_url'     => '',
+					'by_staff'     => true,
+				) + $ctx, wp_generate_uuid4(), $seen, $asked['all']['received_at'] );
 			}
 		}
 		return $submission;
+	}
+
+	/** Whether the person in $ctx decided about this item after a moment. An empty box decides nothing. */
+	private static function decided_after( $id, $ctx, $moment ) {
+		global $wpdb;
+		list( $user_id, $email ) = self::person( $ctx );
+		$subject = self::subject( $email );
+		if ( ! $subject && ! $user_id ) {
+			return false;
+		}
+		$when = self::moment();
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $when is a literal.
+		return (bool) $wpdb->get_var( $wpdb->prepare(
+			"SELECT id FROM %i WHERE item = %s AND action NOT IN ('refused','shown') AND ( $when > %s OR ( $when = %s AND action IN ('withdrawn','objected') ) ) AND ( ( subject = %s AND subject <> '' ) OR ( user_id = %d AND user_id > 0 ) ) LIMIT 1",
+			self::table(),
+			$id,
+			$moment,
+			$moment,
+			$subject,
+			$user_id
+		) );
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	}
+
+	/** Moment before which proofs are deleted, or ''. */
+	private static function limit() {
+		$days = (int) WPOG_Settings::get( 'general', 'records_retention_days' );
+		return $days > 0 ? gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) : '';
+	}
+
+	private static function is_old( $moment ) {
+		$limit = self::limit();
+		return $limit && $moment < $limit;
 	}
 
 	/** Whether the visitor is logged in and has proved to read the address in $ctx. */
@@ -119,14 +295,19 @@ class WPOG_Records {
 	/**
 	 * Anybody can type somebody else's address. A tick that would undo what the
 	 * owner of the address decided earlier counts only once they confirm it.
+	 *
+	 * @param bool $passed The person decided again later, so the lists as they are now say nothing about that day.
 	 */
-	private static function must_confirm( $item, $ctx ) {
+	private static function must_confirm( $item, $ctx, $passed = false ) {
 		if ( 'consent' !== $item['kind'] || ( 'marketing' !== $item['purpose'] && ! $item['connect'] ) ) {
 			return false;
 		}
 		$email = self::person( $ctx )[1];
-		$state = $email ? self::state( $email ) : array();
+		$state = $email ? self::state( $email, 0, $ctx['given_at'] ) : array();
 		$known = isset( $state[ $item['id'] ] ) && in_array( $state[ $item['id'] ]['action'], array( 'withdrawn', 'objected' ), true );
+		if ( $passed ) {
+			return $known;
+		}
 		/** Whether the address needs a confirmation, for example because it left the list of another plugin. */
 		return (bool) apply_filters( 'wpog_consent_must_confirm', $known, $item, $email, $ctx );
 	}
@@ -181,17 +362,20 @@ class WPOG_Records {
 		global $wpdb;
 		list( $user_id, $email ) = self::person( $ctx );
 		$subject = self::subject( $email );
+		$newest  = self::newest();
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $newest is a literal.
 		return ( $subject || $user_id ) && 'objected' === $wpdb->get_var( $wpdb->prepare(
-			"SELECT action FROM %i WHERE item = %s AND action IN ('objected','lifted') AND ( ( subject = %s AND subject <> '' ) OR ( user_id = %d AND user_id > 0 ) ) ORDER BY created_at DESC, id DESC LIMIT 1",
+			"SELECT action FROM %i WHERE item = %s AND action IN ('objected','lifted') AND ( ( subject = %s AND subject <> '' ) OR ( user_id = %d AND user_id > 0 ) ) ORDER BY $newest LIMIT 1",
 			self::table(),
 			$id,
 			$subject,
 			$user_id
 		) );
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/** [ user id, e-mail ] a row is about. */
-	private static function person( $ctx ) {
+	public static function person( $ctx ) {
 		$user_id = isset( $ctx['user_id'] ) ? absint( $ctx['user_id'] ) : get_current_user_id();
 		$email   = isset( $ctx['email'] ) ? $ctx['email'] : '';
 		if ( ! $email && $user_id ) {
@@ -202,16 +386,16 @@ class WPOG_Records {
 	}
 
 	/** @param array|null $earlier Row whose text and place are repeated instead of the present ones. */
-	private static function insert( $item, $action, $ctx, $submission, $earlier = null ) {
+	private static function insert( $item, $action, $ctx, $submission, $earlier = null, $given_at = '' ) {
 		$locale = ! empty( $ctx['locale'] ) ? $ctx['locale'] : WPOG_Languages::current();
 		// The addresses belong to the text the person read.
-		return WPOG_Languages::in( $locale, function () use ( $item, $action, $ctx, $submission, $earlier, $locale ) {
-			return self::write( $item, $action, $ctx, $submission, $earlier, $locale );
+		return WPOG_Languages::in( $locale, function () use ( $item, $action, $ctx, $submission, $earlier, $locale, $given_at ) {
+			return self::write( $item, $action, $ctx, $submission, $earlier, $locale, $given_at );
 		} );
 	}
 
-	private static function write( $item, $action, $ctx, $submission, $earlier, $locale ) {
-		global $wpdb;
+	/** What a person sees of an item in a language, as the columns of a row. Call it inside WPOG_Languages::in(). */
+	private static function seen( $item, $locale, $ctx ) {
 		$label  = WPOG_Consents::localized( $item, 'label', $locale );
 		$help   = WPOG_Consents::localized( $item, 'help', $locale );
 		// The explanation is part of what the person was told.
@@ -222,6 +406,17 @@ class WPOG_Records {
 				$docs[ $s['target'] ] = apply_filters( 'wpog_document_fingerprint', array( 'url' => $s['href'] ), $s['target'], $locale, isset( $ctx['place'] ) ? $ctx['place'] : array() );
 			}
 		}
+		return array(
+			'item_version' => (int) $item['version'],
+			'text'         => WPOG_Label::text( $label ),
+			'documents'    => $docs ? wp_json_encode( $docs ) : '',
+			'locale'       => mb_substr( sanitize_text_field( $locale ), 0, 20 ),
+		);
+	}
+
+	private static function write( $item, $action, $ctx, $submission, $earlier, $locale, $given_at ) {
+		global $wpdb;
+		$seen = $earlier ? array_intersect_key( $earlier, array_flip( array( 'item_version', 'text', 'documents', 'locale' ) ) ) : self::seen( $item, $locale, $ctx );
 		list( $user_id, $email ) = self::person( $ctx );
 		$cut = function ( $v, $n ) {
 			return mb_substr( sanitize_text_field( (string) $v ), 0, $n );
@@ -232,12 +427,12 @@ class WPOG_Records {
 		$row = array(
 			'submission'   => $submission,
 			'item'         => $cut( $item['id'], 64 ),
-			'item_version' => (int) $item['version'],
+			'item_version' => (int) $seen['item_version'],
 			'kind'         => $item['kind'],
 			'purpose'      => $item['purpose'],
 			'action'       => $action,
-			'text'         => WPOG_Label::text( $label ),
-			'documents'    => $docs ? wp_json_encode( $docs ) : '',
+			'text'         => $seen['text'],
+			'documents'    => $seen['documents'],
 			'source'       => $cut( isset( $ctx['source'] ) ? $ctx['source'] : '', 64 ),
 			'source_id'    => $cut( isset( $ctx['source_id'] ) ? $ctx['source_id'] : '', 100 ),
 			'source_title' => $cut( isset( $ctx['source_title'] ) ? $ctx['source_title'] : '', 255 ),
@@ -247,11 +442,12 @@ class WPOG_Records {
 			'ip'           => $own ? WPOG_Logger::anonymize_ip( WPOG_Logger::get_client_ip() ) : '',
 			'user_agent'   => $cut( $ua, 255 ),
 			'page_url'     => mb_substr( esc_url_raw( (string) strtok( isset( $ctx['page_url'] ) ? $ctx['page_url'] : (string) wp_get_referer(), '?' ) ), 0, 500 ),
-			'locale'       => $cut( $locale, 20 ),
+			'locale'       => $seen['locale'],
 			'created_at'   => current_time( 'mysql', true ),
 		);
-		if ( $earlier ) {
-			$row = array_merge( $row, array_intersect_key( $earlier, array_flip( array( 'item_version', 'text', 'documents', 'locale' ) ) ) );
+		// Only log() sets it: a withdrawal, a lifting and a confirmation happen when they are written.
+		if ( $given_at ) {
+			$row[ self::dated() ? 'given_at' : 'created_at' ] = $given_at;
 		}
 		$ok = $wpdb->insert( self::table(), $row );
 		return $ok ? (int) $wpdb->insert_id : 0;
@@ -347,26 +543,31 @@ class WPOG_Records {
 		if ( ! $subject && ! $user_id ) {
 			return array();
 		}
+		$newest = self::newest();
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $newest is a literal.
 		return $wpdb->get_results( $wpdb->prepare(
-			"SELECT * FROM %i WHERE ( subject = %s AND subject <> '' ) OR ( user_id = %d AND user_id > 0 ) ORDER BY created_at DESC, id DESC LIMIT 1000 OFFSET %d",
+			"SELECT * FROM %i WHERE ( subject = %s AND subject <> '' ) OR ( user_id = %d AND user_id > 0 ) ORDER BY $newest LIMIT 1000 OFFSET %d",
 			self::table(),
 			$subject,
 			$user_id,
 			1000 * ( max( 1, (int) $page ) - 1 )
 		), ARRAY_A );
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/**
 	 * What holds now per item for a person: { item: row }. An objection stays in
 	 * force until it is lifted, so a box left empty later does not hide it. A
 	 * tick that was never confirmed changes nothing.
+	 *
+	 * @param string $until What held at this moment (UTC) instead.
 	 */
-	public static function state( $email, $user_id = 0 ) {
+	public static function state( $email, $user_id = 0, $until = '' ) {
 		$state = array();
 		$shown = array();
 		foreach ( self::for_subject( $email, $user_id ) as $row ) {
 			$id = $row['item'];
-			if ( isset( $state[ $id ] ) || in_array( $row['action'], array( 'refused', 'unconfirmed' ), true ) ) {
+			if ( isset( $state[ $id ] ) || ( $until && self::when( $row ) > $until ) || in_array( $row['action'], array( 'refused', 'unconfirmed' ), true ) ) {
 				continue;
 			}
 			if ( 'objection' === $row['kind'] && 'shown' === $row['action'] ) {
@@ -395,12 +596,15 @@ class WPOG_Records {
 
 	public static function purge_old() {
 		global $wpdb;
-		$days = (int) WPOG_Settings::get( 'general', 'records_retention_days' );
-		if ( $days > 0 ) {
-			$limit = gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS );
+		$limit = self::limit();
+		if ( ! $limit ) {
+			return;
+		}
+		// A late row is as old as the answer in it: it must not outlive the withdrawal that came after it.
+		foreach ( self::dated() ? array( 'given_at', 'created_at' ) : array( 'created_at' ) as $column ) {
 			// In pieces, so that forms can go on writing while a long register is shortened.
 			do {
-				$gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 5000', self::table(), $limit ) );
+				$gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE %i < %s LIMIT 5000', self::table(), $column, $limit ) );
 			} while ( 5000 === $gone );
 		}
 	}

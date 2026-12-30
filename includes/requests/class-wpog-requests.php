@@ -190,6 +190,31 @@ class WPOG_Requests {
 		return array_map( array( __CLASS__, 'hydrate' ), $rows ? $rows : array() );
 	}
 
+	/**
+	 * Requests with which a known person asked to stop, from a moment on. A form
+	 * accepted later must not undo them.
+	 *
+	 * @param array  $ctx    { email, user_id }.
+	 * @param string $moment UTC.
+	 * @return array[] The first one of each kind: 'all' took back every consent at once, 'some' waits for the owner.
+	 */
+	public static function stops_after( $ctx, $moment ) {
+		global $wpdb;
+		list( $user_id, $email ) = WPOG_Records::person( $ctx );
+		$out  = array();
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT reference, received_at, type = 'withdraw_consent' AND TRIM( COALESCE( message, '' ) ) = '' AS total FROM %i WHERE type IN ('withdraw_consent','objection','erasure') AND status NOT IN ('unverified','refused') AND received_at >= %s AND ( ( subject = %s AND subject <> '' ) OR ( user_id = %d AND user_id > 0 ) ) ORDER BY received_at, id LIMIT 500",
+			self::table(),
+			$moment,
+			WPOG_Records::subject( $email ),
+			$user_id
+		), ARRAY_A );
+		foreach ( $rows ? $rows : array() as $row ) {
+			$out += array( $row['total'] ? 'all' : 'some' => $row );
+		}
+		return $out;
+	}
+
 	/** Withdrawals recorded for an order, except refused ones; those sent without a login last. */
 	public static function for_order( $order_id ) {
 		global $wpdb;

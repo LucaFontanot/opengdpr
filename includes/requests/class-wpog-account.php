@@ -183,7 +183,7 @@ class WPOG_Account {
 			'label'   => $label,
 			// For an objection, on means that the person said no.
 			'given'   => $row && ( 'objection' === $item['kind'] ? 'objected' : 'given' ) === $row['action'],
-			'date'    => $row ? $row['created_at'] : '',
+			'date'    => $row ? WPOG_Records::when( $row ) : '',
 			'user_id' => $row ? (int) $row['user_id'] : 0,
 		);
 	}
@@ -491,7 +491,7 @@ class WPOG_Account {
 		$lines = array();
 		foreach ( $rows as $row ) {
 			$where   = $row['source_title'] ? ' · ' . $row['source_title'] : '';
-			$lines[] = '<li><span class="wpog-rq__name">' . esc_html( self::without_urls( $row['text'] ) ) . '<small>' . esc_html( WPOG_Request_Dates::format( $row['created_at'] ) . $where ) . '</small></span><span class="wpog-rq__badge is-' . esc_attr( $row['action'] ) . '">' . esc_html( WPOG_Texts::get( 'ac_act_' . $row['action'] ) ) . '</span></li>';
+			$lines[] = '<li><span class="wpog-rq__name">' . esc_html( self::without_urls( $row['text'] ) ) . '<small>' . esc_html( WPOG_Request_Dates::format( WPOG_Records::when( $row ) ) . $where ) . '</small></span><span class="wpog-rq__badge is-' . esc_attr( $row['action'] ) . '">' . esc_html( WPOG_Texts::get( 'ac_act_' . $row['action'] ) ) . '</span></li>';
 		}
 		$older = array_splice( $lines, 5 );
 		return '<ul class="wpog-rq__list">' . implode( '', $lines ) . '</ul>'
