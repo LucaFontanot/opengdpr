@@ -2,7 +2,7 @@
 .og-item aside { position: sticky; top: 56px; }
 
 .og-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.og-kinds label { display: grid; gap: 5px; align-content: start; padding: 14px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
+.og-kinds label { position: relative; display: grid; gap: 5px; align-content: start; padding: 14px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
 .og-kinds label:hover { background: #f5f9f7; }
 .og-kinds label.is-on { border-color: var(--petrol); box-shadow: inset 0 0 0 1px var(--petrol); background: #f1f7f4; }
 .og-kinds label:focus-within { outline: 2.5px solid var(--petrol); outline-offset: 2px; }

@@ -225,3 +225,66 @@ test( 'settings, evidence and numbers in the panel', async ( { browser } ) => {
 	expect( errors ).toEqual( [] );
 	await context.close();
 } );
+
+test( 'a button that is saving cannot be pressed again', async ( { browser } ) => {
+	const { context, tab } = await admin( browser, 'calm' );
+	let asked = 0;
+	let answer;
+	// Nothing reaches the site: the answer waits until the test gives it.
+	await tab.route( /cross-domains/, async ( route ) => {
+		if ( ! route.request().postData() ) {
+			return route.continue();
+		}
+		asked++;
+		await new Promise( ( done ) => ( answer = done ) );
+		return route.fulfill( { json: { domains: [ { domain: 'one.example', active: 1 } ], snippet: '' } } );
+	} );
+	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-services#sites' );
+	await tab.locator( '.og-addrow input' ).fill( 'one.example' );
+	const add = tab.locator( '.og-addrow button[type="submit"]' );
+	await add.click();
+	await expect.poll( () => asked ).toBe( 1 );
+	await expect( add ).toBeDisabled();
+	await expect( add ).toHaveAttribute( 'aria-busy', 'true' );
+	answer();
+	await expect( tab.locator( '.og-sites' ) ).toContainText( 'one.example' );
+	expect( asked ).toBe( 1 );
+	await context.close();
+} );
+
+test( 'a menu longer than the page scrolls alone, and a choice never moves the page', async ( { browser } ) => {
+	const { context, tab } = await admin( browser, 'calm' );
+	const longMenu = () => tab.evaluate( () => {
+		const menu = document.getElementById( 'adminmenu' );
+		for ( let i = 0; menu.offsetHeight < 1500; i++ ) {
+			const item = menu.querySelector( 'li.menu-top' ).cloneNode( true );
+			item.id = 'long-menu-' + i;
+			menu.append( item );
+		}
+		// WordPress measures its menu again.
+		window.dispatchEvent( new Event( 'resize' ) );
+	} );
+	const place = () => tab.evaluate( () => {
+		const box = document.getElementById( 'wpbody' ).getBoundingClientRect();
+		return { top: Math.round( box.top ), bottom: Math.round( box.bottom ), window: window.innerHeight };
+	} );
+	const down = async () => {
+		await expect.poll( () => tab.evaluate( () => {
+			window.scrollTo( 0, 1e6 );
+			return window.scrollY;
+		} ) ).toBeGreaterThan( 300 );
+	};
+	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-design' );
+	await expect( tab.locator( '.og-ed' ) ).toBeVisible();
+	await longMenu();
+	const before = await place();
+	await down();
+	expect( await place(), 'the editor stays where it was' ).toEqual( before );
+	await tab.evaluate( () => window.scrollTo( 0, 0 ) );
+	const choice = tab.locator( '.og-ed__panel .og-choice label' ).last();
+	await choice.scrollIntoViewIfNeeded();
+	const y = await tab.evaluate( () => window.scrollY );
+	await choice.click();
+	expect( await tab.evaluate( () => window.scrollY ) ).toBe( y );
+	await context.close();
+} );

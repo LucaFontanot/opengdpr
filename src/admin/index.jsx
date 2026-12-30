@@ -1,5 +1,6 @@
 import { h, Fragment, createRoot } from './wp';
 import { Toasts } from './ui';
+import { stay } from './ui/stay';
 import { Overview } from './pages/overview';
 import { Setup } from './pages/setup';
 import { Design } from './pages/design';
@@ -31,5 +32,6 @@ const pages = {
 const root = document.getElementById( 'wpog-app' );
 const Current = pages[ window.wpogAdmin.page ];
 if ( root && Current ) {
+	stay();
 	createRoot( root ).render( <Fragment><Current /><Toasts /></Fragment> );
 }

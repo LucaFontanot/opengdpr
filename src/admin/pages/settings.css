@@ -59,7 +59,7 @@
 .og-menu__row.is-hidden > span { color: var(--soft); font-weight: 450; text-decoration: line-through; text-decoration-thickness: 1px; }
 
 /* Data */
-.og-drop { display: flex; gap: 18px; align-items: center; padding: 22px 24px; border: 2px dashed #a8bab3; border-radius: 10px; cursor: pointer; }
+.og-drop { position: relative; display: flex; gap: 18px; align-items: center; padding: 22px 24px; border: 2px dashed #a8bab3; border-radius: 10px; cursor: pointer; }
 .og-drop:hover, .og-drop.is-over { border-color: var(--petrol); background: #f5f9f7; }
 .og-drop:focus-within { outline: 2.5px solid var(--petrol); outline-offset: 2px; }
 .og-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }

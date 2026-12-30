@@ -1,4 +1,5 @@
 .og-ed { display: grid; grid-template-columns: 92px 372px minmax(0, 1fr); height: calc(100vh - 32px); background: var(--paper); }
+.og-ed__rail, .og-ed__panel { position: relative; }
 .og-ed__rail { display: flex; flex-direction: column; gap: 2px; padding: 14px 5px; overflow-y: auto; background: var(--petrol-deep); scrollbar-width: none; }
 .og-ed__rail button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: center; padding: 10px 1px; overflow-wrap: anywhere; hyphens: auto; border: 0; border-radius: 8px; background: none; color: #c3dcd4; font: inherit; font-size: 12px; font-weight: 550; line-height: 1.2; cursor: pointer; }
 .og-ed__rail button:hover { color: #fff; background: rgb(255 255 255 / .08); }

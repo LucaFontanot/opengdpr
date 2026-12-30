@@ -19,6 +19,11 @@
 .wpog-screen #wpcontent { padding-left: 0; background: #eef3f1; }
 .wpog-screen #wpbody-content { padding-bottom: 0; }
 .wpog-screen #wpfooter { display: none; }
+/* WordPress makes the page as long as its menu. Ours is as long as its content and stays in sight while the menu scrolls (ui/stay.js). */
+@media (min-width: 783px) {
+	.wpog-screen #wpbody { display: flow-root; position: sticky; top: min(32px, calc(100vh - var(--og-high, 0px))); }
+	.wpog-screen #wpcontent::after { content: ""; display: block; clear: both; }
+}
 .wpog-screen #wpbody-content > .notice, .wpog-screen #wpbody-content > .updated, .wpog-screen #wpbody-content > .error { margin: 16px 40px 0; }
 
 .og-app {
@@ -147,6 +152,8 @@
 .og-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 .og-choice legend { margin-bottom: 7px; }
 .og-choice > div { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: var(--tint); }
+/* The input is invisible but keeps the focus: without "relative" the browser would scroll the page to reach it. */
+.og-choice, .og-choice label { position: relative; }
 .og-choice label { display: flex; gap: 7px; align-items: center; justify-content: center; min-height: 34px; padding: 4px 13px; border-radius: 7px; font-weight: 550; cursor: pointer; }
 .og-app .og-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; margin: 0; }
 .og-choice label:hover { background: rgb(255 255 255 / .55); }

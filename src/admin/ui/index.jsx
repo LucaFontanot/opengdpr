@@ -91,7 +91,7 @@ export function useTab( first ) {
 
 /* Actions */
 
-export function Button( { kind = 'secondary', icon, busy, href, children, small, className, ...rest } ) {
+export function Button( { kind = 'secondary', icon, busy, disabled, href, children, small, className, ...rest } ) {
 	const cls = cx( 'og-btn', `og-btn--${ kind }`, small && 'og-btn--small', ! children && 'og-btn--icon', className );
 	const inner = (
 		<Fragment>
@@ -99,7 +99,7 @@ export function Button( { kind = 'secondary', icon, busy, href, children, small,
 			{ children }
 		</Fragment>
 	);
-	return href ? <a className={ cls } href={ href } { ...rest }>{ inner }</a> : <button type="button" className={ cls } disabled={ busy || rest.disabled } { ...rest }>{ inner }</button>;
+	return href ? <a className={ cls } href={ href } { ...rest }>{ inner }</a> : <button type="button" className={ cls } { ...rest } disabled={ busy || disabled } aria-busy={ busy || undefined }>{ inner }</button>;
 }
 
 export function SaveBar( { dirty, saving, onSave, onDiscard } ) {
