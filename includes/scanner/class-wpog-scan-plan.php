@@ -93,7 +93,7 @@ class WPOG_Scan_Plan {
 		$types = self::types();
 		$in    = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$ids   = array();
-		foreach ( array( '<iframe', 'wp:embed', '<script', 'youtu', 'vimeo.com', 'google.com/maps', '[contact-form', 'wp:contact-form-7', 'wpforms', '[ninja_form', '[fluentform', '[forminator', '[formidable', '[ARForms', 'wp:arforms-form-builder', '[mailpoet', '[mc4wp', 'calendly', 'instagram.com', 'facebook.com', 'spotify.com', 'tiktok.com', '[et_pb_video', '[et_pb_map', '[et_pb_code', '[vc_video', '[vc_gmaps', '[vc_raw_js', '[fusion_youtube', '[fusion_map', '[fusion_code' ) as $needle ) {
+		foreach ( array( '<iframe', 'wp:embed', '<script', 'youtu', 'vimeo.com', 'google.com/maps', '[contact-form', 'wp:contact-form-7', 'wpforms', '[ninja_form', '[fluentform', '[forminator', '[formidable', '[ARForms', 'wp:arforms-form-builder', '[openforms', 'wp:openforms/', '[mailpoet', '[mc4wp', 'calendly', 'instagram.com', 'facebook.com', 'spotify.com', 'tiktok.com', '[et_pb_video', '[et_pb_map', '[et_pb_code', '[vc_video', '[vc_gmaps', '[vc_raw_js', '[fusion_youtube', '[fusion_map', '[fusion_code' ) as $needle ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $in holds only placeholders, one per type.
 			$ids = array_merge( $ids, $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_password = '' AND post_type IN ($in) AND post_content LIKE %s ORDER BY post_modified DESC LIMIT 2", array_merge( $types, array( '%' . $wpdb->esc_like( $needle ) . '%' ) ) ) ) );
 		}

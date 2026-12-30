@@ -97,7 +97,7 @@ The interface, the texts for visitors and the documents are in English, Italian,
 
 | | |
 |---|---|
-| Forms | Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms², SureForms, Jetpack Forms, Elementor Pro¹, Gravity Forms¹, any other form with a shortcode or three PHP functions |
+| Forms | Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms², SureForms, Jetpack Forms, OpenForms, Elementor Pro¹, Gravity Forms¹, any other form with a shortcode or three PHP functions |
 | Newsletters | MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM |
 | Shop | WooCommerce |
 | Accounts and comments | Ultimate Member, WordPress registration, WordPress comments |

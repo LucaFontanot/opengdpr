@@ -161,12 +161,14 @@ Admin pages: `wpog` (Overview), `wpog-design`, `wpog-services`, `wpog-connect` (
 
 | Group | Key and host (oldest version accepted) |
 |---|---|
-| Forms | `cf7` Contact Form 7 (5.4), `wpforms` WPForms (1.6), `ninja_forms` Ninja Forms (3.4), `fluentform` Fluent Forms (5.0), `forminator` Forminator (1.15), `formidable` Formidable Forms (5.0), `everest_forms` Everest Forms (1.6), `arforms` ARForms (1.6.5), `sureforms` SureForms (2.12.9), `jetpack_forms` Jetpack Forms, `elementor` Elementor Pro, `gravity_forms` Gravity Forms (2.5), `custom` any other form |
+| Forms | `cf7` Contact Form 7 (5.4), `wpforms` WPForms (1.6), `ninja_forms` Ninja Forms (3.4), `fluentform` Fluent Forms (5.0), `forminator` Forminator (1.15), `formidable` Formidable Forms (5.0), `everest_forms` Everest Forms (1.6), `arforms` ARForms (1.6.5), `sureforms` SureForms (2.12.9), `jetpack_forms` Jetpack Forms, `openforms` OpenForms (its API 1.0), `elementor` Elementor Pro, `gravity_forms` Gravity Forms (2.5), `custom` any other form |
 | Newsletters | `mailpoet` MailPoet, `mc4wp` Mailchimp for WordPress (4.8), `newsletter` Newsletter (8.0), `fluentcrm` FluentCRM (lists only) |
 | Shop | `woocommerce_checkout` (8.6; classic, block and pay-for-order), `woocommerce_register` |
 | Accounts, comments | `ultimate_member` Ultimate Member (2.6), `registration` WordPress registration, `comments` comments and reviews |
 
 The class is `WPOG_` plus the file name, for example `WPOG_Ninja_Forms`. `WPOG_Adapter` holds what form adapters share, `WPOG_WooCommerce_Blocks` the block checkout, `WPOG_Audience` what newsletter adapters share, `WPOG_WooCommerce_Shop` what the shop adapters share, `WPOG_WooCommerce_Order_Documents` the terms and the information on withdrawal attached to the order e-mail.
+
+`WPOG_Openforms` uses `openforms_extra_html` (boxes), `openforms_extra_errors` (missing ticks), `openforms_entry_meta` (snapshot kept with the message under `opengdpr`: `submission`, `given_at`, `consents`) and `openforms_entry_created` (proof, at once or when the message leaves the quarantine). Ids of the boxes are `{instance}-wpog-{item}`, because a page can hold copies of a form. The consent fields of OpenForms are recorded by OpenForms itself through `WPOG_Records::log()` as `openforms_{form}_{key}`; `note()` and the check `openforms_twice` name the forms that ask the same thing twice.
 
 ---
 
@@ -508,7 +510,7 @@ tests/env/seed.sh    # an Italian shop: products, payments, legal pages, both ch
 - The repository is mounted read-only, so changes are live after a reload. `setup.sh` installs the other plugins without activating them.
 
 ```
-# PHP: advertising, blocker, caches, captcha, checks, connections, consents, cookies, core, diagnosis, documents, editions, first-visit, forms, frontend, instructions, language, multilingual, order-documents, records, requests, scanner, services, setup, woocommerce
+# PHP: advertising, blocker, caches, captcha, checks, connections, consents, cookies, core, diagnosis, documents, editions, first-visit, forms, frontend, instructions, language, multilingual, openforms, order-documents, records, requests, scanner, services, setup, woocommerce
 docker compose -f tests/env/docker-compose.yml exec -T cli \
   wp eval-file wp-content/plugins/opengdpr/tests/php/consents-test.php
 ```
@@ -517,7 +519,7 @@ docker compose -f tests/env/docker-compose.yml exec -T cli \
 
 `tests/vectors/` has strings made with the reference libraries of the advertising signals. `tests/php/helpers.php` has the assertions; `tests/php/sandbox.php` keeps options in memory, so a test leaves the site as it was, and `wpog_own_table()` gives it an empty table.
 
-Browser tests are in `tests/e2e/` (advertising, banner, blocker, captcha, checkout, connect, countries, documents, fallback, forms, requests, scan) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active, so also on GitHub: the plugin directory has closed its page (December 2026). Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
+Browser tests are in `tests/e2e/` (advertising, banner, blocker, captcha, checkout, connect, countries, documents, fallback, forms, openforms, requests, scan) and use `@playwright/test`. The ARForms tests borrow one of its templates and are skipped where the plugin is not active, so also on GitHub: the plugin directory has closed its page (December 2026). OpenForms is not in the directory yet: `WPOG_OPENFORMS=<ZIP or folder> tests/env/setup.sh` installs it, and without it its tests are skipped. Run `npx playwright install chromium` once. Variables: `WPOG_URL`, `WPOG_MAIL`, `WPOG_SHOTS` (folder for screenshots).
 
 ### On GitHub
 

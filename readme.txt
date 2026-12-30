@@ -57,7 +57,7 @@ Purchases, the link for the United States and the signal of IAB Europe are off u
 * Every acceptance is stored with the exact text the person saw, the version of the document and the date.
 * When someone withdraws a consent, the plugin can remove them from the connected mailing list.
 
-Works with Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms, SureForms, Jetpack Forms, Elementor Pro*, Gravity Forms*, MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM, Ultimate Member, and with WordPress comments and registration. For any other form there is a shortcode.
+Works with Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms, SureForms, Jetpack Forms, OpenForms, Elementor Pro*, Gravity Forms*, MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM, Ultimate Member, and with WordPress comments and registration. For any other form there is a shortcode.
 
 *Elementor Pro and Gravity Forms: written for their public interfaces, not yet tested on the paid products.*
 

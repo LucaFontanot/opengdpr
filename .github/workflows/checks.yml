@@ -98,7 +98,7 @@ jobs:
       fail-fast: false
       matrix:
         # Each group has a site of its own, because the tests share one.
-        files: [banner fallback, blocker captcha, checkout, requests, connect documents forms, advertising countries scan]
+        files: [banner fallback, blocker captcha, checkout, requests, connect documents forms openforms, advertising countries scan]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

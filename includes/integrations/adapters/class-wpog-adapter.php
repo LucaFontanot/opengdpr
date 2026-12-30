@@ -22,7 +22,7 @@ abstract class WPOG_Adapter extends WPOG_Integration {
 		. '.wpog-consents--box-none .wpog-consent{margin:0!important;padding:0!important}'
 		// The log-in screen draws its own boxes, which have no size of their own.
 		. '.login .wpog-consents--theme input.wpog-consent__input{width:1rem;min-width:1rem}'
-		. '.wpog-consent:has(.wpcf7-not-valid-tip,.wpforms-error,.evf-error,.frm_error,.error.text-danger,.forminator-error-message,.elementor-message) .wpog-consent__error{display:none}';
+		. '.wpog-consent:has(.wpcf7-not-valid-tip,.wpforms-error,.evf-error,.frm_error,.error.text-danger,.forminator-error-message,.elementor-message,.opf-extra-error) .wpog-consent__error{display:none}';
 
 	/** What a host knows about an address and a list, see standing(). */
 	const UNKNOWN = 'unknown';

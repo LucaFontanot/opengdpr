@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-30T12:31:17+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:41:19+00:00\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2291,6 +2291,33 @@ msgstr ""
 #: includes/integrations/adapters/class-wpog-newsletter.php
 msgid "Subscribers, no particular list"
 msgstr "Abonnenten, keine bestimmte Liste"
+
+#. translators: 1: title of a form, 2: name of a consent box
+#: includes/integrations/adapters/class-wpog-openforms.php
+#, php-format
+msgid "“%1$s” (box “%2$s”)"
+msgstr "„%1$s“ (Kästchen „%2$s“)"
+
+#. translators: %s: list of forms, each with the name of a box
+#: includes/integrations/adapters/class-wpog-openforms.php
+#, php-format
+msgid ""
+"These forms already have a field of their own for the same thing, so "
+"visitors are asked twice: %s. Remove the field in OpenForms, or do not show "
+"the box on that form. Until then both answers are recorded."
+msgstr ""
+"Diese Formulare haben bereits ein eigenes Feld für dieselbe Sache, daher "
+"werden Besucher zweimal gefragt: %s. Entfernen Sie das Feld in OpenForms "
+"oder zeigen Sie das Kästchen in diesem Formular nicht an. Bis dahin werden "
+"beide Antworten erfasst."
+
+#: includes/integrations/adapters/class-wpog-openforms.php
+msgid "Some forms ask the same thing twice"
+msgstr "Einige Formulare fragen zweimal dasselbe"
+
+#: includes/integrations/adapters/class-wpog-openforms.php
+msgid "Open the consents"
+msgstr "Einwilligungen öffnen"
 
 #: includes/integrations/adapters/class-wpog-registration.php
 msgid "Registration is switched off in Settings, General."

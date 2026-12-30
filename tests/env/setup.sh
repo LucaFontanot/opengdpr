@@ -19,4 +19,14 @@ for p in woocommerce contact-form-7 wpforms-lite ninja-forms fluentform forminat
          mailchimp-for-wp mailpoet newsletter fluent-crm wp-consent-api everest-forms arforms-form-builder sureforms jetpack ultimate-member; do
   wp plugin is-installed "$p" || wp plugin install "$p" || echo "skip $p"
 done
+# OpenForms is not in the directory yet: the ZIP or the folder of the plugin can be given.
+if [ -n "${WPOG_OPENFORMS:-}" ]; then
+  docker compose exec -T cli sh -c 'rm -rf wp-content/plugins/openforms && mkdir wp-content/plugins/openforms'
+  if [ -d "$WPOG_OPENFORMS" ]; then
+    tar -C "$WPOG_OPENFORMS" -c openforms.php uninstall.php includes templates blocks assets | docker compose exec -T cli tar -x -C wp-content/plugins/openforms
+  else
+    docker compose exec -T cli sh -c 'cat > /tmp/openforms.zip && wp plugin install /tmp/openforms.zip --force' < "$WPOG_OPENFORMS"
+  fi
+  wp plugin activate openforms
+fi
 wp plugin list --fields=name,status,version

@@ -18,7 +18,7 @@ const byEmail = ( email ) => php( `$out = array(); foreach ( WPOG_Records::for_s
 const MESSAGE = 'Spunta la casella sulla privacy per proseguire.';
 // Only for accounts made on the local test site.
 const PASSWORD = 'Prova-Modulo-2026!';
-const PLACES = [ 'cf7', 'wpforms', 'ninja_forms', 'fluentform', 'forminator', 'formidable', 'everest_forms', 'arforms', 'sureforms', 'jetpack_forms', 'ultimate_member', 'mc4wp', 'mailpoet', 'newsletter', 'comments', 'registration', 'custom' ];
+const PLACES = [ 'cf7', 'wpforms', 'ninja_forms', 'fluentform', 'forminator', 'formidable', 'everest_forms', 'arforms', 'sureforms', 'jetpack_forms', 'openforms', 'ultimate_member', 'mc4wp', 'mailpoet', 'newsletter', 'comments', 'registration', 'custom' ];
 
 /** Text fields of a form by what they are for, whatever their names. */
 const fill = async ( form, email ) => {
@@ -56,6 +56,7 @@ const FORMS = [
 	{ name: 'ARForms without AJAX', at: '/e2e-arforms/', form: 'form.arfliteshowmainform >> nth=0', source: 'arforms', done: '#arf_message_success', wait: 3500, needs: 'arforms', before: () => arformsAjax( 0 ) },
 	{ name: 'SureForms', at: '/prova-sureforms/', form: 'form.srfm-form', source: 'sureforms', done: '.srfm-success-box >> text=/./' },
 	{ name: 'Jetpack Forms', at: '/prova-jetpack/', form: 'form.contact-form', source: 'jetpack_forms', done: '.contact-form-submission:visible, .contact-form-ajax-submission:visible' },
+	{ name: 'OpenForms', at: '/e2e-openforms/', form: 'form.opf-form', source: 'openforms', done: '.opf-confirmation', needs: 'openforms' },
 	{ name: 'Ultimate Member', at: '/prova-ultimate-member/', form: '.um-register form', source: 'ultimate_member', done: null },
 	// The test site cannot send mail, so MailPoet ends with an error about its confirmation message.
 	{ name: 'MailPoet', at: '/prova-mailpoet/', form: 'form.mailpoet_form', source: 'mailpoet', done: null },
@@ -89,7 +90,9 @@ test.beforeAll( () => {
 			add_filter( "mailpoet_subscription_captcha_recipient_limit", function () { return 99; } );
 			add_filter( "mailpoet_subscription_captcha_window", "__return_zero" );
 			add_filter( "mailpoet_behavioral_signals_looks_human", "__return_true" );
-			add_filter( "mailpoet_subscription_limit_enabled", "__return_false" ); }' );
+			add_filter( "mailpoet_subscription_limit_enabled", "__return_false" );
+			// A browser driven by a program ends in quarantine: right for OpenForms, not for this test.
+			add_filter( "openforms_spam_reasons", "__return_empty_array" ); }' );
 		$post = wp_insert_post( array( 'post_title' => 'E2E comments', 'post_name' => 'e2e-comments', 'post_status' => 'publish', 'comment_status' => 'open' ) );
 		// ARForms has no way to make a form from code, so its shortest template is lent to the test.
 		$arforms = 0;
@@ -101,7 +104,14 @@ test.beforeAll( () => {
 			$wpdb->update( $wpdb->prefix . 'arf_forms', array( 'is_template' => 0, 'arf_is_lite_form' => 1 ), array( 'id' => $template->id ) );
 			$arforms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E ARForms', 'post_name' => 'e2e-arforms', 'post_status' => 'publish', 'post_content' => str_repeat( "[ARForms id={$template->id}]\n\n", 2 ) ) );
 		}
-		return $lists + array( 'arforms' => $arforms, 'template' => $template, 'post' => $post, 'english' => WPOG_Consents::token( $items[2], 'en_US' ) );` );
+		$openforms = 0;
+		$of_form = 0;
+		if ( WPOG_Integrations::get( 'openforms' ) && class_exists( 'OpenForms\\Api\\Forms' ) ) {
+			$of_form = \\OpenForms\\Api\\Forms::create( array( 'title' => 'E2E OpenForms', 'language' => 'it_IT', 'fields' => array( array( 'key' => 'nome', 'type' => 'text', 'label' => 'Nome', 'required' => true ), array( 'key' => 'email', 'type' => 'email', 'label' => 'E-mail', 'required' => true ), array( 'key' => 'testo', 'type' => 'textarea', 'label' => 'Messaggio' ) ) ) )['id'];
+			\\OpenForms\\Api\\Forms::publish( $of_form );
+			$openforms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E OpenForms', 'post_name' => 'e2e-openforms', 'post_status' => 'publish', 'post_content' => '[openforms id="' . $of_form . '"]' ) );
+		}
+		return $lists + array( 'openforms' => $openforms, 'of_form' => $of_form, 'arforms' => $arforms, 'template' => $template, 'post' => $post, 'english' => WPOG_Consents::token( $items[2], 'en_US' ) );` );
 } );
 
 test.beforeEach( async ( { context } ) => {
@@ -112,6 +122,9 @@ test.afterAll( () => {
 	if ( lists.arforms ) {
 		arformsAjax( 1 );
 		php( `wp_delete_post( ${ lists.arforms }, true ); return $wpdb->update( $wpdb->prefix . 'arf_forms', array( 'is_template' => 1, 'arf_is_lite_form' => ${ Number( lists.template.arf_is_lite_form ) } ), array( 'id' => ${ Number( lists.template.id ) } ) );` );
+	}
+	if ( lists.openforms ) {
+		php( `wp_delete_post( ${ lists.openforms }, true ); return \\OpenForms\\Forms::delete( ${ lists.of_form } );` );
 	}
 	php( `wp_delete_post( ${ lists.post }, true ); return unlink( WPMU_PLUGIN_DIR . '/${ HELPER }' );` );
 } );

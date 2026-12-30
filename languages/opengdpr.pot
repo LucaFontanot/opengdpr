@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T12:31:17+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:41:19+00:00\n"
 "Project-Id-Version: OpenGDPR 2.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
 "X-Domain: opengdpr\n"
@@ -1973,6 +1973,29 @@ msgstr ""
 
 #: includes/integrations/adapters/class-wpog-newsletter.php
 msgid "Subscribers, no particular list"
+msgstr ""
+
+#. translators: 1: title of a form, 2: name of a consent box
+#: includes/integrations/adapters/class-wpog-openforms.php
+#, php-format
+msgid "“%1$s” (box “%2$s”)"
+msgstr ""
+
+#. translators: %s: list of forms, each with the name of a box
+#: includes/integrations/adapters/class-wpog-openforms.php
+#, php-format
+msgid ""
+"These forms already have a field of their own for the same thing, so "
+"visitors are asked twice: %s. Remove the field in OpenForms, or do not show "
+"the box on that form. Until then both answers are recorded."
+msgstr ""
+
+#: includes/integrations/adapters/class-wpog-openforms.php
+msgid "Some forms ask the same thing twice"
+msgstr ""
+
+#: includes/integrations/adapters/class-wpog-openforms.php
+msgid "Open the consents"
 msgstr ""
 
 #: includes/integrations/adapters/class-wpog-registration.php
