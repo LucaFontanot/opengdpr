@@ -294,8 +294,14 @@ test( 'comments and registration', async ( { browser } ) => {
 test( 'settings: the keys are tried before they count', async ( { browser } ) => {
 	const page = await open( browser, 'pass' );
 	await page.goto( BASE + '/wp-login.php' );
-	await page.fill( '#user_login', 'admin' );
-	await page.fill( '#user_pass', 'admin' );
+	// The login page puts the cursor in the first field after 200 ms and can empty it: write until both stay.
+	await expect( async () => {
+		await page.fill( '#user_login', 'admin' );
+		await page.fill( '#user_pass', 'admin' );
+		await page.waitForTimeout( 300 );
+		await expect( page.locator( '#user_login' ) ).toHaveValue( 'admin', { timeout: 500 } );
+		await expect( page.locator( '#user_pass' ) ).toHaveValue( 'admin', { timeout: 500 } );
+	} ).toPass();
 	await Promise.all( [ page.waitForNavigation(), page.click( '#wp-submit' ) ] );
 	await page.goto( BASE + '/wp-admin/admin.php?page=wpog-settings#spam' );
 	const keys = page.getByRole( 'button', { name: /Try the keys|Prova le chiavi/ } );

@@ -25,8 +25,11 @@ class WPOG_Openforms extends WPOG_Adapter {
 	/** Fields of OpenForms that ask the same as a purpose of ours: { field type: purpose }. */
 	const SAME = array( 'privacy' => 'privacy', 'terms' => 'terms' );
 
-	/** @var array Submissions of this request, { id: { form, data } }: here the device is the person's. */
+	/** @var array Submissions of this request, { id: true }: here the device is the person's. */
 	private $own = array();
+
+	/** @var array The snapshot of the submission being received, until the next one begins: { form, data }. */
+	private $last = array();
 
 	public function key() {
 		return 'openforms';
@@ -128,18 +131,24 @@ class WPOG_Openforms extends WPOG_Adapter {
 		if ( 'api' === $context['source'] ) {
 			return $errors;
 		}
+		// The name of the copy comes from the request. OpenForms drops an error for an id it cannot
+		// accept, and the form would pass without the tick.
+		$copy  = $context['instance'];
+		$copy  = is_string( $copy ) && preg_match( '/^opf-' . (int) $form_id . '(-\d{1,3})?$/D', $copy ) ? $copy : 'opf-' . (int) $form_id;
 		$found = WPOG_Languages::in( WPOG_Languages::valid( $context['lang'] ), function () use ( $form_id, $request, $context ) {
 			return $this->errors( $form_id, self::values( $request ), self::visitor( $context ) );
 		} );
 		foreach ( $found as $id => $message ) {
-			$errors[ self::box_id( $context['instance'] ? $context['instance'] : 'opf-' . $form_id, $id ) ] = $message;
+			$errors[ self::box_id( $copy, $id ) ] = $message;
 		}
 		return $errors;
 	}
 
 	/** What OpenForms keeps with the message for us. */
 	public function keep( $meta, $form_id, $request, $context ) {
-		$values = self::values( $request );
+		// One request can send several messages, also for different people.
+		$this->last = array();
+		$values     = self::values( $request );
 		// A box that was not in the page, for example in an old copy from a cache, was not shown to anybody.
 		$items = array_filter( WPOG_Consents::for_location( $this->key(), (string) $form_id, self::visitor( $context ) ), function ( $item ) use ( $values ) {
 			return isset( $values['_seen'][ $item['id'] ] ) || ! empty( $values[ $item['id'] ] );
@@ -157,7 +166,8 @@ class WPOG_Openforms extends WPOG_Adapter {
 			'given_at'   => current_time( 'mysql', true ),
 			'consents'   => $consents,
 		);
-		$this->own[ $meta[ self::META ]['submission'] ] = array( 'form' => (int) $form_id, 'data' => $meta[ self::META ] );
+		$this->last = array( 'form' => (int) $form_id, 'data' => $meta[ self::META ] );
+		$this->own[ $meta[ self::META ]['submission'] ] = true;
 		return $meta;
 	}
 
@@ -166,7 +176,7 @@ class WPOG_Openforms extends WPOG_Adapter {
 	 * accepted at once has its proof all the same.
 	 */
 	private function unstored( $entry ) {
-		$last = end( $this->own );
+		$last = $this->last;
 		return $last && $last['form'] === (int) $entry['form_id'] && $entry['created_at'] >= $last['data']['given_at'] ? $last['data'] : array();
 	}
 
@@ -188,7 +198,7 @@ class WPOG_Openforms extends WPOG_Adapter {
 			}
 		}
 		$own = isset( $this->own[ $data['submission'] ] );
-		WPOG_Records::log_snapshot( $consents, array(
+		$done = WPOG_Records::log_snapshot( $consents, array(
 			'submission'   => $data['submission'],
 			'given_at'     => $own ? '' : $data['given_at'],
 			'source'       => $this->key(),
@@ -202,6 +212,9 @@ class WPOG_Openforms extends WPOG_Adapter {
 			'proved'       => false,
 			'by_staff'     => ! $own,
 		) );
+		if ( ! $done && is_callable( array( 'OpenForms\Api\Entries', 'add_note' ) ) ) {
+			\OpenForms\Api\Entries::add_note( $entry['id'], __( 'OpenGDPR could not record all the consents of this message in its register.', 'opengdpr' ) );
+		}
 	}
 
 	/* ---------- The same question twice ---------- */

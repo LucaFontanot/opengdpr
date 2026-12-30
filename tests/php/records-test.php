@@ -250,7 +250,24 @@ wpog_eq( 2, count( $rows( 'attesa' ) ), 'the same submission is recorded once' )
 WPOG_Consents::save_all( array() );
 WPOG_Records::log_snapshot( $kept, $who( 'cancellata', $given ) );
 wpog_eq( array( 'given', array() ), array( $now( 'cancellata', 't_box' ), $lists ), 'a deleted box leaves its proof and adds to no list' );
-wpog_eq( 0, WPOG_Records::query( array( 'submission' => WPOG_Records::log_snapshot( 'x', $who( 'rotta' ) ) ) )['total'], 'something else is not a snapshot' );
+wpog_eq( array( '', array() ), array( WPOG_Records::log_snapshot( 'x', $who( 'rotta' ) ), $rows( 'rotta' ) ), 'something else is not a snapshot, and that is said' );
+wpog_eq( array( '', 1 ), array( WPOG_Records::log_snapshot( array( $kept[0], array( 'id' => 'x' ) ), $who( 'mezza', $given ) ), count( $rows( 'mezza' ) ) ), 'a damaged part does not cost the rest' );
+
+// A listener that fails.
+$bad = function () {
+	throw new Exception( 'list not reachable' );
+};
+foreach ( array( 'given', 'withdrawn' ) as $event ) {
+	add_action( "wpog_consent_$event", $bad, 99 );
+}
+$id  = wp_generate_uuid4();
+$log = ini_set( 'error_log', '/dev/null' );
+wpog_eq( array( $id, 2 ), array( WPOG_Records::log( array( $news, $item( 't_two' ) ), array( 't_news' => true, 't_two' => true ), array( 'submission' => $id ) + $who( 'guasto' ) ), count( $rows( 'guasto' ) ) ), 'a listener that fails does not cost the boxes after it' );
+wpog_ok( WPOG_Records::withdraw( $news, $who( 'guasto' ) ) > 0, 'nor a withdrawal' );
+ini_set( 'error_log', $log );
+foreach ( array( 'given', 'withdrawn' ) as $event ) {
+	remove_action( "wpog_consent_$event", $bad, 99 );
+}
 $tell();
 
 // Items of other plugins without lists.

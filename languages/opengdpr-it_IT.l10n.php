@@ -390,6 +390,7 @@ return array( 'domain' => 'opengdpr', 'language' => 'it_IT', 'plural-forms' => '
 'A choice for one form applies to every Jetpack form on the same page.' => 'La scelta fatta per un modulo vale per tutti i moduli Jetpack nella stessa pagina.',
 'Enter your Mailchimp key in that plugin to choose an audience here.' => 'Per scegliere qui un pubblico, inserisci la chiave di Mailchimp in quel plugin.',
 'Subscribers, no particular list' => 'Iscritti, nessuna lista in particolare',
+'OpenGDPR could not record all the consents of this message in its register.' => 'OpenGDPR non è riuscito a registrare tutti i consensi di questo messaggio.',
 '“%1$s” (box “%2$s”)' => '“%1$s” (casella “%2$s”)',
 'The box “%s” of OpenGDPR appears on this form and asks the same thing as a field of the form, so visitors are asked twice. Remove the field, or do not show the box on this form.' => 'La casella “%s” di OpenGDPR compare in questo modulo e chiede la stessa cosa di un campo del modulo, quindi ai visitatori viene chiesto due volte. Togli il campo, oppure non mostrare la casella in questo modulo.',
 'These forms already have a field of their own for the same thing, so visitors are asked twice: %s. Remove the field in OpenForms, or do not show the box on that form. Until then both answers are recorded.' => 'Questi moduli hanno già un campo proprio per la stessa cosa, quindi ai visitatori viene chiesto due volte: %s. Togli il campo in OpenForms, oppure non mostrare la casella in quel modulo. Fino ad allora vengono registrate entrambe le risposte.',

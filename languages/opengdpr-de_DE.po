@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/opengdpr\n"
-"POT-Creation-Date: 2026-12-30T12:52:45+00:00\n"
+"POT-Creation-Date: 2026-12-30T14:49:04+00:00\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2291,6 +2291,13 @@ msgstr ""
 #: includes/integrations/adapters/class-wpog-newsletter.php
 msgid "Subscribers, no particular list"
 msgstr "Abonnenten, keine bestimmte Liste"
+
+#: includes/integrations/adapters/class-wpog-openforms.php
+msgid ""
+"OpenGDPR could not record all the consents of this message in its register."
+msgstr ""
+"OpenGDPR konnte nicht alle Einwilligungen dieser Nachricht in seinem "
+"Register erfassen."
 
 #. translators: 1: title of a form, 2: name of a consent box
 #: includes/integrations/adapters/class-wpog-openforms.php

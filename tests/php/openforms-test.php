@@ -94,12 +94,12 @@ $answers = function ( $ticked, $lang = 'it_IT', $seen = array( 'p', 'news', 'not
 	}
 	return $out;
 };
-$send = function ( $email, $boxes, $lang = 'it_IT', $form = 0, $more = array() ) use ( $id, $wpdb ) {
+$send = function ( $email, $boxes, $lang = 'it_IT', $form = 0, $more = array(), $post = array() ) use ( $id, $wpdb ) {
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%transient%opf\\_%'" );
 	wp_cache_flush();
 	$form    = $form ? $form : $id;
 	$request = new WP_REST_Request( 'POST', "/openforms/v1/submit/$form" );
-	$request->set_body_params( array(
+	$request->set_body_params( $post + array(
 		'opf_form'     => (string) $form,
 		'opf_lang'     => $lang,
 		'opf_instance' => "opf-$form",
@@ -158,6 +158,15 @@ if ( class_exists( 'OpenForms\Api\Entries' ) ) {
 	wpog_eq( $before, (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . WPOG_Records::table() ), 'and nobody is said to have seen them' );
 }
 
+// An instance that no page has must not make the missing tick unsayable.
+$answer = $send( 'forged@example.test', $answers( array() ), 'it_IT', 0, array(), array( 'opf_instance' => '1' ) );
+wpog_eq( array( 'invalid', array( "opf-$id-wpog-p" ) ), array( $answer['status'], array_keys( isset( $answer['extra'] ) ? (array) $answer['extra'] : array() ) ), 'a forged instance does not skip the mandatory tick' );
+foreach ( array( '1', '_x', str_repeat( 'a', 64 ), 'opf-999', array( 'x' ), '' ) as $forged ) {
+	$said = $of->validate( array(), $id, array(), array( 'source' => 'rest', 'lang' => 'it_IT', 'instance' => $forged, 'user_id' => 0 ) );
+	wpog_eq( array( "opf-$id-wpog-p" ), array_keys( $said ), 'nor here: ' . wp_json_encode( $forged ) );
+}
+wpog_eq( array( "opf-$id-2-wpog-p" ), array_keys( $of->validate( array(), $id, array(), array( 'source' => 'rest', 'lang' => 'it_IT', 'instance' => "opf-$id-2", 'user_id' => 0 ) ) ), 'the second copy keeps its own' );
+
 /* ---------- Quarantine ---------- */
 
 // What another request, days later, knows: only the message.
@@ -165,6 +174,9 @@ $forget = function () use ( $of ) {
 	$own = new ReflectionProperty( $of, 'own' );
 	$own->setAccessible( true );
 	$own->setValue( $of, array() );
+	$last = new ReflectionProperty( $of, 'last' );
+	$last->setAccessible( true );
+	$last->setValue( $of, array() );
 };
 $wait   = function ( $email, $boxes ) use ( $send, $entry, $forget, &$quarantine, $wpdb ) {
 	$quarantine = true;
@@ -227,10 +239,43 @@ add_filter( 'openforms_entry_meta', $fat, 20 );
 $send( 'fat@example.test', $answers( $all, 'it_IT', $all ) );
 remove_filter( 'openforms_entry_meta', $fat, 20 );
 wpog_eq( array( array(), 4 ), array( OpenForms\Extras::read( $entry()['id'] ), count( $rows( 'fat@example.test' ) ) ), 'a message accepted at once has its proof also when nothing could be kept' );
+// A visitor in quarantine, then in the same request a message sent by code for somebody else.
+$given      = array();
+$quarantine = true;
+$send( 'visitor@example.test', $answers( $all, 'it_IT', $all ) );
+$quarantine = false;
+$held       = $entry();
+OpenForms\Api\Entries::submit( $id, array( 'name' => 'Amico', 'email' => 'friend@example.test' ) );
+wpog_eq( array( array(), array() ), array( $rows( 'friend@example.test' ), $given ), 'a message sent by code never takes the consent of the visitor before it' );
+Entries::release( $held['id'] );
+wpog_eq( 4, count( $rows( 'visitor@example.test' ) ), 'who keeps the proof' );
+$send( 'fat2@example.test', $answers( $all, 'it_IT', $all ) );
 $old = $entry();
 $forget();
 do_action( 'openforms_entry_created', array( 'data' => array( 'email' => 'none@example.test' ) ) + $old, Entries::doc( $old ) );
 wpog_eq( array(), $rows( 'none@example.test' ), 'and none is made up for another message' );
+
+/* ---------- A register that does not take the proof ---------- */
+
+$notes_of = function ( $row ) {
+	return implode( "\n", wp_list_pluck( Entries::notes( $row['id'] ), 'text' ) );
+};
+// The second box of the message cannot be written.
+$break = function ( $sql ) use ( $all ) {
+	return 0 === stripos( ltrim( $sql ), 'INSERT INTO `' . WPOG_Records::table() . '`' ) && false !== strpos( $sql, "'{$all[1]}'" ) ? 'INSERT INTO nowhere VALUES ( 1 )' : $sql;
+};
+$quiet = $wpdb->suppress_errors( true );
+add_filter( 'query', $break );
+$answer = $send( 'half@example.test', $answers( $all, 'it_IT', $all ) );
+remove_filter( 'query', $break );
+$wpdb->suppress_errors( $quiet );
+$held = $entry();
+wpog_eq( array( 'ok', 3 ), array( $answer['status'], count( $rows( 'half@example.test' ) ) ), 'one box is lost, the message and the other boxes are not' );
+wpog_ok( false !== strpos( $notes_of( $held ), 'OpenGDPR' ), 'and the entry says so' );
+do_action( 'openforms_entry_created', $held, Entries::doc( $held ) );
+wpog_eq( array( 4, 4 ), array( count( $rows( 'half@example.test' ) ), count( WPOG_Records::for_subject( 'half@example.test' ) ) ), 'trying again writes only what is missing' );
+$send( 'whole@example.test', $answers( $all, 'it_IT', $all ) );
+wpog_ok( false === strpos( $notes_of( $entry() ), 'OpenGDPR' ), 'nothing is said when all went well' );
 
 /* ---------- The same question twice ---------- */
 

@@ -390,6 +390,7 @@ return array( 'domain' => 'opengdpr', 'language' => 'nl_NL', 'plural-forms' => '
 'A choice for one form applies to every Jetpack form on the same page.' => 'Een keuze voor één formulier geldt voor elk Jetpack-formulier op dezelfde pagina.',
 'Enter your Mailchimp key in that plugin to choose an audience here.' => 'Vul je Mailchimp-sleutel in die plugin in om hier een doelgroep te kiezen.',
 'Subscribers, no particular list' => 'Abonnees, geen specifieke lijst',
+'OpenGDPR could not record all the consents of this message in its register.' => 'OpenGDPR kon niet alle toestemmingen van dit bericht in het register vastleggen.',
 '“%1$s” (box “%2$s”)' => '‘%1$s’ (vakje ‘%2$s’)',
 'The box “%s” of OpenGDPR appears on this form and asks the same thing as a field of the form, so visitors are asked twice. Remove the field, or do not show the box on this form.' => 'Het vakje ‘%s’ van OpenGDPR verschijnt in dit formulier en vraagt hetzelfde als een veld van het formulier, dus bezoekers krijgen de vraag twee keer. Verwijder het veld of toon het vakje niet in dit formulier.',
 'These forms already have a field of their own for the same thing, so visitors are asked twice: %s. Remove the field in OpenForms, or do not show the box on that form. Until then both answers are recorded.' => 'Deze formulieren hebben al een eigen veld voor hetzelfde, dus bezoekers krijgen de vraag twee keer: %s. Verwijder het veld in OpenForms of toon het vakje niet in dat formulier. Tot die tijd worden beide antwoorden vastgelegd.',

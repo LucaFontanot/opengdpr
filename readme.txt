@@ -218,7 +218,8 @@ No other library is included. The admin pages use the React that comes with Word
 * New: a proof written later than the form shows both dates in the register, in the CSV file and in the export for the person.
 * New: a warning when a form of OpenForms and one of your boxes ask the same thing twice.
 * Better: who withdrew, objected or asked to stop while their message was waiting is not put back on a mailing list.
-* Changed: the register of proofs has one more column. It is added by itself at the first visit after the update; existing proofs stay as they are.
+* Better: when code that listens to `wpog_consent_given`, `wpog_consent_withdrawn` or `wpog_consent_unconfirmed` fails, the form still goes through and the other consents are recorded. The error goes to the PHP log.
+* Changed: the register of proofs has one more column. It is added by itself at the first visit after the update; existing proofs stay as they are. If you go back to 2.2.0, that version does not know the second date: a consent recorded late can then look newer than the withdrawal that followed it. Take a backup first, or update again.
 
 = 2.2.0 =
 

@@ -122,7 +122,7 @@ class WPOG_Records {
 	 *                        by_staff: bool, the request is not the person's,
 	 *                        given_at: 'Y-m-d H:i:s' in UTC, when the person sent the form, if it is recorded
 	 *                        later. A date that is not past counts as now,
-	 *                        submission: UUID of the submission. One that is stored already is not stored again,
+	 *                        submission: UUID of the submission. An item stored already under it is not stored again,
 	 *                        proved: false if the request cannot prove who is writing }
 	 * @return string Submission id.
 	 */
@@ -166,14 +166,17 @@ class WPOG_Records {
 	}
 
 	/**
-	 * Record a snapshot. $ctx as for log().
+	 * Record a snapshot. $ctx as for log(). With the same submission it can be
+	 * called again: only what is missing is written.
 	 *
-	 * @return string Submission id.
+	 * @return string Submission id, or '' if a part could not be recorded. The other parts are.
 	 */
 	public static function log_snapshot( $snapshot, $ctx ) {
 		$answers = array();
+		$lost    = ! is_array( $snapshot );
 		foreach ( is_array( $snapshot ) ? $snapshot : array() as $s ) {
 			if ( ! is_array( $s ) || empty( $s['id'] ) || ! isset( $s['kind'], $s['purpose'], $s['display'], $s['ticked'], $s['item_version'], $s['text'], $s['documents'], $s['locale'] ) || ! in_array( $s['kind'], WPOG_Consents::KINDS, true ) ) {
+				$lost = true;
 				continue;
 			}
 			// Only lists that were there then and still are: of the others nobody was told, or the owner took them away.
@@ -189,15 +192,31 @@ class WPOG_Records {
 			$item['locale']  = $s['locale'];
 			$answers[]       = array( $item, (bool) $s['ticked'], $s );
 		}
-		return self::store( $answers, $ctx );
+		$submission = self::store( $answers, $ctx, $lost );
+		return $lost ? '' : $submission;
 	}
 
-	/** @param array[] $answers { 0: item, 1: ticked, 2: texts that were shown, or null for those of the item }. */
-	private static function store( $answers, $ctx ) {
-		$submission = isset( $ctx['submission'] ) && is_string( $ctx['submission'] ) && wp_is_uuid( $ctx['submission'] ) ? $ctx['submission'] : '';
-		if ( $submission && self::query( array( 'submission' => $submission, 'per_page' => 1 ) )['total'] ) {
-			return $submission;
+	/**
+	 * Tell the listeners. One that fails must not cost the person the proofs that
+	 * are still to be written, nor the form that was sent.
+	 */
+	private static function tell( $event, $item, $ctx, $row ) {
+		try {
+			/** 'given' fires once per accepted item; newsletter connections listen here. */
+			do_action( "wpog_consent_$event", $item, $ctx, $row );
+		} catch ( \Throwable $e ) {
+			error_log( "[OpenGDPR] wpog_consent_$event: " . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions -- otherwise nobody would know.
 		}
+	}
+
+	/**
+	 * @param array[] $answers { 0: item, 1: ticked, 2: texts that were shown, or null for those of the item }.
+	 * @param bool    $lost    Becomes true if a row could not be written.
+	 */
+	private static function store( $answers, $ctx, &$lost = false ) {
+		global $wpdb;
+		$submission = isset( $ctx['submission'] ) && is_string( $ctx['submission'] ) && wp_is_uuid( $ctx['submission'] ) ? $ctx['submission'] : '';
+		$stored     = $submission ? $wpdb->get_col( $wpdb->prepare( 'SELECT item FROM %i WHERE submission = %s', self::table(), $submission ) ) : array();
 		$submission      = $submission ? $submission : wp_generate_uuid4();
 		$given           = self::given_at( $ctx );
 		$late            = $given && strtotime( $given . ' UTC' ) < time() - self::LATE;
@@ -209,6 +228,9 @@ class WPOG_Records {
 		// A request to stop, made after this form, found nothing to withdraw then.
 		$asked = $given ? WPOG_Requests::stops_after( $ctx, $given ) : array();
 		foreach ( $answers as list( $item, $ticked, $seen ) ) {
+			if ( in_array( (string) $item['id'], $stored, true ) ) {
+				continue;
+			}
 			$item['connect'] = is_array( $item['connect'] ) ? $item['connect'] : array();
 			$objection       = 'objection' === $item['kind'];
 			// What the person decided after this form is in force already: the row is only history.
@@ -223,23 +245,10 @@ class WPOG_Records {
 					$action = 'unconfirmed';
 				}
 			}
-			$row = self::insert( $item, $action, isset( $item['locale'] ) ? array_merge( $ctx, array( 'locale' => $item['locale'] ) ) : $ctx, $submission, $seen, $given );
-			if ( ! $row || $passed ) {
-				continue;
-			}
-			// Later answers may have been deleted with the retention period: nobody is added on such an old word.
-			$stop = $asked || ( $given && self::is_old( $given ) );
-			if ( 'objected' === $action ) {
-				do_action( 'wpog_consent_withdrawn', $item, $ctx, $row );
-			} elseif ( ! $stop && ( 'given' === $action || ( $objection && ! $ticked && ! self::objected( $item['id'], $ctx ) ) ) ) {
-				/** Fires once per accepted item; newsletter connections listen here. */
-				do_action( 'wpog_consent_given', $item, $ctx, $row );
-			} elseif ( ! $stop && 'unconfirmed' === $action ) {
-				/** Newsletter connections may only ask the address by e-mail here, not add it. */
-				do_action( 'wpog_consent_unconfirmed', $item, $ctx, $row );
-			} elseif ( 'given' === $action && 'consent' === $item['kind'] && isset( $asked['all'] ) ) {
-				// The person took back every consent: this one too, on that day.
-				self::insert( $item, 'withdrawn', array(
+			if ( ! $passed && 'given' === $action && 'consent' === $item['kind'] && isset( $asked['all'] ) ) {
+				// The person took back every consent: this one too, on that day. Written first, because
+				// a consent without its withdrawal would count as present.
+				$back = self::insert( $item, 'withdrawn', array(
 					'source'       => 'privacy_request',
 					'source_id'    => $asked['all']['reference'],
 					'source_title' => '',
@@ -247,6 +256,25 @@ class WPOG_Records {
 					'page_url'     => '',
 					'by_staff'     => true,
 				) + $ctx, wp_generate_uuid4(), $seen, $asked['all']['received_at'] );
+				if ( ! $back ) {
+					$lost = true;
+					continue;
+				}
+			}
+			$row = self::insert( $item, $action, isset( $item['locale'] ) ? array_merge( $ctx, array( 'locale' => $item['locale'] ) ) : $ctx, $submission, $seen, $given );
+			$lost = $lost || ! $row;
+			if ( ! $row || $passed ) {
+				continue;
+			}
+			// Later answers may have been deleted with the retention period: nobody is added on such an old word.
+			$stop = $asked || ( $given && self::is_old( $given ) );
+			if ( 'objected' === $action ) {
+				self::tell( 'withdrawn', $item, $ctx, $row );
+			} elseif ( ! $stop && ( 'given' === $action || ( $objection && ! $ticked && ! self::objected( $item['id'], $ctx ) ) ) ) {
+				self::tell( 'given', $item, $ctx, $row );
+			} elseif ( ! $stop && 'unconfirmed' === $action ) {
+				/** Newsletter connections may only ask the address by e-mail here, not add it. */
+				self::tell( 'unconfirmed', $item, $ctx, $row );
 			}
 		}
 		return $submission;
@@ -327,7 +355,7 @@ class WPOG_Records {
 	public static function confirm( $item, $earlier, $ctx ) {
 		$row = self::insert( $item, 'given', $ctx, $earlier['submission'], $earlier );
 		if ( $row ) {
-			do_action( 'wpog_consent_given', $item, array( 'proved' => true ) + $ctx, $row );
+			self::tell( 'given', $item, array( 'proved' => true ) + $ctx, $row );
 		}
 		return $row;
 	}
@@ -339,7 +367,7 @@ class WPOG_Records {
 	public static function withdraw( $item, $ctx ) {
 		$row = self::insert( $item, 'objection' === $item['kind'] ? 'objected' : 'withdrawn', $ctx, wp_generate_uuid4() );
 		if ( $row ) {
-			do_action( 'wpog_consent_withdrawn', $item, $ctx, $row );
+			self::tell( 'withdrawn', $item, $ctx, $row );
 		}
 		return $row;
 	}
@@ -352,7 +380,7 @@ class WPOG_Records {
 		$submission = wp_generate_uuid4();
 		$row        = self::insert( $item, 'lifted', $ctx, $submission );
 		if ( $row ) {
-			do_action( 'wpog_consent_given', $item, array( 'proved' => self::is_proved( $ctx ), 'submission' => $submission ) + $ctx, $row );
+			self::tell( 'given', $item, array( 'proved' => self::is_proved( $ctx ), 'submission' => $submission ) + $ctx, $row );
 		}
 		return $row;
 	}
