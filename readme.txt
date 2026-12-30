@@ -1,5 +1,5 @@
 === OpenGDPR ===
-Contributors: lucafontanot
+Contributors: lucafont
 Tags: gdpr, cookie consent, privacy policy, consent, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
