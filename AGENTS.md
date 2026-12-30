@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Technical map of the **OpenGDPR** plugin, version 2.2.0, for people and automated agents who change the code.
+Technical map of the **OpenGDPR** plugin, version 2.3.0, for people and automated agents who change the code.
 
 ## Self-update rule
 

@@ -4,7 +4,7 @@ Tags: gdpr, cookie consent, privacy policy, consent, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -210,6 +210,15 @@ No other library is included. The admin pages use the React that comes with Word
 `assets/admin/app.js` and `assets/admin/style.css` are built from `src/admin`; `consent.min.js` and `consent.min.css` from the files of the same name beside them. Sources and build instructions: https://github.com/LucaFontanot/opengdpr
 
 == Changelog ==
+
+= 2.3.0 =
+
+* New: works with OpenForms, also without JavaScript, in forms of several pages and in several copies on a page.
+* New: a message that waits in quarantine gets its proof when you accept it, with the texts the person read and the day they sent it. A message you refuse leaves no proof.
+* New: a proof written later than the form shows both dates in the register, in the CSV file and in the export for the person.
+* New: a warning when a form of OpenForms and one of your boxes ask the same thing twice.
+* Better: who withdrew, objected or asked to stop while their message was waiting is not put back on a mailing list.
+* Changed: the register of proofs has one more column. It is added by itself at the first visit after the update; existing proofs stay as they are.
 
 = 2.2.0 =
 
