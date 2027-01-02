@@ -284,7 +284,7 @@ class Liberonda_Privacy_Consent {
 		return implode( '.', $list );
 	}
 
-	/** { slug: allowed } from a row of the register. Rows written before 2.0.4 have only the categories. */
+	/** { slug: allowed } from a row of the register. Empty when the row has only the categories. */
 	private static function services_of( $row ) {
 		return '' === (string) $row->services ? array() : self::unpack( array( '*' => $row->services ) );
 	}

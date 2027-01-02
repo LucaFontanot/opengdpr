@@ -685,7 +685,7 @@ function DataTab( { g, set } ) {
 			}
 			setFile( { data } );
 		} catch ( e ) {
-			toast( __( 'This is not a settings file of Liberonda Privacy 2. Choose the .json file you exported.', 'liberonda-privacy' ), 'error' );
+			toast( __( 'This is not a settings file of Liberonda Privacy. Choose the .json file you exported.', 'liberonda-privacy' ), 'error' );
 		}
 		picker.current.value = '';
 	};

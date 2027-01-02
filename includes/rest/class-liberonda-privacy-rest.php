@@ -175,7 +175,7 @@ class Liberonda_Privacy_REST {
 	public static function import( WP_REST_Request $r ) {
 		$data = $r->get_json_params();
 		if ( ! isset( $data['plugin'], $data['options'] ) || 'liberonda-privacy' !== $data['plugin'] || ! is_array( $data['options'] ) ) {
-			return new WP_Error( 'liberonda_privacy_bad_file', __( 'This file was not exported from Liberonda Privacy 2.', 'liberonda-privacy' ), array( 'status' => 400 ) );
+			return new WP_Error( 'liberonda_privacy_bad_file', __( 'This file was not exported from Liberonda Privacy.', 'liberonda-privacy' ), array( 'status' => 400 ) );
 		}
 		$o = $data['options'];
 		foreach ( array( 'general', 'design', 'profile', 'requests', 'geo', 'advertising' ) as $g ) {

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liberonda-"
 "privacy\n"
-"POT-Creation-Date: 2027-01-02T12:32:47+00:00\n"
+"POT-Creation-Date: 2027-01-02T12:39:50+00:00\n"
 "Language: it_IT\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2847,8 +2847,8 @@ msgstr ""
 "dovuto entro il %3$s. Nulla è stato rimborsato in automatico."
 
 #: includes/rest/class-liberonda-privacy-rest.php
-msgid "This file was not exported from Liberonda Privacy 2."
-msgstr "Questo file non è stato esportato da Liberonda Privacy 2."
+msgid "This file was not exported from Liberonda Privacy."
+msgstr "Questo file non è stato esportato da Liberonda Privacy."
 
 #. translators: %s: name of a service
 #: includes/scanner/class-liberonda-privacy-scan-weekly.php
@@ -11585,10 +11585,10 @@ msgstr ""
 
 #: src/admin/pages/settings.jsx
 msgid ""
-"This is not a settings file of Liberonda Privacy 2. Choose the .json file "
-"you exported."
+"This is not a settings file of Liberonda Privacy. Choose the .json file you "
+"exported."
 msgstr ""
-"Questo non è un file di impostazioni di Liberonda Privacy 2. Scegli il "
+"Questo non è un file di impostazioni di Liberonda Privacy. Scegli il "
 "file .json che hai esportato."
 
 #: src/admin/pages/settings.jsx
