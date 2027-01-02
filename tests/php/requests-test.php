@@ -11,7 +11,7 @@ global $wpdb;
 
 // Limits, plans and options are written to a copy of the table that only this connection sees.
 $wpdb->query( "CREATE TEMPORARY TABLE lbpt_options LIKE $wpdb->options" );
-$wpdb->query( "INSERT INTO lbpt_options SELECT * FROM $wpdb->options WHERE option_name NOT LIKE 'liberonda-privacy\\_n\\_%'" );
+$wpdb->query( "INSERT INTO lbpt_options SELECT * FROM $wpdb->options WHERE option_name NOT LIKE 'liberonda_privacy\\_n\\_%'" );
 $wpdb->query( "ALTER TABLE lbpt_options RENAME $wpdb->options" );
 
 // Register: an index from before the token was unique is converted, with its rows.
@@ -560,7 +560,7 @@ if ( function_exists( 'wc_get_order' ) ) {
 
 	$fresh = function () use ( &$mails, $wpdb ) {
 		$mails = array();
-		$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\_n\\_%'" );
+		$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\_n\\_%'" );
 	};
 	$to    = function ( $email ) use ( &$mails ) {
 		return count( wp_list_filter( $mails, array( 'to' => $email ) ) );
@@ -852,7 +852,7 @@ delete_user_meta( $uid, Liberonda_Privacy_Account::META_EMAIL );
 $wpdb->insert( Liberonda_Privacy_Records::table(), array( 'item' => 'test_proof', 'action' => 'given', 'user_id' => $uid, 'ip' => '1.2.3.0', 'user_agent' => 'X', 'created_at' => gmdate( 'Y-m-d H:i:s' ) ) );
 $row  = $wpdb->insert_id;
 $kept = function () use ( $wpdb, $row ) {
-	return $wpdb->get_var( $wpdb->prepare( 'SELECT ip FROM %i WHERE id = %d', Liberonda_Privacy_Records::table(), $row ) );
+	return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT ip FROM %i WHERE id = %d', Liberonda_Privacy_Records::table(), $row ) );
 };
 Liberonda_Privacy_Privacy_Tools::erase_consents( $victim );
 liberonda_privacy_eq( '1.2.3.0', $kept(), 'an account with an unproved address is not taken for the person' );
@@ -884,7 +884,7 @@ $act = new ReflectionMethod( 'Liberonda_Privacy_Account', 'act' );
 $act->setAccessible( true );
 wp_set_current_user( $uid );
 $_SERVER['REMOTE_ADDR'] = '198.19.3.' . wp_rand( 1, 250 );
-$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\_n\\_%'" );
+$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\_n\\_%'" );
 $proved = get_user_meta( $uid, Liberonda_Privacy_Account::META_EMAIL, true );
 update_user_meta( $uid, Liberonda_Privacy_Account::META_EMAIL, strtolower( wp_get_current_user()->user_email ) );
 $got = array();

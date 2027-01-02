@@ -193,7 +193,7 @@ class Liberonda_Privacy_WooCommerce_Shop {
 	public static function meta_box( $screen ) {
 		$order_screen = function_exists( 'wc_get_page_screen_id' ) ? wc_get_page_screen_id( 'shop-order' ) : 'shop_order';
 		if ( in_array( $screen, array( 'shop_order', $order_screen ), true ) ) {
-			add_meta_box( 'lbp-consents', __( 'Consents', 'liberonda-privacy' ), array( __CLASS__, 'panel' ), $screen, 'normal', 'low' );
+			add_meta_box( 'liberonda-privacy-consents', __( 'Consents', 'liberonda-privacy' ), array( __CLASS__, 'panel' ), $screen, 'normal', 'low' );
 		}
 	}
 

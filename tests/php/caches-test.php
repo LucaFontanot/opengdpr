@@ -52,7 +52,7 @@ foreach ( array( 'liberonda_privacy_services_updated', 'liberonda_privacy_settin
 Liberonda_Privacy_Blocker::schedule_purge();
 liberonda_privacy_ok( $planned(), 'the old name still works' );
 
-update_option( Liberonda_Privacy_Caches::VERSION, '1.0.0' );
+update_option( Liberonda_Privacy_Caches::VERSION, '0.9.0' );
 Liberonda_Privacy_Caches::watch_version();
 liberonda_privacy_ok( $planned(), 'a new version of the plugin empties the caches' );
 liberonda_privacy_eq( LIBERONDA_PRIVACY_VERSION, get_option( Liberonda_Privacy_Caches::VERSION ), 'and is remembered' );

@@ -72,7 +72,7 @@ add_filter( 'pre_http_request', function ( $pre, $args, $url ) use ( $mode ) {
 ` );
 	post = php( `
 $wpdb->query( "DELETE FROM " . Liberonda_Privacy_Requests::table() . " WHERE email LIKE '%@${ DOMAIN }'" );
-$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" );
+$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\\\_n\\\\_%'" );
 $id = wp_insert_post( array( 'post_title' => 'Prova dei commenti', 'post_content' => 'Testo.', 'post_status' => 'publish', 'comment_status' => 'open' ) );
 echo wp_json_encode( array( 'id' => $id, 'url' => get_permalink( $id ) ) );` );
 } );
@@ -84,7 +84,7 @@ require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_post( ${ post.id }, true );
 $wpdb->query( "DELETE FROM " . Liberonda_Privacy_Requests::table() . " WHERE email LIKE '%@${ DOMAIN }'" );
 foreach ( get_users( array( 'search' => '*@${ DOMAIN }', 'search_columns' => array( 'user_email' ), 'fields' => 'ID' ) ) as $u ) { wp_delete_user( $u ); }
-$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" );
+$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\\\_n\\\\_%'" );
 delete_transient( 'liberonda_privacy_captcha_down' ); delete_transient( 'liberonda_privacy_captcha_up' );
 echo 1;` );
 } );

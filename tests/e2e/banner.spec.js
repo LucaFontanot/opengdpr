@@ -58,7 +58,7 @@ let fixture;
 test.beforeAll( () => {
 	// Many runs in one hour reach the limit of choices from one address.
 	fixture = php( `
-		global $wpdb; $wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" ); wp_cache_flush();
+		global $wpdb; $wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\\\_n\\\\_%'" ); wp_cache_flush();
 		$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Banner e2e', 'post_name' => 'banner-e2e', 'post_content' => wp_slash( implode( "\\n", array(
 			'<iframe width="560" height="315" src="https://www.youtube.com/embed/aqz-KE-bpKQ" title="Video"></iframe>',
 			'[liberonda_privacy_settings]', '[liberonda_privacy_settings type="link" label="Rivedi"]', '[liberonda_privacy_cookie_table]',

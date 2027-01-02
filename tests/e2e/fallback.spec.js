@@ -27,7 +27,7 @@ test.beforeAll( () => {
 	before = php( `$v = Liberonda_Privacy_Settings::get( 'general', 'persistent_notice' ); Liberonda_Privacy_Settings::update( 'general', array( 'persistent_notice' => 1 ) ); return (int) $v;` );
 	// Many runs in one hour reach the limit of choices from one address.
 	pages = php( `
-		global $wpdb; $wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" ); wp_cache_flush();
+		global $wpdb; $wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\\\_n\\\\_%'" ); wp_cache_flush();
 		$make = function ( $name, $content ) {
 			return get_permalink( wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $name, 'post_name' => $name, 'post_content' => $content ) ) );
 		};

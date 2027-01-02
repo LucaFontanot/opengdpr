@@ -345,7 +345,7 @@ liberonda_privacy_ok( ! empty( $m[1] ) && false === strpos( $m[1], '/*' ) && in_
 liberonda_privacy_ok( false !== strpos( $h, '<style id="lbp-gate-css" nonce="abc">' ), 'the style takes the nonce of the scripts' );
 
 // Optimisers leave the two scripts alone.
-$tag = apply_filters( 'script_loader_tag', '<script id="liberonda_privacy_consent-js-before">window.liberondaPrivacyConfig={}</script><script src="/consent.min.js" id="liberonda_privacy_consent-js" defer></script>', 'lbp-consent', '/consent.min.js' );
+$tag = apply_filters( 'script_loader_tag', '<script id="liberonda_privacy_consent-js-before">window.liberondaPrivacyConfig={}</script><script src="/consent.min.js" id="liberonda_privacy_consent-js" defer></script>', 'liberonda_privacy_consent', '/consent.min.js' );
 liberonda_privacy_eq( array( 2, 2, 2, 2 ), array( substr_count( $tag, ' nowprocket' ), substr_count( $tag, 'data-cfasync="false"' ), substr_count( $tag, 'data-no-defer="1"' ), substr_count( $tag, 'data-noptimize="1"' ) ), 'the notice and its configuration ask not to be delayed' );
 foreach ( array( 'rocket_delay_js_exclusions', 'rocket_excluded_inline_js_content', 'rocket_defer_inline_exclusions', 'sgo_javascript_combine_excluded_inline_content', 'litespeed_optm_js_defer_exc', 'litespeed_optimize_js_excludes', 'wp_meteor_exclude' ) as $filter ) {
 	$list = apply_filters( $filter, array( 'x' ) );

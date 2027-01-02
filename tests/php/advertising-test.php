@@ -267,5 +267,5 @@ foreach ( Liberonda_Privacy_Texts::catalog() as $key => $t ) {
 	}
 }
 global $wpdb;
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient%liberonda-privacy\_tcf\_%'" );
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient%liberonda_privacy\_tcf\_%'" );
 liberonda_privacy_done();

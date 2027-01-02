@@ -366,9 +366,9 @@ $counter = function ( $like ) use ( $wpdb ) {
 Liberonda_Privacy_REST::hit( $bucket . 'x', 60 );
 Liberonda_Privacy_REST::hit( $bucket . 'x', 60 );
 liberonda_privacy_eq( 3, Liberonda_Privacy_REST::hit( $bucket . 'x', 60 ), 'uses are counted' );
-liberonda_privacy_eq( array( '3' ), $counter( 'liberonda-privacy\_n\_%\_' . md5( $bucket . 'x' ) ), 'in one row' );
-$wpdb->query( $wpdb->prepare( "UPDATE $wpdb->options SET option_name = %s WHERE option_name LIKE %s", 'liberonda_privacy_n_1000000000_' . md5( $bucket . 'x' ), 'liberonda-privacy\_n\_%\_' . md5( $bucket . 'x' ) ) );
+liberonda_privacy_eq( array( '3' ), $counter( 'liberonda_privacy\_n\_%\_' . md5( $bucket . 'x' ) ), 'in one row' );
+$wpdb->query( $wpdb->prepare( "UPDATE $wpdb->options SET option_name = %s WHERE option_name LIKE %s", 'liberonda_privacy_n_1000000000_' . md5( $bucket . 'x' ), 'liberonda_privacy\_n\_%\_' . md5( $bucket . 'x' ) ) );
 Liberonda_Privacy_REST::hit( $bucket . 'y', 60 );
 Liberonda_Privacy_REST::forget_hits();
-liberonda_privacy_eq( array( array(), array( '1' ) ), array( $counter( 'liberonda-privacy\_n\_%\_' . md5( $bucket . 'x' ) ), $counter( 'liberonda-privacy\_n\_%\_' . md5( $bucket . 'y' ) ) ), 'old counters are deleted, present ones stay' );
+liberonda_privacy_eq( array( array(), array( '1' ) ), array( $counter( 'liberonda_privacy\_n\_%\_' . md5( $bucket . 'x' ) ), $counter( 'liberonda_privacy\_n\_%\_' . md5( $bucket . 'y' ) ) ), 'old counters are deleted, present ones stay' );
 liberonda_privacy_done();

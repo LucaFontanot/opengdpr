@@ -1,7 +1,8 @@
 msgid ""
 msgstr ""
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liberonda-privacy\n"
-"POT-Creation-Date: 2026-12-30T14:49:04+00:00\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liberonda-"
+"privacy\n"
+"POT-Creation-Date: 2027-01-02T12:32:47+00:00\n"
 "Language: it_IT\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -10,8 +11,8 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: liberonda-privacy.php
-msgid "Liberonda Privacy"
-msgstr "Liberonda Privacy"
+msgid "Liberonda Privacy – Cookie Consent & GDPR"
+msgstr "Liberonda Privacy – Cookie Consent & GDPR"
 
 #. Plugin URI of the plugin
 #: liberonda-privacy.php
@@ -50,8 +51,8 @@ msgstr "Cookie e servizi"
 msgid "Connect services"
 msgstr "Collega i servizi"
 
-#: includes/admin/class-liberonda-privacy-admin.php src/admin/pages/advertising.jsx
-#: src/admin/pages/connect.jsx
+#: includes/admin/class-liberonda-privacy-admin.php
+#: src/admin/pages/advertising.jsx src/admin/pages/connect.jsx
 msgid "Advertising"
 msgstr "Pubblicità"
 
@@ -59,34 +60,35 @@ msgstr "Pubblicità"
 msgid "Buttons & codes"
 msgstr "Pulsanti e codici"
 
-#: includes/admin/class-liberonda-privacy-admin.php src/admin/pages/consents.jsx
-#: src/admin/pages/design.jsx src/admin/pages/overview.jsx
-#: src/admin/pages/setup.jsx
+#: includes/admin/class-liberonda-privacy-admin.php
+#: src/admin/pages/consents.jsx src/admin/pages/design.jsx
+#: src/admin/pages/overview.jsx src/admin/pages/setup.jsx
 msgid "Consent boxes"
 msgstr "Caselle di consenso"
 
-#: includes/admin/class-liberonda-privacy-admin.php src/admin/pages/documents.jsx
-#: src/admin/pages/overview.jsx
+#: includes/admin/class-liberonda-privacy-admin.php
+#: src/admin/pages/documents.jsx src/admin/pages/overview.jsx
 msgid "Legal documents"
 msgstr "Documenti legali"
 
-#: includes/admin/class-liberonda-privacy-admin.php src/admin/pages/overview.jsx
-#: src/admin/pages/requests.jsx
+#: includes/admin/class-liberonda-privacy-admin.php
+#: src/admin/pages/overview.jsx src/admin/pages/requests.jsx
 msgid "Requests"
 msgstr "Richieste"
 
-#: includes/admin/class-liberonda-privacy-admin.php src/admin/pages/overview.jsx
-#: src/admin/pages/records.jsx
+#: includes/admin/class-liberonda-privacy-admin.php
+#: src/admin/pages/overview.jsx src/admin/pages/records.jsx
 msgid "Proof of consent"
 msgstr "Prove del consenso"
 
 #: includes/admin/class-liberonda-privacy-admin.php
-#: includes/checks/class-liberonda-privacy-site-health.php src/admin/pages/requests.jsx
-#: src/admin/pages/settings.jsx
+#: includes/checks/class-liberonda-privacy-site-health.php
+#: src/admin/pages/requests.jsx src/admin/pages/settings.jsx
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: includes/admin/class-liberonda-privacy-admin.php includes/setup/class-liberonda-privacy-setup.php
+#: includes/admin/class-liberonda-privacy-admin.php
+#: includes/setup/class-liberonda-privacy-setup.php
 #: src/admin/pages/settings.jsx
 msgid "Guided setup"
 msgstr "Configurazione guidata"
@@ -167,7 +169,8 @@ msgstr ""
 msgid "Not in the public list of IAB Europe."
 msgstr "Non è nell’elenco pubblico di IAB Europe."
 
-#: includes/advertising/class-liberonda-privacy-opt-out.php src/admin/pages/design.jsx
+#: includes/advertising/class-liberonda-privacy-opt-out.php
+#: src/admin/pages/design.jsx
 msgid "Do not sell or share"
 msgstr "Non vendere e non condividere"
 
@@ -203,7 +206,8 @@ msgid "Switch the signal on first."
 msgstr "Prima attiva il segnale."
 
 #: includes/blocker/class-liberonda-privacy-scripts.php
-#: includes/services/class-liberonda-privacy-connections.php src/admin/pages/settings.jsx
+#: includes/services/class-liberonda-privacy-connections.php
+#: src/admin/pages/settings.jsx
 msgid "Your account is not allowed to add code to this site."
 msgstr "Il tuo account non può aggiungere codice a questo sito."
 
@@ -273,12 +277,14 @@ msgid "%s keeps robots out of your forms"
 msgstr "%s tiene i robot lontani dai tuoi moduli"
 
 #: includes/captcha/class-liberonda-privacy-captcha.php
-#: includes/requests/class-liberonda-privacy-privacy-tools.php src/admin/pages/documents.jsx
-#: src/admin/pages/requests.jsx src/admin/pages/settings.jsx
+#: includes/requests/class-liberonda-privacy-privacy-tools.php
+#: src/admin/pages/documents.jsx src/admin/pages/requests.jsx
+#: src/admin/pages/settings.jsx
 msgid "Privacy requests"
 msgstr "Richieste privacy"
 
-#: includes/captcha/class-liberonda-privacy-captcha.php src/admin/pages/requests.jsx
+#: includes/captcha/class-liberonda-privacy-captcha.php
+#: src/admin/pages/requests.jsx
 msgid "Withdrawal from purchases"
 msgstr "Recesso dagli acquisti"
 
@@ -500,7 +506,8 @@ msgstr ""
 "È il tuo server a inviare un cookie: attiva “Blocca i cookie inviati dal tuo "
 "server” nelle impostazioni, nella scheda Avanzate."
 
-#: includes/checks/class-liberonda-privacy-checks.php src/admin/pages/overview.jsx
+#: includes/checks/class-liberonda-privacy-checks.php
+#: src/admin/pages/overview.jsx
 msgid "Try a first visit"
 msgstr "Simula una prima visita"
 
@@ -569,7 +576,8 @@ msgstr "Alla prima visita ci sono elementi che non conosciamo"
 msgid "They may be harmless, but only you can tell: %s."
 msgstr "Possono essere innocui, ma solo tu puoi dirlo: %s."
 
-#: includes/checks/class-liberonda-privacy-checks.php src/admin/pages/overview.jsx
+#: includes/checks/class-liberonda-privacy-checks.php
+#: src/admin/pages/overview.jsx
 msgid "Say what they are"
 msgstr "Indica che cosa sono"
 
@@ -603,11 +611,11 @@ msgstr ""
 
 #: includes/checks/class-liberonda-privacy-checks.php
 msgid ""
-"The script that shows the notice is missing or delayed. Exclude “liberonda-privacy” "
-"from the options that delay, defer or merge scripts."
+"The script that shows the notice is missing or delayed. Exclude “liberonda-"
+"privacy” from the options that delay, defer or merge scripts."
 msgstr ""
-"Lo script che mostra il banner manca o parte in ritardo. Escludi “liberonda-privacy” "
-"dalle opzioni che ritardano, rinviano o uniscono gli script."
+"Lo script che mostra il banner manca o parte in ritardo. Escludi “liberonda-"
+"privacy” dalle opzioni che ritardano, rinviano o uniscono gli script."
 
 #: includes/checks/class-liberonda-privacy-checks.php
 msgid ""
@@ -647,7 +655,8 @@ msgstr ""
 msgid "Review them"
 msgstr "Controllali"
 
-#: includes/checks/class-liberonda-privacy-checks.php src/admin/pages/services.jsx
+#: includes/checks/class-liberonda-privacy-checks.php
+#: src/admin/pages/services.jsx
 msgid "Scan the site"
 msgstr "Scansiona il sito"
 
@@ -913,7 +922,8 @@ msgstr ""
 "“%s” rimanda i clienti alla piattaforma europea per la risoluzione delle "
 "controversie online, chiusa il 20 luglio 2025. Togli il link."
 
-#: includes/checks/class-liberonda-privacy-checks.php src/admin/pages/requests.jsx
+#: includes/checks/class-liberonda-privacy-checks.php
+#: src/admin/pages/requests.jsx
 msgid "Edit the page"
 msgstr "Modifica la pagina"
 
@@ -931,7 +941,8 @@ msgstr "Mancano alcuni dei tuoi dati"
 msgid "Your documents need them: %s."
 msgstr "Servono ai tuoi documenti: %s."
 
-#: includes/checks/class-liberonda-privacy-checks.php src/admin/pages/advertising.jsx
+#: includes/checks/class-liberonda-privacy-checks.php
+#: src/admin/pages/advertising.jsx
 msgid "Add them"
 msgstr "Aggiungili"
 
@@ -1177,14 +1188,15 @@ msgstr "Controlla che gli abbonamenti si possano disdire con un pulsante"
 msgid ""
 "In Germany every shop with paid subscriptions needs a button “Verträge hier "
 "kündigen” that is always easy to reach, a page to confirm and a button "
-"“jetzt kündigen”. Liberonda Privacy does not provide it: use a subscription plugin "
-"that does. Without it customers can cancel at any time, without notice."
+"“jetzt kündigen”. Liberonda Privacy does not provide it: use a subscription "
+"plugin that does. Without it customers can cancel at any time, without "
+"notice."
 msgstr ""
 "In Germania ogni negozio con abbonamenti a pagamento deve avere un pulsante "
 "“Verträge hier kündigen” sempre facile da raggiungere, una pagina di "
-"conferma e un pulsante “jetzt kündigen”. Liberonda Privacy non lo fornisce: usa un "
-"plugin per abbonamenti che lo abbia. Se manca, i clienti possono disdire in "
-"ogni momento, senza preavviso."
+"conferma e un pulsante “jetzt kündigen”. Liberonda Privacy non lo fornisce: "
+"usa un plugin per abbonamenti che lo abbia. Se manca, i clienti possono "
+"disdire in ogni momento, senza preavviso."
 
 #: includes/checks/class-liberonda-privacy-checks.php
 msgid "Your terms link to the page on accessibility"
@@ -1424,9 +1436,10 @@ msgstr ""
 "visitatori potrebbero vedere ancora quelle vecchie. Svuotala a mano dalle "
 "sue impostazioni."
 
-#: includes/checks/class-liberonda-privacy-checks.php src/admin/pages/overview.jsx
-#: src/admin/pages/records.jsx src/admin/pages/requests.jsx
-#: src/admin/pages/setup.jsx src/admin/ui/index.jsx
+#: includes/checks/class-liberonda-privacy-checks.php
+#: src/admin/pages/overview.jsx src/admin/pages/records.jsx
+#: src/admin/pages/requests.jsx src/admin/pages/setup.jsx
+#: src/admin/ui/index.jsx
 msgid "Try again"
 msgstr "Riprova"
 
@@ -1505,11 +1518,11 @@ msgstr "Privacy"
 
 #: includes/checks/class-liberonda-privacy-site-health.php
 msgid ""
-"No automatic check sees everything: the overview of Liberonda Privacy also lists what "
-"only you can control."
+"No automatic check sees everything: the overview of Liberonda Privacy also "
+"lists what only you can control."
 msgstr ""
-"Nessun controllo automatico vede tutto: la panoramica di Liberonda Privacy elenca "
-"anche quello che solo tu puoi verificare."
+"Nessun controllo automatico vede tutto: la panoramica di Liberonda Privacy "
+"elenca anche quello che solo tu puoi verificare."
 
 #: includes/checks/class-liberonda-privacy-site-health.php
 msgid "Open the overview of Liberonda Privacy"
@@ -1564,8 +1577,8 @@ msgstr "Scelte sui cookie respinte in 30 giorni"
 msgid "Checks to look at"
 msgstr "Controlli da guardare"
 
-#: includes/checks/class-liberonda-privacy-site-health.php src/admin/pages/services.jsx
-#: src/admin/pages/settings.jsx
+#: includes/checks/class-liberonda-privacy-site-health.php
+#: src/admin/pages/services.jsx src/admin/pages/settings.jsx
 msgid "Address"
 msgstr "Indirizzo"
 
@@ -1679,8 +1692,9 @@ msgstr ""
 
 #: includes/consents/class-liberonda-privacy-presets.php
 #: includes/documents/class-liberonda-privacy-documents.php
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/document-countries.jsx src/admin/pages/setup.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/document-countries.jsx
+#: src/admin/pages/setup.jsx
 msgid "Terms and conditions of sale"
 msgstr "Condizioni di vendita"
 
@@ -1755,7 +1769,8 @@ msgstr "Informativa privacy per i commenti"
 msgid "Shown under the comment form."
 msgstr "Compare sotto il modulo dei commenti."
 
-#: includes/consents/class-liberonda-privacy-presets.php src/admin/pages/consents.jsx
+#: includes/consents/class-liberonda-privacy-presets.php
+#: src/admin/pages/consents.jsx
 msgid "Personalised offers"
 msgstr "Offerte personalizzate"
 
@@ -1833,14 +1848,6 @@ msgstr "Inserito da %s"
 msgid "The withdrawal could not be saved."
 msgstr "Non è stato possibile salvare la revoca."
 
-#: includes/core/class-liberonda-privacy-migrate.php
-msgid ""
-"The old version was not deleted, because it would delete your settings and "
-"proofs of consent too. Remove its folder by hand."
-msgstr ""
-"La vecchia versione non è stata eliminata, perché cancellerebbe anche le tue "
-"impostazioni e le prove dei consensi. Elimina la sua cartella a mano."
-
 #: includes/documents/class-liberonda-privacy-documents.php
 msgid "Legal document"
 msgstr "Documento legale"
@@ -1865,24 +1872,25 @@ msgid "The one of the visitor"
 msgstr "Quello del visitatore"
 
 #: includes/documents/class-liberonda-privacy-documents.php
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx src/admin/pages/document-countries.jsx
-#: src/admin/pages/records.jsx src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/design.jsx
+#: src/admin/pages/document-countries.jsx src/admin/pages/records.jsx
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "Privacy policy"
 msgstr "Informativa privacy"
 
 #: includes/documents/class-liberonda-privacy-documents.php
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx src/admin/pages/document-countries.jsx
-#: src/admin/pages/records.jsx src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/design.jsx
+#: src/admin/pages/document-countries.jsx src/admin/pages/records.jsx
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "Cookie policy"
 msgstr "Cookie policy"
 
 #: includes/documents/class-liberonda-privacy-documents.php
-#: includes/requests/class-liberonda-privacy-withdrawal-admin.php src/admin/pages/codes.jsx
-#: src/admin/pages/document-countries.jsx src/admin/pages/setup.jsx
+#: includes/requests/class-liberonda-privacy-withdrawal-admin.php
+#: src/admin/pages/codes.jsx src/admin/pages/document-countries.jsx
+#: src/admin/pages/setup.jsx
 msgid "Right of withdrawal"
 msgstr "Diritto di recesso"
 
@@ -2097,23 +2105,24 @@ msgstr "Link privacy"
 msgid "What it opens"
 msgstr "Che cosa apre"
 
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/design.jsx
 msgid "Look"
 msgstr "Aspetto"
 
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/consents.jsx src/admin/pages/design.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/consents.jsx
+#: src/admin/pages/design.jsx
 msgid "Text"
 msgstr "Testo"
 
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/design.jsx
 msgid "Link"
 msgstr "Link"
 
-#: includes/frontend/class-liberonda-privacy-links.php src/admin/pages/codes.jsx
-#: src/admin/pages/design.jsx
+#: includes/frontend/class-liberonda-privacy-links.php
+#: src/admin/pages/codes.jsx src/admin/pages/design.jsx
 msgid "Button"
 msgstr "Pulsante"
 
@@ -2126,12 +2135,14 @@ msgid "Cookie preferences"
 msgstr "Preferenze cookie"
 
 #: includes/frontend/class-liberonda-privacy-links.php
-#: includes/requests/class-liberonda-privacy-request-form.php src/admin/pages/codes.jsx
+#: includes/requests/class-liberonda-privacy-request-form.php
+#: src/admin/pages/codes.jsx
 msgid "Online withdrawal from purchases"
 msgstr "Recesso online dagli acquisti"
 
 #: includes/frontend/class-liberonda-privacy-links.php
-#: includes/requests/class-liberonda-privacy-request-form.php src/admin/pages/codes.jsx
+#: includes/requests/class-liberonda-privacy-request-form.php
+#: src/admin/pages/codes.jsx
 msgid "Privacy requests form"
 msgstr "Modulo per le richieste privacy"
 
@@ -2203,19 +2214,23 @@ msgstr ""
 
 #: includes/integrations/adapters/class-liberonda-privacy-cf7.php
 msgid ""
-"To choose the exact position, write [liberonda_privacy_consents] in the form template. "
-"Use [liberonda_privacy_consent item_id] to place a single item."
+"To choose the exact position, write [liberonda_privacy_consents] in the form "
+"template. Use [liberonda_privacy_consent item_id] to place a single item."
 msgstr ""
-"Per scegliere la posizione esatta, scrivi [liberonda_privacy_consents] nel modello del "
-"modulo. Usa [liberonda_privacy_consent item_id] per inserire una sola voce."
+"Per scegliere la posizione esatta, scrivi [liberonda_privacy_consents] nel "
+"modello del modulo. Usa [liberonda_privacy_consent item_id] per inserire una "
+"sola voce."
 
 #: includes/integrations/adapters/class-liberonda-privacy-custom-form.php
 msgid "Other forms"
 msgstr "Altri moduli"
 
 #: includes/integrations/adapters/class-liberonda-privacy-custom-form.php
-msgid "Put [liberonda_privacy_consents] inside any form that is sent to this site."
-msgstr "Metti [liberonda_privacy_consents] dentro qualsiasi modulo inviato a questo sito."
+msgid ""
+"Put [liberonda_privacy_consents] inside any form that is sent to this site."
+msgstr ""
+"Metti [liberonda_privacy_consents] dentro qualsiasi modulo inviato a questo "
+"sito."
 
 #: includes/integrations/adapters/class-liberonda-privacy-fluentcrm.php
 msgid ""
@@ -2238,21 +2253,13 @@ msgstr ""
 "La scelta fatta per un modulo vale per tutti i moduli Jetpack nella stessa "
 "pagina."
 
-#: includes/integrations/adapters/class-liberonda-privacy-mc4wp.php
-msgid "Enter your Mailchimp key in that plugin to choose an audience here."
-msgstr ""
-"Per scegliere qui un pubblico, inserisci la chiave di Mailchimp in quel "
-"plugin."
-
-#: includes/integrations/adapters/class-liberonda-privacy-newsletter.php
-msgid "Subscribers, no particular list"
-msgstr "Iscritti, nessuna lista in particolare"
-
 #: includes/integrations/adapters/class-liberonda-privacy-liberonda-forms.php
 msgid ""
-"Liberonda Privacy could not record all the consents of this message in its register."
+"Liberonda Privacy could not record all the consents of this message in its "
+"register."
 msgstr ""
-"Liberonda Privacy non è riuscito a registrare tutti i consensi di questo messaggio."
+"Liberonda Privacy non è riuscito a registrare tutti i consensi di questo "
+"messaggio."
 
 #. translators: 1: title of a form, 2: name of a consent box
 #: includes/integrations/adapters/class-liberonda-privacy-liberonda-forms.php
@@ -2264,26 +2271,26 @@ msgstr "“%1$s” (casella “%2$s”)"
 #: includes/integrations/adapters/class-liberonda-privacy-liberonda-forms.php
 #, php-format
 msgid ""
-"The box “%s” of Liberonda Privacy appears on this form and asks the same thing as a "
-"field of the form, so visitors are asked twice. Remove the field, or do not "
-"show the box on this form."
+"The box “%s” of Liberonda Privacy appears on this form and asks the same "
+"thing as a field of the form, so visitors are asked twice. Remove the field, "
+"or do not show the box on this form."
 msgstr ""
-"La casella “%s” di Liberonda Privacy compare in questo modulo e chiede la stessa cosa "
-"di un campo del modulo, quindi ai visitatori viene chiesto due volte. Togli "
-"il campo, oppure non mostrare la casella in questo modulo."
+"La casella “%s” di Liberonda Privacy compare in questo modulo e chiede la "
+"stessa cosa di un campo del modulo, quindi ai visitatori viene chiesto due "
+"volte. Togli il campo, oppure non mostrare la casella in questo modulo."
 
 #. translators: %s: list of forms, each with the name of a box
 #: includes/integrations/adapters/class-liberonda-privacy-liberonda-forms.php
 #, php-format
 msgid ""
 "These forms already have a field of their own for the same thing, so "
-"visitors are asked twice: %s. Remove the field in Liberonda Forms, or do not show "
-"the box on that form. Until then both answers are recorded."
+"visitors are asked twice: %s. Remove the field in Liberonda Forms, or do not "
+"show the box on that form. Until then both answers are recorded."
 msgstr ""
 "Questi moduli hanno già un campo proprio per la stessa cosa, quindi ai "
-"visitatori viene chiesto due volte: %s. Togli il campo in Liberonda Forms, oppure "
-"non mostrare la casella in quel modulo. Fino ad allora vengono registrate "
-"entrambe le risposte."
+"visitatori viene chiesto due volte: %s. Togli il campo in Liberonda Forms, "
+"oppure non mostrare la casella in quel modulo. Fino ad allora vengono "
+"registrate entrambe le risposte."
 
 #: includes/integrations/adapters/class-liberonda-privacy-liberonda-forms.php
 msgid "Some forms ask the same thing twice"
@@ -2292,6 +2299,16 @@ msgstr "Alcuni moduli chiedono due volte la stessa cosa"
 #: includes/integrations/adapters/class-liberonda-privacy-liberonda-forms.php
 msgid "Open the consents"
 msgstr "Apri i consensi"
+
+#: includes/integrations/adapters/class-liberonda-privacy-mc4wp.php
+msgid "Enter your Mailchimp key in that plugin to choose an audience here."
+msgstr ""
+"Per scegliere qui un pubblico, inserisci la chiave di Mailchimp in quel "
+"plugin."
+
+#: includes/integrations/adapters/class-liberonda-privacy-newsletter.php
+msgid "Subscribers, no particular list"
+msgstr "Iscritti, nessuna lista in particolare"
 
 #: includes/integrations/adapters/class-liberonda-privacy-registration.php
 msgid "Registration is switched off in Settings, General."
@@ -2396,7 +2413,8 @@ msgstr "Modulo inviato il (UTC)"
 msgid "Text shown"
 msgstr "Testo mostrato"
 
-#: includes/requests/class-liberonda-privacy-privacy-tools.php src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-privacy-tools.php
+#: src/admin/pages/records.jsx
 msgid "Choice"
 msgstr "Scelta"
 
@@ -2408,8 +2426,9 @@ msgstr "Raccolto in"
 msgid "Form"
 msgstr "Modulo"
 
-#: includes/requests/class-liberonda-privacy-privacy-tools.php src/admin/pages/documents.jsx
-#: src/admin/pages/records.jsx src/admin/pages/settings.jsx
+#: includes/requests/class-liberonda-privacy-privacy-tools.php
+#: src/admin/pages/documents.jsx src/admin/pages/records.jsx
+#: src/admin/pages/settings.jsx
 msgid "Page"
 msgstr "Pagina"
 
@@ -2422,22 +2441,12 @@ msgid "Browser"
 msgstr "Browser"
 
 #: includes/requests/class-liberonda-privacy-privacy-tools.php
-msgid "Privacy policy accepted"
-msgstr "Informativa privacy accettata"
-
-#: includes/requests/class-liberonda-privacy-privacy-tools.php
-msgid "Marketing accepted"
-msgstr "Marketing accettato"
-
-#: includes/requests/class-liberonda-privacy-privacy-tools.php
-msgid "Date"
-msgstr "Data"
-
-#: includes/requests/class-liberonda-privacy-privacy-tools.php src/admin/pages/requests.jsx
+#: src/admin/pages/requests.jsx
 msgid "Reference"
 msgstr "Riferimento"
 
-#: includes/requests/class-liberonda-privacy-privacy-tools.php src/admin/pages/settings.jsx
+#: includes/requests/class-liberonda-privacy-privacy-tools.php
+#: src/admin/pages/settings.jsx
 msgid "Type"
 msgstr "Tipo"
 
@@ -2445,14 +2454,16 @@ msgstr "Tipo"
 msgid "Status"
 msgstr "Stato"
 
-#: includes/requests/class-liberonda-privacy-privacy-tools.php src/admin/pages/consents.jsx
-#: src/admin/pages/requests.jsx src/admin/pages/services.jsx
+#: includes/requests/class-liberonda-privacy-privacy-tools.php
+#: src/admin/pages/consents.jsx src/admin/pages/requests.jsx
+#: src/admin/pages/services.jsx
 msgid "Name"
 msgstr "Nome"
 
 #: includes/requests/class-liberonda-privacy-privacy-tools.php
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/records.jsx
-#: src/admin/pages/requests.jsx src/admin/pages/settings.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/records.jsx src/admin/pages/requests.jsx
+#: src/admin/pages/settings.jsx
 msgid "E-mail"
 msgstr "Email"
 
@@ -2480,7 +2491,8 @@ msgstr ""
 "Le richieste aperte, i recessi dagli acquisti e le date delle richieste "
 "chiuse vengono conservati fino alla fine del periodo di conservazione."
 
-#: includes/requests/class-liberonda-privacy-request-form.php src/admin/pages/codes.jsx
+#: includes/requests/class-liberonda-privacy-request-form.php
+#: src/admin/pages/codes.jsx
 msgid "My privacy"
 msgstr "La mia privacy"
 
@@ -2540,7 +2552,8 @@ msgstr "Dati per un altro servizio"
 msgid "Objection"
 msgstr "Opposizione"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/records.jsx
 msgid "Consent withdrawn"
 msgstr "Revoca del consenso"
 
@@ -2552,7 +2565,8 @@ msgstr "Revisione di una decisione automatizzata"
 msgid "Complaint about the use of data"
 msgstr "Reclamo sull’uso dei dati"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/requests.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/requests.jsx
 msgid "Withdrawal from a purchase"
 msgstr "Recesso da un acquisto"
 
@@ -2584,26 +2598,29 @@ msgstr "Rifiutata"
 msgid "Website form"
 msgstr "Modulo sul sito"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/design.jsx
-#: src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/design.jsx src/admin/pages/records.jsx
 msgid "Customer account"
 msgstr "Account cliente"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/design.jsx
-#: src/admin/pages/records.jsx src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/design.jsx src/admin/pages/records.jsx
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "Phone"
 msgstr "Telefono"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/records.jsx
 msgid "Letter"
 msgstr "Lettera"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/records.jsx
 msgid "In person"
 msgstr "Di persona"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/records.jsx
 msgid "Other"
 msgstr "Altro"
 
@@ -2643,7 +2660,8 @@ msgstr "File dei dati creato"
 msgid "Data erased with the WordPress tool"
 msgstr "Dati cancellati con lo strumento di WordPress"
 
-#: includes/requests/class-liberonda-privacy-requests.php src/admin/pages/records.jsx
+#: includes/requests/class-liberonda-privacy-requests.php
+#: src/admin/pages/records.jsx
 msgid "Consents withdrawn"
 msgstr "Consensi revocati"
 
@@ -4108,8 +4126,8 @@ msgid "For news sites. It invites readers to subscribe or contribute."
 msgstr ""
 "Per i siti di notizie. Invita i lettori ad abbonarsi o a dare un contributo."
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/documents.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/documents.jsx src/admin/pages/setup.jsx
 msgid "Who you are"
 msgstr "Chi sei"
 
@@ -4117,8 +4135,8 @@ msgstr "Chi sei"
 msgid "Your site"
 msgstr "Il tuo sito"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/documents.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/documents.jsx src/admin/pages/setup.jsx
 msgid "News and offers"
 msgstr "Novità e offerte"
 
@@ -4138,11 +4156,13 @@ msgstr "Chi gestisce questo sito?"
 msgid "The law asks different details of a company and of a person."
 msgstr "La legge chiede dati diversi a un’azienda e a una persona."
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "A company"
 msgstr "Una società"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "A sole trader"
 msgstr "Una ditta individuale"
 
@@ -4150,15 +4170,18 @@ msgstr "Una ditta individuale"
 msgid "A freelance professional"
 msgstr "Un libero professionista"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "An association or charity"
 msgstr "Un’associazione o un ente non profit"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "A public body"
 msgstr "Un ente pubblico"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "A private person"
 msgstr "Un privato"
 
@@ -4183,8 +4206,8 @@ msgstr ""
 "Determina a quale legge si riferiscono i documenti e a quale autorità si può "
 "presentare reclamo."
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "Street and number"
 msgstr "Via e numero"
 
@@ -4196,22 +4219,23 @@ msgstr ""
 "La sede legale o l’indirizzo dove ricevi la posta. Deve comparire "
 "nell’informativa privacy."
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "Postcode"
 msgstr "CAP"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "City"
 msgstr "Città"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "Province"
 msgstr "Provincia"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx src/admin/pages/setup.jsx
 msgid "VAT number"
 msgstr "Partita IVA"
 
@@ -4267,7 +4291,8 @@ msgid ""
 msgstr ""
 "Utile per le richieste formali. Lascia vuoto se preferisci non pubblicarla."
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "Your representative in the European Union"
 msgstr "Il tuo rappresentante nell’Unione europea"
 
@@ -4492,7 +4517,8 @@ msgstr "Prodotti fisici"
 msgid "Downloads and digital content"
 msgstr "Download e contenuti digitali"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/consents.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/consents.jsx
 msgid "Services"
 msgstr "Servizi"
 
@@ -4654,8 +4680,8 @@ msgstr ""
 msgid "Items sold at a public auction"
 msgstr "Oggetti venduti a un’asta pubblica"
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/services.jsx
-#: src/admin/pages/setup.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/services.jsx src/admin/pages/setup.jsx
 msgid "Yes"
 msgstr "Sì"
 
@@ -4763,7 +4789,8 @@ msgstr ""
 "Guarda nelle opzioni del tuo strumento per le newsletter. Se rispondi di no, "
 "il testo non lo promette."
 
-#: includes/setup/class-liberonda-privacy-setup.php src/admin/pages/settings.jsx
+#: includes/setup/class-liberonda-privacy-setup.php
+#: src/admin/pages/settings.jsx
 msgid "Legal representative"
 msgstr "Rappresentante legale"
 
@@ -4979,14 +5006,6 @@ msgstr "Controlla quali cookie usa il sito"
 #: includes/setup/class-liberonda-privacy-setup.php
 msgid "The scan visits your pages and completes the cookie policy."
 msgstr "La scansione visita le tue pagine e completa la cookie policy."
-
-#: liberonda-privacy.php
-msgid ""
-"Another version is active on the whole network. Only the network "
-"administrator can replace it."
-msgstr ""
-"Un’altra versione è attiva su tutta la rete. Solo l’amministratore della "
-"rete può sostituirla."
 
 #: assets/checkout/block-editor.js
 msgid ""
@@ -5214,7 +5233,8 @@ msgid ""
 "code [liberonda_privacy_optout], or any link to #lbp-optout."
 msgstr ""
 "Metti il link dove tutti lo trovano: il blocco “Non vendere e non "
-"condividere”, il codice [liberonda_privacy_optout] o un qualsiasi link a #lbp-optout."
+"condividere”, il codice [liberonda_privacy_optout] o un qualsiasi link a "
+"#lbp-optout."
 
 #: src/admin/pages/advertising.jsx
 msgid "Name of the link"
@@ -6804,8 +6824,8 @@ msgstr "Nascosto"
 
 #: src/admin/pages/design.jsx
 msgid ""
-"Add a link to #lbp-settings in your footer or menu, for example “Review "
-"your cookie choices”."
+"Add a link to #lbp-settings in your footer or menu, for example “Review your "
+"cookie choices”."
 msgstr ""
 "Aggiungi un link a #lbp-settings nel piè di pagina o nel menu, per esempio "
 "“Rivedi le tue scelte sui cookie”."
@@ -8520,11 +8540,11 @@ msgstr ""
 
 #: src/admin/pages/records.jsx
 msgid ""
-"The visitor finds the same proof number in the cookie liberonda_privacy_consent of their "
-"browser. No name is stored."
+"The visitor finds the same proof number in the cookie "
+"liberonda_privacy_consent of their browser. No name is stored."
 msgstr ""
-"Il visitatore trova lo stesso numero della prova nel cookie liberonda_privacy_consent del "
-"suo browser. Non viene salvato nessun nome."
+"Il visitatore trova lo stesso numero della prova nel cookie "
+"liberonda_privacy_consent del suo browser. Non viene salvato nessun nome."
 
 #: src/admin/pages/records.jsx
 msgid "No cookie choices yet"
@@ -11565,11 +11585,11 @@ msgstr ""
 
 #: src/admin/pages/settings.jsx
 msgid ""
-"This is not a settings file of Liberonda Privacy 2. Choose the .json file you "
-"exported."
+"This is not a settings file of Liberonda Privacy 2. Choose the .json file "
+"you exported."
 msgstr ""
-"Questo non è un file di impostazioni di Liberonda Privacy 2. Scegli il file .json che "
-"hai esportato."
+"Questo non è un file di impostazioni di Liberonda Privacy 2. Scegli il "
+"file .json che hai esportato."
 
 #: src/admin/pages/settings.jsx
 msgid "How long to keep proofs"

@@ -80,7 +80,7 @@ foreach ( array( 'option_liberonda_privacy_requests', 'default_option_liberonda_
 await forget();
 
 data = php( `
-$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" );
+$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\\\_n\\\\_%'" );
 wp_cache_flush();
 Liberonda_Privacy_Requests::install();
 // What an interrupted run left would count as an earlier withdrawal or an open request.
@@ -372,7 +372,7 @@ test( 'a double confirmation, a stranger and the speed of the answer', async ( {
 	ok( flood.every( ( m ) => m.Text.length < 1500 && ! /203\.0\.113\.5|http:www/.test( m.Text ) ), 'short and without a link' );
 
 	// The next day, with the limits of the sender back at zero.
-	php( `$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" ); echo 1;` );
+	php( `$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda_privacy\\\\_n\\\\_%'" ); echo 1;` );
 	const customer = ( await mails( 'luigi' ) ).length;
 	const known = await confirm( await summary( data.guest, 'stranger' ) );
 	const unknown = await confirm( await summary( 987654, 'stranger' ) );
