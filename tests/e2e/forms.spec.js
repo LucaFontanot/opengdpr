@@ -104,14 +104,14 @@ test.beforeAll( () => {
 			$wpdb->update( $wpdb->prefix . 'arf_forms', array( 'is_template' => 0, 'arf_is_lite_form' => 1 ), array( 'id' => $template->id ) );
 			$arforms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E ARForms', 'post_name' => 'e2e-arforms', 'post_status' => 'publish', 'post_content' => str_repeat( "[ARForms id={$template->id}]\n\n", 2 ) ) );
 		}
-		$liberonda-forms = 0;
+		$liberonda_forms = 0;
 		$of_form = 0;
 		if ( Liberonda_Privacy_Integrations::get( 'liberonda-forms' ) && class_exists( 'Liberonda\\Forms\\Api\\Forms' ) ) {
 			$of_form = \\Liberonda\\Forms\\Api\\Forms::create( array( 'title' => 'E2E Liberonda Forms', 'language' => 'it_IT', 'fields' => array( array( 'key' => 'nome', 'type' => 'text', 'label' => 'Nome', 'required' => true ), array( 'key' => 'email', 'type' => 'email', 'label' => 'E-mail', 'required' => true ), array( 'key' => 'testo', 'type' => 'textarea', 'label' => 'Messaggio' ) ) ) )['id'];
 			\\Liberonda\\Forms\\Api\\Forms::publish( $of_form );
-			$liberonda-forms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E Liberonda Forms', 'post_name' => 'e2e-liberonda-forms', 'post_status' => 'publish', 'post_content' => '[liberonda-forms id="' . $of_form . '"]' ) );
+			$liberonda_forms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E Liberonda Forms', 'post_name' => 'e2e-liberonda-forms', 'post_status' => 'publish', 'post_content' => '[liberonda-forms id="' . $of_form . '"]' ) );
 		}
-		return $lists + array( 'liberonda-forms' => $liberonda-forms, 'of_form' => $of_form, 'arforms' => $arforms, 'template' => $template, 'post' => $post, 'english' => Liberonda_Privacy_Consents::token( $items[2], 'en_US' ) );` );
+		return $lists + array( 'liberonda-forms' => $liberonda_forms, 'of_form' => $of_form, 'arforms' => $arforms, 'template' => $template, 'post' => $post, 'english' => Liberonda_Privacy_Consents::token( $items[2], 'en_US' ) );` );
 } );
 
 test.beforeEach( async ( { context } ) => {
@@ -123,8 +123,8 @@ test.afterAll( () => {
 		arformsAjax( 1 );
 		php( `wp_delete_post( ${ lists.arforms }, true ); return $wpdb->update( $wpdb->prefix . 'arf_forms', array( 'is_template' => 1, 'arf_is_lite_form' => ${ Number( lists.template.arf_is_lite_form ) } ), array( 'id' => ${ Number( lists.template.id ) } ) );` );
 	}
-	if ( lists.liberonda-forms ) {
-		php( `wp_delete_post( ${ lists.liberonda-forms }, true ); return \\Liberonda\\Forms\\Forms::delete( ${ lists.of_form } );` );
+	if ( lists[ 'liberonda-forms' ] ) {
+		php( `wp_delete_post( ${ lists[ 'liberonda-forms' ] }, true ); return \\Liberonda\\Forms\\Forms::delete( ${ lists.of_form } );` );
 	}
 	php( `wp_delete_post( ${ lists.post }, true ); return unlink( WPMU_PLUGIN_DIR . '/${ HELPER }' );` );
 } );

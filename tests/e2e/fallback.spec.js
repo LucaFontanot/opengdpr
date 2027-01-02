@@ -15,8 +15,8 @@ const php = ( code ) => JSON.parse( execFileSync( 'docker', [ 'compose', '-f', C
 
 const FILES = /assets\/public\/consent/;
 const OTHER = /liberonda_privacy_view=ui/;
-const REGISTER = /liberonda-privacy(\/|%2F)v2(\/|%2F)consent(\?|&|$)/;
-const ALIAS = /liberonda-privacy(\/|%2F)v2(\/|%2F)ui(\?|&|$)/;
+const REGISTER = /liberonda-privacy(\/|%2F)v1(\/|%2F)consent(\?|&|$)/;
+const ALIAS = /liberonda-privacy(\/|%2F)v1(\/|%2F)ui(\?|&|$)/;
 const banner = ( page ) => page.locator( '.lbp-banner' );
 const act = ( page, name ) => page.locator( `[data-act=${ name }]` );
 const row = ( id ) => php( `global $wpdb; return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE consent_id = %s ORDER BY id DESC LIMIT 1', Liberonda_Privacy_Logger::table_name(), '${ id }' ) );` );
@@ -125,7 +125,7 @@ test( 'a notice hidden or taken away by its name comes back', async ( { page } )
 	// Style of the page cannot hide it; that of an extension can. Playwright cannot add such a rule: the answer to our own check is changed instead.
 	await page.addInitScript( () => {
 		const native = window.getComputedStyle;
-		window.getComputedStyle = ( e, ...more ) => ( e && 'liberondaPrivacy-UI' === e.tagName ? { display: 'none', visibility: 'visible', opacity: '1' } : native( e, ...more ) );
+		window.getComputedStyle = ( e, ...more ) => ( e && 'LBP-UI' === e.tagName ? { display: 'none', visibility: 'visible', opacity: '1' } : native( e, ...more ) );
 	} );
 	await page.goto( pages[ 0 ] );
 	await expect( banner( page ) ).toBeVisible();

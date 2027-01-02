@@ -496,7 +496,7 @@ test( 'order screen and block editor', async ( { page } ) => {
 		$o = wc_get_orders( array( 'limit' => 1, 'billing_email' => '', 'created_via' => 'checkout' ) )[0];
 		return array( 'edit' => $o->get_edit_order_url(), 'page' => (int) get_option( 'woocommerce_checkout_page_id' ) );` );
 	await page.goto( where.edit );
-	const panel = page.locator( '#lbp-consents' );
+	const panel = page.locator( '#liberonda-privacy-consents' );
 	await expect( panel ).toContainText( ids.terms );
 	await panel.scrollIntoViewIfNeeded();
 	await shot( page, 'order-admin' );

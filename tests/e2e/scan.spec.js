@@ -276,6 +276,8 @@ test( 'a menu longer than the page scrolls alone, and a choice never moves the p
 	};
 	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-design' );
 	await expect( tab.locator( '.lbp-ui-ed' ) ).toBeVisible();
+	// The notices of other plugins stay above the editor and make the page longer: not what is measured here.
+	await tab.evaluate( () => document.querySelectorAll( '#wpbody-content > :not(#lbp-app)' ).forEach( ( e ) => e.remove() ) );
 	await longMenu();
 	const before = await place();
 	await down();

@@ -165,7 +165,7 @@ test( 'keyboard only: the notice comes first, the panel keeps the focus and give
 	for ( let i = 0; i < 25; i++ ) {
 		await page.keyboard.press( 'Tab' );
 		// The page behind is inert: focus is in the panel or in the browser itself.
-		expect( await page.evaluate( () => [ 'liberondaPrivacy-UI', 'BODY' ].includes( document.activeElement.tagName ) ) ).toBe( true );
+		expect( await page.evaluate( () => [ 'LBP-UI', 'BODY' ].includes( document.activeElement.tagName ) ) ).toBe( true );
 	}
 	await page.keyboard.press( 'Escape' );
 	await expect( prefs( page ) ).toHaveCount( 0 );
@@ -490,7 +490,7 @@ test.describe( 'live preview', () => {
 		expect( answer.headers()[ 'x-robots-tag' ] ).toContain( 'noindex' );
 		const failed = errors( page );
 		const sent = [];
-		page.on( 'request', ( r ) => /v2\/consent/.test( r.url() ) && sent.push( r.url() ) );
+		page.on( 'request', ( r ) => /v1\/consent/.test( r.url() ) && sent.push( r.url() ) );
 		const design = { scheme: 'auto', colors: { surface: '#ffeecc' }, type: { family: 'custom', custom: 'Inter, "Fira Sans"', size: 17 }, checkbox: { style: 'plugin', box: 'filled', font: 14 }, banner: { layout: 'bar', position: 'top' }, preferences: { layout: 'drawer-right' }, custom_css: '.lbp-title{color:rgb(1,2,3)}' };
 		const send = ( msg ) => page.evaluate( ( m ) => window.postMessage( { type: 'liberonda_privacy:design', ...m }, location.origin ), msg );
 		await send( { design, texts: { banner_title: 'Titolo <b>nuovo</b>' }, view: 'banner' } );
