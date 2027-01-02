@@ -140,4 +140,23 @@ liberonda_privacy_eq( 1, $count(), 'also when it was saved earlier' );
 // Paying is necessary, measuring is not.
 liberonda_privacy_eq( array( 'paypal', 'paypal-marketing', 'paypal-marketing', 'paypal' ), array_map( array( 'Liberonda_Privacy_Services', 'match_url' ), array( 'https://www.paypal.com/sdk/js?client-id=x', 'https://www.paypal.com/tagmanager/pptm.js?id=x', 'https://www.paypalobjects.com/muse/noop.js', 'https://www.paypalobjects.com/api/checkout.js' ) ), 'PayPal: buttons and marketing are told apart' );
 liberonda_privacy_ok( ! Liberonda_Privacy_Services::needs_consent( 'paypal' ) && Liberonda_Privacy_Services::needs_consent( 'paypal-marketing' ), 'and only the second waits' );
+// Names of active plugins come from WordPress, so any folder of plugins works.
+$active = function () {
+	return array( 'moved/moved.php' );
+};
+add_filter( 'pre_option_active_plugins', $active );
+wp_cache_set( 'plugins', array( '' => array( 'moved/moved.php' => array( 'Name' => 'A plugin somewhere else' ) ) ), 'plugins' );
+liberonda_privacy_eq( array( 'A plugin somewhere else' ), Liberonda_Privacy_Services::plugin_names( Liberonda_Privacy_Services::running_plugins( array( 'moved/moved.php', 'other/other.php' ) ) ), 'name of an active plugin' );
+remove_filter( 'pre_option_active_plugins', $active );
+wp_cache_delete( 'plugins', 'plugins' );
+
+// A content folder with another name.
+$moved = function ( $url ) {
+	return str_replace( '/wp-content/', '/app/', $url );
+};
+add_filter( 'plugins_url', $moved );
+Liberonda_Privacy_Services::flush();
+liberonda_privacy_eq( 'woocommerce-attribution', Liberonda_Privacy_Services::match_url( home_url( '/app/plugins/woocommerce/assets/js/sourcebuster/sourcebuster.min.js' ) ), 'a script of a plugin in a moved folder' );
+remove_filter( 'plugins_url', $moved );
+Liberonda_Privacy_Services::flush();
 liberonda_privacy_done();

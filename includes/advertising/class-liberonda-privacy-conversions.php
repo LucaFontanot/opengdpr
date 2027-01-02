@@ -72,18 +72,8 @@ class Liberonda_Privacy_Conversions {
 
 	/** Active plugins that already belong to a service and may send its purchases. */
 	private static function others( $slug ) {
-		$s      = Liberonda_Privacy_Services::get( $slug );
-		$active = (array) get_option( 'active_plugins', array() );
-		if ( is_multisite() ) {
-			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
-		}
-		$out = array();
-		foreach ( $s ? array_intersect( $s['plugins'], $active ) : array() as $file ) {
-			$path  = WP_PLUGIN_DIR . '/' . $file;
-			$data  = is_readable( $path ) ? get_file_data( $path, array( 'name' => 'Plugin Name' ) ) : array();
-			$out[] = empty( $data['name'] ) ? dirname( $file ) : $data['name'];
-		}
-		return $out;
+		$s = Liberonda_Privacy_Services::get( $slug );
+		return $s ? Liberonda_Privacy_Services::running_plugins( $s['plugins'] ) : array();
 	}
 
 	public static function payload() {
@@ -102,7 +92,7 @@ class Liberonda_Privacy_Conversions {
 				'example' => $n ? $n['example'] : '',
 				'needed'  => $n ? $n['needed'] : false,
 				'missing' => $n && '' === self::name_of( $slug ),
-				'other'   => self::others( $slug ),
+				'other'   => Liberonda_Privacy_Services::plugin_names( self::others( $slug ) ),
 			);
 		}
 		return array( 'shop' => class_exists( 'WooCommerce' ), 'services' => $list );

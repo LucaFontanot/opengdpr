@@ -324,16 +324,7 @@ class Liberonda_Privacy_Connections {
 
 	/** Who already loads this service on the site: names of plugins and of own scripts. */
 	private static function elsewhere( $slug, $s ) {
-		$out    = array();
-		$active = (array) get_option( 'active_plugins', array() );
-		if ( is_multisite() ) {
-			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
-		}
-		foreach ( array_intersect( $s['plugins'], $active ) as $file ) {
-			$path  = WP_PLUGIN_DIR . '/' . $file;
-			$data  = is_readable( $path ) ? get_file_data( $path, array( 'name' => 'Plugin Name' ) ) : array();
-			$out[] = empty( $data['name'] ) ? dirname( $file ) : $data['name'];
-		}
+		$out = Liberonda_Privacy_Services::plugin_names( Liberonda_Privacy_Services::running_plugins( $s['plugins'] ) );
 		foreach ( Liberonda_Privacy_Scripts::running() as $own ) {
 			preg_match_all( '#https?://[^\s"\'<>]+#', $own['content'], $m );
 			$met = array_merge( array( Liberonda_Privacy_Services::match_inline( $own['content'] ) ), array_map( array( 'Liberonda_Privacy_Services', 'match_url' ), $m[0] ) );

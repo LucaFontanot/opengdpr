@@ -71,10 +71,16 @@ class Liberonda_Privacy_Services {
 		$choices = self::option( self::OPTION );
 		$plugins = self::active_plugins();
 		$all     = self::library();
+		$folders = self::folders();
 		foreach ( $all as $slug => $s ) {
 			$c               = isset( $choices[ $slug ] ) ? $choices[ $slug ] : array();
 			$auto            = ! empty( $s['auto'] ) && ( ! $s['plugins'] || array_intersect( $s['plugins'], $plugins ) );
 			$s['slug']       = $slug;
+			if ( $folders ) {
+				$s['domains'] = array_map( function ( $rule ) use ( $folders ) {
+					return strtr( $rule, $folders );
+				}, $s['domains'] );
+			}
 			$s['decided']    = isset( $c['active'] );
 			$s['active']     = isset( $c['active'] ) ? (bool) $c['active'] : $auto;
 			$s['source']     = isset( $c['source'] ) ? $c['source'] : ( $auto ? 'auto' : '' );
@@ -101,6 +107,40 @@ class Liberonda_Privacy_Services {
 		}
 		self::$cache['merged'] = $all;
 		return $all;
+	}
+
+	/** The library writes paths of the default folders: where this site has them, if elsewhere. */
+	private static function folders() {
+		$uploads = wp_get_upload_dir();
+		$out     = array();
+		foreach ( array( 'plugins' => plugins_url(), 'uploads' => $uploads['baseurl'] ) as $name => $url ) {
+			$path = '/' . trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) . '/';
+			if ( false === strpos( $path, "/wp-content/$name/" ) ) {
+				$out[ "/wp-content/$name/" ] = $path;
+			}
+		}
+		return $out;
+	}
+
+	/** Which of the plugin files of a service are active. */
+	public static function running_plugins( $files ) {
+		$active = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		return array_values( array_intersect( (array) $files, $active ) );
+	}
+
+	/** Their names, for the screens of administrators: it reads the header of every plugin. */
+	public static function plugin_names( $files ) {
+		if ( ! $files ) {
+			return array();
+		}
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$all = get_plugins();
+		return array_map( function ( $file ) use ( $all ) {
+			return empty( $all[ $file ]['Name'] ) ? dirname( $file ) : $all[ $file ]['Name'];
+		}, $files );
 	}
 
 	/** Items that the list lacks; cookies are the same when name and type are. */
