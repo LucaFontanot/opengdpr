@@ -117,8 +117,6 @@ Download `liberonda-privacy.zip` from the [releases](https://github.com/LucaFont
 
 A plain copy of the repository works too: the built files are included.
 
-Coming from 1.x: install and activate this version **before** you delete the old one, which had another folder name. The old one is switched off by itself, and settings and proofs of consent move over. If you delete 1.x first, it deletes them. The two old log tables are removed 90 days after they were copied. Make a backup first.
-
 ## Shortcodes
 
 The page **Buttons & codes** of the menu writes them for you.

@@ -10,6 +10,9 @@ const tag = process.argv[ 2 ];
 const version = plugin.match( /^ \* Version:\s+(\S+)$/m )?.[ 1 ];
 const section = ( title ) => {
 	const part = readme.split( /^== (.+) ==$/m );
+	if ( ! part.includes( title ) ) {
+		return '';
+	}
 	const text = part[ part.indexOf( title ) + 1 ].split( /^= (.+) =$/m );
 	const at = text.indexOf( version );
 	return at < 0 ? '' : text[ at + 1 ].trim();

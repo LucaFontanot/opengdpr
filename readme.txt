@@ -1,10 +1,10 @@
-=== Liberonda Privacy ===
+=== Liberonda Privacy – Cookie Consent & GDPR ===
 Contributors: lucafont
 Tags: gdpr, cookie consent, privacy policy, consent, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,10 +150,6 @@ Yes, all the texts for visitors, for each language of the site. In the legal doc
 
 They stay in the database, because you may need them. If you want everything removed, switch on "Delete all data together with the plugin" in the settings before you delete the plugin.
 
-= I come from version 1.x. What changes? =
-
-Install and activate this version before you delete the old one. The old one is switched off by itself, your settings and proofs move over, and then you can delete it. If you delete 1.x first, it deletes your settings and proofs.
-
 == Screenshots ==
 
 1. The overview: what is in order and what to do next.
@@ -213,57 +209,6 @@ No other library is included. The admin pages use the React that comes with Word
 
 == Changelog ==
 
-= 2.3.0 =
+= 1.0.0 =
 
-* New: works with Liberonda Forms, also without JavaScript, in forms of several pages and in several copies on a page.
-* New: a message that waits in quarantine gets its proof when you accept it, with the texts the person read and the day they sent it. A message you refuse leaves no proof.
-* New: a proof written later than the form shows both dates in the register, in the CSV file and in the export for the person.
-* New: a warning when a form of Liberonda Forms and one of your boxes ask the same thing twice.
-* Better: who withdrew, objected or asked to stop while their message was waiting is not put back on a mailing list.
-* Better: when code that listens to `liberonda_privacy_consent_given`, `liberonda_privacy_consent_withdrawn` or `liberonda_privacy_consent_unconfirmed` fails, the form still goes through and the other consents are recorded. The error goes to the PHP log.
-* Changed: the register of proofs has one more column. It is added by itself at the first visit after the update; existing proofs stay as they are. If you go back to 2.2.0, that version does not know the second date: a consent recorded late can then look newer than the withdrawal that followed it. Take a backup first, or update again.
-
-= 2.2.0 =
-
-* New: versions of the documents for single countries and languages, chosen by the country of the visitor, with the rights, deadlines and authorities of that country.
-* New: list of networks per country inside the plugin. No address is sent to anybody.
-* New: works with the languages of Liberonda Translate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT and GTranslate.
-* New: almost 600 services in the library.
-* New: page "Advertising": signals to the providers, purchases, opt-out for the United States, kind of Google adverts, signal of IAB Europe.
-* New: the register of cookie choices shows each service, the page and the country.
-* New: legal wording of the order and withdrawal buttons in all the languages of the EU.
-* New: trial of a first visit: what your site sends before a choice and after a refusal.
-* New: the scan shows for how long each cookie stays and who writes it; a weekly look tells you what is new.
-* New: copy of every notice shown, and a ZIP with the proofs for an authority.
-* New: caches of the common cache plugins and hosts are emptied after a change; test and report in Site Health; commands for WP-CLI.
-* Better: what needs consent stays blocked also if the page cannot be rewritten, and in AMP pages. Refused cookies are deleted at every visit.
-* Better: the notice and the proof get through when files are refused or the connection fails.
-* Changed: a choice is remembered for six calendar months (184 days) on new sites.
-
-= 2.0.0 =
-
-A new version, rewritten from the ground up.
-
-* New: guided setup, overview with checks and automatic fixes, redesigned admin pages.
-* New: library of services and a scan. Known services are blocked without writing rules.
-* New: a page to connect analytics, advertising, chats, newsletters and other tools with an ID.
-* New: a page with all the buttons, links and shortcodes.
-* New: privacy policy, cookie policy, terms of sale and withdrawal page, with versions. You can rewrite every sentence. They replace the generator of prompts for AI.
-* New: register of privacy requests with deadlines, and online withdrawal for WooCommerce.
-* New: nine more form plugins, any other form with a shortcode, four newsletter plugins, Ultimate Member, comments and WordPress registration.
-* New: consent boxes with ready-made texts, conditions for products and links to mailing lists.
-* New: one register for all proofs of consent, with the exact text shown and withdrawals.
-* New: Google Consent Mode v2, WP Consent API, Global Privacy Control.
-* Changed: the page no longer depends on the visitor's choice, so page caches work.
-* Changed: forms show the privacy information as a sentence instead of a mandatory consent.
-* Removed: the option to show the banner only to visitors from the EU.
-* Requires WordPress 6.5 and, for the shop, WooCommerce 8.6.
-
-= 1.6.0 =
-
-* The banner on other websites.
-
-== Upgrade Notice ==
-
-= 2.0.0 =
-Activate this version before you delete 1.x, which would delete settings and proofs; they move over by themselves. Real legal documents replace the AI prompt generator: copy saved prompts you need first. The two old log tables are removed 90 days after the copy. Make a backup.
+First release.

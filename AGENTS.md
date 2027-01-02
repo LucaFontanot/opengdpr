@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Technical map of the **Liberonda Privacy** plugin, version 2.3.0, for people and automated agents who change the code.
+Technical map of the **Liberonda Privacy** plugin (folder `liberonda-privacy`, main file `liberonda-privacy.php`), version 1.0.0, for people and automated agents who change the code.
 
 ## Self-update rule
 
@@ -30,9 +30,7 @@ liberonda-privacy.php ─ Liberonda_Privacy_Loader::load() ─ Liberonda_Privacy
 - **One table of proofs** (`liberonda_privacy_records`) for forms, checkout, registration, comments and newsletters. Cookie choices have their own table, because they are anonymous.
 - **The admin interface** is a small app inside wp-admin. React comes from WordPress (`wp.element`); nothing else is bundled.
 
-Installation and upgrades run in `Liberonda_Privacy_Core::install()`, on activation and whenever `liberonda_privacy_db_version` differs from `Liberonda_Privacy_Settings::DB_VERSION`. A database lock stops two visitors from running it twice. `Liberonda_Privacy_Migrate` moves settings and logs from 1.x.
-
-Version 1.x lived in the folder `wp-liberonda-privacy`, so WordPress sees two plugins. If the old one is active, `liberonda-privacy.php` only switches it off on activation and starts with the next request. When the old one is deleted, `Liberonda_Privacy_Migrate::keep_data()` first removes its `uninstall.php`, which would drop settings and proofs.
+Installation and upgrades run in `Liberonda_Privacy_Core::install()`, on activation and whenever `liberonda_privacy_db_version` differs from `Liberonda_Privacy_Settings::DB_VERSION`. A database lock stops two visitors from running it twice. `DB_VERSION` starts at 1: 1.0.0 is the first release and reads no data of other plugins or of earlier names.
 
 ---
 
@@ -42,7 +40,7 @@ Version 1.x lived in the folder `wp-liberonda-privacy`, so WordPress sees two pl
 liberonda-privacy.php       Header, constants, WooCommerce compatibility (HPOS, block checkout)
 uninstall.php         Deletes the data only if the owner asked for it in the settings
 includes/
-  core/               Boot, loader, settings, schema, texts, language, upgrade from 1.x
+  core/               Boot, loader, settings, schema, texts, language, database lock
   multilingual/       Languages of the site; one file per multilingual plugin in adapters/
   rest/               Route helpers, throttling, settings, texts, pages, export and import
   services/           Library of services, the site's own choices, cookie database, adverts
@@ -72,7 +70,6 @@ tools/                Build, translation, cookie list, country list and version 
 tests/                php/ (WP-CLI), e2e/ (Playwright), env/ (test site and scripts of the checks)
 .github/workflows/    Checks and release
 .wordpress-org/       Icons, banners and screenshots for the plugin directory
-docs/                 Design document of version 2
 build.sh              Makes dist/liberonda-privacy.zip
 playwright.config.js  Browser tests, one at a time because they share the site
 docker-compose.yml    Optional site on port 80 that uses the local wp/ folder
@@ -94,7 +91,7 @@ File name: `includes/<area>/class-liberonda-privacy-<name>.php`. `Liberonda_Priv
 | `Liberonda_Privacy_Texts` | Texts for visitors: the owner's version, then the built-in one |
 | `Liberonda_Privacy_Languages`, `Liberonda_Privacy_Multilingual` | Languages of the site, whichever plugin manages them; contract of an adapter, and the answer for a site with one language |
 | `Liberonda_Privacy_Language` | Language of the visitors' texts, regional variants, plurals, dates |
-| `Liberonda_Privacy_Migrate` | From 1.x to 2.0, in steps; database lock; keeps the data when the old plugin is deleted |
+| `Liberonda_Privacy_Lock` | Database lock, so that installation and other one-time work run once |
 | `Liberonda_Privacy_REST` | `admin()` and `open()` to register routes, `throttle()`, routes for settings, texts, pages, export and import |
 | `Liberonda_Privacy_Services` | Library plus the site's changes and custom services; matches addresses and inline code to a service |
 | `Liberonda_Privacy_Connections` | Services connected with an ID: catalogue, check of the values, code in the page, services loaded twice |
@@ -145,13 +142,13 @@ File name: `includes/<area>/class-liberonda-privacy-<name>.php`. `Liberonda_Priv
 | `Liberonda_Privacy_Request_Dates`, `Liberonda_Privacy_Request_Form`, `Liberonda_Privacy_Request_Mail` | Legal dates and holidays; public form, blocks, built-in addresses; e-mails |
 | `Liberonda_Privacy_Withdrawal`, `Liberonda_Privacy_Withdrawal_Form`, `Liberonda_Privacy_Withdrawal_Admin` | Online withdrawal: rules; public steps; exceptions and order screen |
 | `Liberonda_Privacy_Account` | Privacy area of a person: WooCommerce tab and `[liberonda_privacy_account]` |
-| `Liberonda_Privacy_Privacy_Tools` | WordPress export and erase tools (`lbp-consents`, `lbp-requests`) |
+| `Liberonda_Privacy_Privacy_Tools` | WordPress export and erase tools (`liberonda-privacy-consents`, `liberonda-privacy-requests`) |
 | `Liberonda_Privacy_Captcha` | Cloudflare Turnstile or Google reCAPTCHA in the public forms, comments and registration; its settings, keys and entry in the list of services |
 | `Liberonda_Privacy_Checks`, `Liberonda_Privacy_Order_Button` | Checks with automatic fixes; order button that states the obligation to pay |
 | `Liberonda_Privacy_Setup` | Detects what the site has, asks the rest, applies the answers |
 | `Liberonda_Privacy_Admin` | Menu "Liberonda Privacy", page shell, `window.liberondaPrivacyAdmin` |
 
-Admin pages: `liberonda-privacy` (Overview), `lbp-design`, `lbp-services`, `lbp-connect` (Connect services), `lbp-advertising`, `lbp-codes` (Buttons & codes), `lbp-consents`, `lbp-documents`, `lbp-requests`, `lbp-records`, `lbp-settings`, and `lbp-setup`, which is not in the menu. The pages are in `src/admin/pages/`, shared parts in `src/admin/ui/`.
+Admin pages: `liberonda-privacy` (Overview), `liberonda-privacy-design`, `liberonda-privacy-services`, `liberonda-privacy-connect` (Connect services), `liberonda-privacy-advertising`, `liberonda-privacy-codes` (Buttons & codes), `liberonda-privacy-consents`, `liberonda-privacy-documents`, `liberonda-privacy-requests`, `liberonda-privacy-records`, `liberonda-privacy-settings`, and `liberonda-privacy-setup`, which is not in the menu. The pages are in `src/admin/pages/`, shared parts in `src/admin/ui/`.
 
 ### Multilingual plugins
 
@@ -174,11 +171,11 @@ The class is `Liberonda_Privacy_` plus the file name, for example `Liberonda_Pri
 
 ## 4. Tables
 
-All have the site prefix. Dates are in UTC, except `liberonda_privacy_consent_log`, which uses the time of the site as in 1.x.
+All have the site prefix. Dates are in UTC, except `liberonda_privacy_consent_log`, which uses the time of the site.
 
 | Table | Owner | Content |
 |---|---|---|
-| `liberonda_privacy_consent_log` | `Liberonda_Privacy_Logger` | Cookie choices: random id, categories, services (`allowed.~refused`; empty in rows older than 2.0.4), action, policy version, shortened IP, browser. Also `given_at` (UTC), `method` (`accept`, `refuse`, `close`, `preferences`, `embed`, `api`, `small`), `notice`, `page` (path only), `site`, `gpc`, `late`, `country`, `region`: a new column is one line in `Liberonda_Privacy_Logger::CONTEXT` |
+| `liberonda_privacy_consent_log` | `Liberonda_Privacy_Logger` | Cookie choices: random id, categories, services (`allowed.~refused`; empty when the row has only the categories), action, policy version, shortened IP, browser. Also `given_at` (UTC), `method` (`accept`, `refuse`, `close`, `preferences`, `embed`, `api`, `small`), `notice`, `page` (path only), `site`, `gpc`, `late`, `country`, `region`: a new column is one line in `Liberonda_Privacy_Logger::CONTEXT` |
 | `liberonda_privacy_notices` | `Liberonda_Privacy_Notices` | Content of each notice shown (texts, services, purposes, colours) with its SHA-256 hash. Copies older than 90 days that no proof names are deleted, except the latest of each language |
 | `liberonda_privacy_records` | `Liberonda_Privacy_Records` | Proofs: item and version, kind, purpose, action, exact text, documents with version and hash, place, order or entry, person as a pseudonym, language. `created_at` is when the row was written; `given_at` (NULL in all other rows) is when the person sent a form that was accepted later. `Liberonda_Privacy_Records::when()` gives the date that counts |
 | `liberonda_privacy_requests` | `Liberonda_Privacy_Requests` | Requests and withdrawals: reference, type, status, channel, person, statement with hash, log, dates. `owed` holds the messages still to send (`OWES_RECEIPT`, `OWES_NOTICE`) |
@@ -189,7 +186,6 @@ All have the site prefix. Dates are in UTC, except `liberonda_privacy_consent_lo
 
 `liberonda_privacy_records.action`: `given`, `unconfirmed` (ticked by somebody who has not proved to read an address that had left; no consent until confirmed), `refused`, `shown`, `withdrawn`, `objected`, `lifted`.
 
-Left by 1.x: `liberonda_privacy_form_consent_log` and `liberonda_privacy_terms_consent_log` are copied to `liberonda_privacy_records` in small steps and dropped 90 days after the copy. `liberonda_privacy_detections` and `liberonda_privacy_legal_prompts` are no longer used and stay until the plugin is deleted with its data.
 
 ---
 
@@ -209,7 +205,6 @@ Left by 1.x: `liberonda_privacy_form_consent_log` and `liberonda_privacy_terms_c
 | `liberonda_privacy_geo` | Setting group: where the country comes from (`source`), what a visitor from a country with its own version sees (`suggest`) |
 | `liberonda_privacy_captcha_secret`, `liberonda_privacy_captcha_state` | Secret key of the check against robots, never sent to a browser, shown or exported; mark of the keys that were tried, last failure |
 | `liberonda_privacy_notices_known`, `liberonda_privacy_proofs_lost`, `liberonda_privacy_rewrite_errors` | Latest notices; choices refused by the register per day, thirty days; last ten failures of the rewriting |
-| `liberonda_privacy_cookie_since` | When the sites of a network got a cookie of their own; 0 on a new site |
 | `liberonda_privacy_advertising` | Setting group of the page "Advertising" |
 | `liberonda_privacy_tcf_state`, `liberonda_privacy_gvl` | Verified number of the platform and chosen vendors, never exported; list of the vendors, not autoloaded |
 | `liberonda_privacy_n_<end>_<md5>` | Counters of the limits. `<end>` is when the window ends. Written only by `Liberonda_Privacy_REST::hit()`, deleted every day |
@@ -219,9 +214,9 @@ Left by 1.x: `liberonda_privacy_form_consent_log` and `liberonda_privacy_terms_c
 | `liberonda_privacy_cookie_db_loaded`, `liberonda_privacy_cookie_db_last_fetch` | Version of the plugin whose cookie list was loaded; date of the list, that of the file or of the last download |
 | `liberonda_privacy_secret` | Signature key. Never exported, never shown |
 | `liberonda_privacy_setup_offered` | The setup has been offered |
-| `liberonda_privacy_db_version`, `liberonda_privacy_migrated_v2`, `liberonda_privacy_migrate_records` | State of the upgrade |
+| `liberonda_privacy_db_version` | Version of the tables |
 
-Export and import cover the options in `Liberonda_Privacy_REST::PORTABLE`. Options of 1.x (`liberonda_privacy_banner`, `liberonda_privacy_popup`, `liberonda_privacy_categories`, `liberonda_privacy_translations`, `liberonda_privacy_form_consent`, `liberonda_privacy_terms_consent`, `liberonda_privacy_blocker_rules`, `liberonda_privacy_cookie_policy`) are read once and left alone, so that a return to 1.x is possible.
+Export and import cover the options in `Liberonda_Privacy_REST::PORTABLE`.
 
 Transients: `liberonda_privacy_open_setup`, `liberonda_privacy_cookie_db_failed`, `liberonda_privacy_captcha_down` (one minute), `liberonda_privacy_captcha_up` (five), `liberonda_privacy_tcf_<md5>` (vendors of the window, one day).
 
@@ -231,7 +226,6 @@ Transients: `liberonda_privacy_open_setup`, `liberonda_privacy_cookie_db_failed`
 |---|---|---|
 | User | `liberonda_privacy_menu` | Order and hidden items of the plugin's menu |
 | User | `_liberonda_privacy_verified_email` | Address the person has proved to read |
-| User | `_liberonda_privacy_consent_privacy`, `_liberonda_privacy_consent_marketing`, `_liberonda_privacy_consent_date`, `_liberonda_privacy_consent_ip` | From 1.x; only exported and erased |
 | Order | `_liberonda_privacy_consents` | Consents given at checkout |
 | Order | `_liberonda_privacy_documents_sent` | Ids of the rows of `liberonda_privacy_document_versions` that reached the customer, separated by commas |
 | Order | `_liberonda_privacy_delivered_at`, `_liberonda_privacy_withdrawal_request` | Delivery date; reference of the withdrawal |
@@ -309,7 +303,7 @@ There are no `admin-ajax.php` or `admin-post.php` actions. Public forms post to 
 | `[liberonda_privacy_requests]`, `[liberonda_privacy_withdrawal]`, `[liberonda_privacy_account]` | Requests form, online withdrawal, privacy area |
 | `[liberonda_privacy_withdrawal_link]` | Link to the online withdrawal |
 
-Contact Form 7 tags: `[liberonda_privacy_consents]`, `[liberonda_privacy_consent item_id]`, and from 1.x `[liberonda_privacy_privacy_consent]` and `[liberonda_privacy_marketing_consent]`.
+Contact Form 7 tags: `[liberonda_privacy_consents]`, `[liberonda_privacy_consent item_id]`.
 
 Blocks: `liberonda-privacy/link`, `liberonda-privacy/document`, `liberonda-privacy/requests`, `liberonda-privacy/withdrawal`, `liberonda-privacy/account`, `liberonda-privacy/optout`, and `liberonda-privacy/checkout-consents`, an inner block of the block checkout that the plugin places by itself.
 
@@ -359,7 +353,7 @@ Filters:
 | Country | `liberonda_privacy_geo_location` (`{ country, region, by }`), `liberonda_privacy_geo_needed` (`true` when an extension needs `/where` in the browser) |
 | Checks, setup, network | `liberonda_privacy_checks`, `liberonda_privacy_setup_services`, `liberonda_privacy_trust_proxy_headers` (off: the address of the connection is used. `true` for one proxy, or the number of proxies: the address is the one the first of them added at the right of `X-Forwarded-For`) |
 
-Scheduled: `liberonda_privacy_scan_step` (next ten pages of the weekly look), `liberonda_privacy_daily_event` (retention of the three registers, reminders, end of the 1.x logs) and the single event `liberonda_privacy_withdrawal_deliver`, which sends the acknowledgement of a withdrawal if the first attempt was interrupted. `liberonda_privacy_withdrawal_retry` runs every hour while messages about withdrawals are owed, for seven days at most.
+Scheduled: `liberonda_privacy_scan_step` (next ten pages of the weekly look), `liberonda_privacy_daily_event` (retention of the three registers, reminders) and the single event `liberonda_privacy_withdrawal_deliver`, which sends the acknowledgement of a withdrawal if the first attempt was interrupted. `liberonda_privacy_withdrawal_retry` runs every hour while messages about withdrawals are owed, for seven days at most.
 
 ---
 
@@ -456,10 +450,12 @@ Not touched: the admin area, feeds, REST, embeds, the customizer and page builde
 - **What an owner types for a connected service ends up inside a script.** `Liberonda_Privacy_Connections::check()` accepts only values that match the whole pattern of the field and contain none of the characters of `UNSAFE`, also when they come from the database or from an import.
 - **Code that waits is printed only if the page will be rewritten.** Snippets, connections and adverts ask `Liberonda_Privacy_Blocker::holds()` first. If the rewriting fails, `without_own()` takes that code out of the page.
 - **An advert belongs to the connected account.** Authors can write `[liberonda_privacy_ad]`, so `Liberonda_Privacy_Ads` refuses an Ad Manager path whose network code is not the connected one (`Liberonda_Privacy_Ads::network()`).
-- **Snippets of the owner depend on `general.advanced`**, off on a new site. While it is off they stay in the database, are not printed (`Liberonda_Privacy_Scripts::running()`) and cannot be changed. Only who has `unfiltered_html` can change the setting: `Liberonda_Privacy_REST` drops it from settings and imports and keeps it on a reset. `Liberonda_Privacy_Migrate::keep_scripts()` turns it on once, on sites that had snippets before 2.0.2 of the database. Connections, adverts and custom CSS do not depend on it.
+- **Snippets of the owner depend on `general.advanced`**, off on a new site. While it is off they stay in the database, are not printed (`Liberonda_Privacy_Scripts::running()`) and cannot be changed. Only who has `unfiltered_html` can change the setting: `Liberonda_Privacy_REST` drops it from settings and imports and keeps it on a reset. Connections, adverts and custom CSS do not depend on it.
 - **A connection that is paused or removed becomes undecided** (`Liberonda_Privacy_Services::forget()`, only for services whose source is `connection`; those the owner listed by hand stay), never "switched off": if the site loads the service in another way, it must still wait.
 - **The plugin must not slow the site down.** Options read on every page exist and are autoloaded (`Liberonda_Privacy_Core::install()` creates the empty ones). In the page nothing looks at the whole document again when something is added: `consent.js` and `gate.js` read only the new nodes. Lists and exports of the registers continue from the last row (`before`), never with a growing `OFFSET`; old rows are deleted in pieces.
 - Escape late, prepare SQL, check capability and nonce, limit public routes with `Liberonda_Privacy_REST::throttle()`.
+- Names: classes `Liberonda_Privacy_…`, functions, options, tables, hooks and handles `liberonda_privacy_…`, REST `liberonda-privacy/v1`, blocks `liberonda-privacy/…`, CSS classes and `data-` attributes of visitors `lbp-`, those of the admin app `lbp-ui-`, JS globals `liberondaPrivacy…`. `Liberonda_Privacy_Blocker::is_own_id()` tells the plugin's own scripts from the others.
+- Notices of WordPress and of other plugins are never removed, also on the plugin's screens.
 - PHP 7.4 syntax, tabs, `ABSPATH` guard in every file, comments only where the reason is not obvious.
 - Accessibility: WCAG 2.2 AA, keyboard, visible focus, reduced motion.
 - **The owner is responsible, and the plugin says so.** `Responsibility` (`src/admin/ui`) appears in the overview, on the documents page, before publishing and at the end of the setup, where it must be ticked. Never write that the plugin guarantees compliance. `README.md` and `readme.txt` have the same note.
