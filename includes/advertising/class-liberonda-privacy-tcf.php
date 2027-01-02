@@ -207,6 +207,7 @@ class Liberonda_Privacy_TCF {
 	/* -------------------------------------------------------------- REST */
 
 	public static function routes() {
+		// Public: the window of every visitor asks for it. Only the public list of the chosen vendors, limited per address.
 		Liberonda_Privacy_REST::open( 'GET', '/tcf/vendors', array( __CLASS__, 'rest_vendors' ) );
 		Liberonda_Privacy_REST::admin( 'GET', '/tcf', array( __CLASS__, 'rest_state' ) );
 		Liberonda_Privacy_REST::admin( 'POST', '/tcf', array( __CLASS__, 'rest_save' ) );
@@ -215,6 +216,9 @@ class Liberonda_Privacy_TCF {
 
 	/** The chosen vendors for the window. The same for everybody, so caches may keep it. */
 	public static function rest_vendors( WP_REST_Request $r ) {
+		if ( ! Liberonda_Privacy_REST::throttle( 'vendors', 1000 ) ) {
+			return new WP_Error( 'liberonda_privacy_slow_down', 'Too many requests.', array( 'status' => 429 ) );
+		}
 		if ( ! self::on() ) {
 			return new WP_Error( 'liberonda_privacy_tcf_off', 'Not available.', array( 'status' => 404 ) );
 		}

@@ -28,6 +28,7 @@ class Liberonda_Privacy_REST_Consents {
 	}
 
 	public static function routes() {
+		// Public: cached pages refresh the boxes of their forms. Only texts the forms show anyway, limited.
 		Liberonda_Privacy_REST::open( 'GET', '/consents/current', array( __CLASS__, 'current' ) );
 		Liberonda_Privacy_REST::admin( 'GET', '/consents', array( __CLASS__, 'payload' ) );
 		Liberonda_Privacy_REST::admin( 'PUT', '/consents', array( __CLASS__, 'save' ) );

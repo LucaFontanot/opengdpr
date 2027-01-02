@@ -52,6 +52,7 @@ class Liberonda_Privacy_Notice_Stats {
 	}
 
 	public static function routes() {
+		// Public: the notice counts anonymous visitors. One of the known words, limited; answers nothing.
 		Liberonda_Privacy_REST::open( 'POST', '/seen', array( __CLASS__, 'seen' ) );
 		Liberonda_Privacy_REST::admin( 'GET', '/notice-stats', array( __CLASS__, 'summary' ) );
 	}

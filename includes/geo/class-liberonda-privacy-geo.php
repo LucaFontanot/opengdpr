@@ -132,6 +132,7 @@ class Liberonda_Privacy_Geo {
 	/* --------------------------------------------------------------- REST */
 
 	public static function routes() {
+		// Public: tells a visitor their own country, nothing else; limited, never cached.
 		Liberonda_Privacy_REST::open( 'POST', '/where', array( __CLASS__, 'rest_where' ) );
 		Liberonda_Privacy_REST::admin( 'GET', '/geo', array( __CLASS__, 'rest_state' ) );
 	}

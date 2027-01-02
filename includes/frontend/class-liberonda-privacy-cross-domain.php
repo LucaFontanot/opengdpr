@@ -29,6 +29,8 @@ class Liberonda_Privacy_Cross_Domain {
 	}
 
 	public static function routes() {
+		// Public: other sites of the owner load these in the browsers of their visitors, who have no account here.
+		// The script holds only what the notice shows. The log accepts the listed domains, a valid choice and so many an hour.
 		$open = array( 'permission_callback' => '__return_true' );
 		register_rest_route( self::NS, self::ROUTE, $open + array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'script' ) ) );
 		register_rest_route( self::NS, self::ROUTE . '/log', $open + array( 'methods' => 'POST', 'callback' => array( __CLASS__, 'receive' ) ) );
@@ -119,6 +121,10 @@ class Liberonda_Privacy_Cross_Domain {
 	/* ---------- Script ---------- */
 
 	public static function script( WP_REST_Request $r ) {
+		if ( ! Liberonda_Privacy_REST::throttle( 'bridge-script', 1000 ) ) {
+			self::$script = '/* Liberonda Privacy: too many requests. */';
+			return new WP_REST_Response( null, 429 );
+		}
 		$origin = self::origin( true );
 		if ( '' !== $origin && ! self::is_allowed( $origin ) ) {
 			self::$script = '/* Liberonda Privacy: this domain is not in the list of allowed domains. */';
@@ -217,7 +223,7 @@ class Liberonda_Privacy_Cross_Domain {
 		if ( ! self::is_allowed( $origin ) ) {
 			return new WP_Error( 'liberonda_privacy_origin', 'This domain is not allowed.', array( 'status' => 403 ) );
 		}
-		$sent    = json_decode( $r->get_body(), true );
+		$sent    = strlen( $r->get_body() ) > 65536 ? null : json_decode( $r->get_body(), true );
 		$data    = Liberonda_Privacy_Consent::validate( $sent );
 		$context = $data ? Liberonda_Privacy_Consent::context( $sent ) : null;
 		if ( ! $context ) {

@@ -46,6 +46,7 @@ class Liberonda_Privacy_Opt_Out {
 		add_action( 'init', array( __CLASS__, 'register' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'footer' ), 6 );
 		add_action( 'rest_api_init', function () {
+			// Public: visitors opt out without an account. Same origin, three possible values, limited; stores nothing.
 			Liberonda_Privacy_REST::open( 'POST', '/opt-out', array( __CLASS__, 'rest_store' ) );
 		} );
 	}

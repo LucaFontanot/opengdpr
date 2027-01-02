@@ -38,6 +38,7 @@ class Liberonda_Privacy_Consent {
 	}
 
 	public static function routes() {
+		// Public: every visitor records their choice. Same origin, strict check of the body, limited; answers only "ok".
 		Liberonda_Privacy_REST::open( 'POST', '/consent', array( __CLASS__, 'receive' ) );
 		// The same under a name that content filters do not look for.
 		Liberonda_Privacy_REST::open( 'POST', '/ui', array( __CLASS__, 'receive' ) );

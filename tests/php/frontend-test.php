@@ -166,6 +166,16 @@ foreach ( array( 'https://shop.example.com' => true, 'https://www.shop.example.c
 }
 liberonda_privacy_eq( 200, $send( 'https://shop.example.com', $good, '/liberonda-privacy/v1/consent-bridge/log' )->get_status(), 'bridge logs a listed domain' );
 liberonda_privacy_eq( 403, $send( 'https://evil.example', $good, '/liberonda-privacy/v1/consent-bridge/log' )->get_status(), 'bridge refuses the others' );
+liberonda_privacy_eq( 400, $send( 'https://shop.example.com', $good + array( 'filler' => str_repeat( 'a', 70000 ) ), '/liberonda-privacy/v1/consent-bridge/log' )->get_status(), 'bridge refuses an oversized body' );
+// The two public reads stop at a limit too.
+global $wpdb;
+foreach ( array( 'bridge-script' => '/consent-bridge', 'vendors' => '/tcf/vendors' ) as $bucket => $path ) {
+	for ( $i = 0; $i < 1000; $i++ ) {
+		Liberonda_Privacy_REST::throttle( $bucket, 1000 );
+	}
+	liberonda_privacy_eq( 429, rest_do_request( new WP_REST_Request( 'GET', '/liberonda-privacy/v1' . $path ) )->get_status(), "$path has a limit" );
+}
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'liberonda\\_privacy\\_n\\_%'" );
 do_action( 'liberonda_privacy_import', array( 'liberonda_privacy_cross_domains' => array( array( 'domain' => 'imported.example', 'active' => 1 ) ) ) );
 liberonda_privacy_ok( Liberonda_Privacy_Cross_Domain::is_allowed( 'https://imported.example' ), 'import' );
 false === $before ? delete_option( Liberonda_Privacy_Cross_Domain::OPTION ) : update_option( Liberonda_Privacy_Cross_Domain::OPTION, $before );

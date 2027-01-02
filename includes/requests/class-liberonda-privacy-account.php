@@ -281,6 +281,7 @@ class Liberonda_Privacy_Account {
 	}
 
 	public static function routes() {
+		// Open to the router only: the callback wants a logged-in person (so the nonce) with a verified address.
 		Liberonda_Privacy_REST::open( 'POST', '/account/consent', array( __CLASS__, 'rest_consent' ) );
 	}
 
