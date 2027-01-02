@@ -88,7 +88,7 @@ class WPOG_Cf7 extends WPOG_Adapter {
 	}
 
 	public function render_one( $tag ) {
-		return $this->markup( self::tag_ids( $tag ) );
+		return $this->markup( array( sanitize_key( $tag->name ) ) );
 	}
 
 	/** Everything that is not placed one by one. */
