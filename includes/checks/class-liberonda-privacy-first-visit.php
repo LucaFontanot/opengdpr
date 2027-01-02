@@ -85,6 +85,7 @@ class Liberonda_Privacy_First_Visit {
 			'url'    => '',
 			'origin' => $admin['scheme'] . '://' . $admin['host'] . ( isset( $admin['port'] ) ? ':' . $admin['port'] : '' ),
 		);
+		// Added to a copy of a page fetched for the test, before its first script: no queue exists here.
 		$script = '<script id="lbp-probe">window.liberondaPrivacyProbe=' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . ";\n" . Liberonda_Privacy_Blocker::file( 'probe.js' ) . '</script>';
 		$at     = stripos( $html, '<script' );
 		return false === $at ? $html : substr( $html, 0, $at ) . $script . substr( $html, $at );

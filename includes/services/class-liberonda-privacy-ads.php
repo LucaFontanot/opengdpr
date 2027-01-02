@@ -56,7 +56,7 @@ class Liberonda_Privacy_Ads {
 			return '';
 		}
 		return '<ins class="adsbygoogle" style="display:block" data-ad-client="' . esc_attr( $client ) . '" data-ad-slot="' . esc_attr( $slot ) . '" data-ad-format="auto" data-full-width-responsive="true"></ins>'
-			. Liberonda_Privacy_Connections::held( '<script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script>', 'google-adsense' );
+			. Liberonda_Privacy_Connections::held( wp_get_inline_script_tag( '(window.adsbygoogle=window.adsbygoogle||[]).push({});' ), 'google-adsense' );
 	}
 
 	private static function ad_manager( $unit, $sizes ) {
@@ -72,6 +72,6 @@ class Liberonda_Privacy_Ads {
 		$id = 'lbp-ad-' . ( ++self::$count );
 		$js = 'window.googletag=window.googletag||{cmd:[]};googletag.cmd.push(function(){var s=googletag.defineSlot(' . wp_json_encode( $unit, JSON_HEX_TAG ) . ',' . wp_json_encode( $list ) . ',"' . $id . '");if(s){s.addService(googletag.pubads());googletag.display("' . $id . '");}});';
 		// Room for the smallest advert, so that the text below does not jump much.
-		return '<div id="' . $id . '" style="min-height:' . min( wp_list_pluck( $list, 1 ) ) . 'px"></div>' . Liberonda_Privacy_Connections::held( '<script>' . $js . '</script>', 'google-ad-manager' );
+		return '<div id="' . $id . '" style="min-height:' . min( wp_list_pluck( $list, 1 ) ) . 'px"></div>' . Liberonda_Privacy_Connections::held( wp_get_inline_script_tag( $js ), 'google-ad-manager' );
 	}
 }

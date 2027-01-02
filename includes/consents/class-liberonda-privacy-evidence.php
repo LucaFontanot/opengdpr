@@ -145,6 +145,7 @@ class Liberonda_Privacy_Evidence {
 		$what = implode( ', ', array_filter( array_map( function ( $cat ) use ( $t ) {
 			return $t( 'purpose_' . $cat );
 		}, $c['categories'] ) ) );
+		// A file for the ZIP of the proofs, opened outside WordPress: its style has to be inside.
 		$html = '<!DOCTYPE html><html lang="' . esc_attr( $notice->locale ) . '"><head><meta charset="utf-8"><title>' . (int) $notice->id . '</title><style>body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:16px/1.55 system-ui,sans-serif}table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid #ccc;text-align:left;vertical-align:top}small{color:#555}</style></head><body>'
 			. '<p><small>' . (int) $notice->id . ' · ' . esc_html( $notice->created_at ) . ' UTC · ' . esc_html( $c['version'] ) . '<br>SHA-256 ' . esc_html( $notice->hash ) . '</small></p>'
 			. '<h1>' . esc_html( $t( 'banner_title' ) ) . '</h1><p>' . nl2br( esc_html( strtr( $t( 'banner_message' ), array( '{purposes}' => $what ) ) ) ) . '</p>'

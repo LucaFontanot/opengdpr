@@ -258,6 +258,7 @@ class Liberonda_Privacy_WooCommerce_Order_Documents {
 		$date = Liberonda_Privacy_Language::date( ( new DateTimeImmutable( $row['created_at'], new DateTimeZone( 'UTC' ) ) )->setTimezone( wp_timezone() ), $row['locale'] );
 		$meta = Liberonda_Privacy_Language::pick( 'Versione {v}, in vigore dal {d}', 'Version {v}, in force since {d}', $row['locale'] );
 		$site = Liberonda_Privacy_Settings::site_name();
+		// A file attached to an e-mail, opened outside WordPress: its style has to be inside.
 		return '<!DOCTYPE html><html lang="' . esc_attr( $lang ) . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . esc_html( $title . ' – ' . $site ) . '</title>'
 			. '<style>body{max-width:44rem;margin:2rem auto;padding:0 1rem;font:1rem/1.6 Georgia,serif;color:#1c2333;background:#fff}h1,h2,h3,h4{line-height:1.3;break-after:avoid}h1{font-size:1.7rem}h2{font-size:1.25rem;margin-top:2rem}h3{font-size:1.05rem}table{width:100%;border-collapse:collapse}th,td{padding:.4rem;border:1px solid #aab;text-align:left;vertical-align:top}dt{font-weight:bold}.lbp-doc__blank{display:inline-block;min-width:14rem;border-bottom:1px solid}a{color:inherit}.meta{color:#4a5266;font-size:.9rem;overflow-wrap:anywhere}nav{margin:1.5rem 0}@media print{body{max-width:none;margin:0;font-size:11pt}nav{display:none}}</style></head>'
 			. '<body><p class="meta">' . esc_html( $site ) . '<br>' . esc_html( home_url( '/' ) ) . '</p><h1>' . esc_html( $title ) . '</h1>'

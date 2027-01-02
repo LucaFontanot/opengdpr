@@ -76,6 +76,7 @@ class Liberonda_Privacy_Advertising {
 			return $catalogue;
 		}
 		if ( isset( $catalogue['google-adsense'] ) && is_string( $catalogue['google-adsense']['code'] ) ) {
+			// Part of the provider's snippet: it is held and printed together with it (Liberonda_Privacy_Connections::output()).
 			$catalogue['google-adsense']['code'] = '<script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;</script>' . $catalogue['google-adsense']['code'];
 		}
 		if ( isset( $catalogue['google-ad-manager'] ) && is_string( $catalogue['google-ad-manager']['code'] ) ) {

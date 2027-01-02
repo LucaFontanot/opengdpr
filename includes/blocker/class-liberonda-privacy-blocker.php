@@ -470,6 +470,7 @@ class Liberonda_Privacy_Blocker {
 			$out .= substr( $html, $at, $start - $at );
 			$at   = $from;
 			if ( 'style' === $name ) {
+				// The blocked style element of the page itself, rewritten where it was: nothing to enqueue.
 				$out .= '<style type="text/plain"' . $marks( $slug, array( 'data-lbp-css' => $text ) ) . '>';
 				continue;
 			}
@@ -1257,6 +1258,7 @@ class Liberonda_Privacy_Blocker {
 	 */
 	private static function plain_style( $slug, $css, $media ) {
 		// Tools that merge styles would drop this one, because it looks empty.
+		// Replaces an element of the page, at its place, while the finished page is rewritten.
 		$t = new WP_HTML_Tag_Processor( '<style type="text/plain" data-no-optimize="1"></style>' );
 		$t->next_tag();
 		self::mark( $t, $slug );
@@ -1385,6 +1387,8 @@ class Liberonda_Privacy_Blocker {
 		if ( $scan ) {
 			$js .= Liberonda_Privacy_Scanner::probe();
 		}
+		// Not enqueued: the gate and its style go into the finished page in front of everything else, also of scripts
+		// that a theme prints by hand. The queue of WordPress cannot promise that.
 		$attributes = array( 'id' => 'lbp-gate' ) + self::OPT_OUT;
 		// WordPress positions the frame of a responsive embed; the box takes that place.
 		$css = '.lbp-words{display:none}@media(scripting:none){.lbp-words{display:block}}.lbp-embed{max-width:100%}.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}.wp-has-aspect-ratio .wp-block-embed__wrapper::before,.wp-has-aspect-ratio .lbp-embed{grid-area:1/1}';

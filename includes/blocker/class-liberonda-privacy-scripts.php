@@ -77,6 +77,7 @@ class Liberonda_Privacy_Scripts {
 		}
 	}
 
+	// Not enqueued: this is the owner's code, printed byte for byte where they chose, and marked so that it waits.
 	private static function markup( $s ) {
 		if ( 'src' === $s['type'] ) {
 			$html = '<script src="' . esc_url( $s['content'] ) . '"></script>'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- the owner chooses the position, and the tag is marked below.

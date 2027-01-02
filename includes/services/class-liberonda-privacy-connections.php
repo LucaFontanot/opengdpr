@@ -76,6 +76,11 @@ class Liberonda_Privacy_Connections {
 
 	/* ───────── In the page ───────── */
 
+	/*
+		 * The code of a provider is written as the provider documents it, not enqueued: the whole snippet, tags
+		 * included, must carry the mark that keeps it waiting, and the order of its parts must not change.
+		 * Only values that match the pattern of their field are put into it (check()).
+		 */
 	private static function output( $place ) {
 		$saved = self::saved();
 		if ( ! $saved || ! Liberonda_Privacy_Blocker::holds() ) {
