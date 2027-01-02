@@ -8,20 +8,20 @@ const { test, expect } = require( '@playwright/test' );
 const { execFileSync } = require( 'child_process' );
 const path = require( 'path' );
 
-const SITE = process.env.WPOG_URL || 'http://localhost:8093';
+const SITE = process.env.LIBERONDA_PRIVACY_URL || 'http://localhost:8093';
 const HOST = new URL( SITE ).hostname;
 const COMPOSE = path.join( __dirname, '../env/docker-compose.yml' );
 const php = ( code ) => JSON.parse( execFileSync( 'docker', [ 'compose', '-f', COMPOSE, 'exec', '-T', 'cli', 'wp', 'eval-file', '-' ], { input: `<?php echo '@@' . wp_json_encode( ( function () { global $wpdb; ${ code } } )() );`, stdio: [ 'pipe', 'pipe', 'ignore' ] } ).toString().split( '@@' ).pop() );
 const text = ( s ) => `base64_decode( '${ Buffer.from( s ).toString( 'base64' ) }' )`;
-const shot = async ( page, name ) => process.env.WPOG_SHOTS && page.screenshot( { path: path.join( process.env.WPOG_SHOTS, name + '.png' ), fullPage: true } );
+const shot = async ( page, name ) => process.env.LIBERONDA_PRIVACY_SHOTS && page.screenshot( { path: path.join( process.env.LIBERONDA_PRIVACY_SHOTS, name + '.png' ), fullPage: true } );
 
-const OPTIONS = "array( 'wpog_services', 'wpog_custom_services', 'wpog_setup', 'wpog_scan_state', 'wpog_first_visit', 'wpog_general', 'wpog_server_cookies' )";
+const OPTIONS = "array( 'liberonda_privacy_services', 'liberonda_privacy_custom_services', 'liberonda_privacy_setup', 'liberonda_privacy_scan_state', 'liberonda_privacy_first_visit', 'liberonda_privacy_general', 'liberonda_privacy_server_cookies' )";
 
 const PAGE = `<!-- wp:html -->
 <script>
 setTimeout( function () { document.cookie = '_ga=GA1.1; path=/; max-age=100'; }, 2500 );
 document.cookie = 'e2e_gone=; path=/; max-age=0';
-fetch( '/?wpog_e2e_ajax=1' );
+fetch( '/?liberonda_privacy_e2e_ajax=1' );
 </script>
 <img alt="" src="https://pics.unknown.example/1.jpg">
 <iframe title="Video" width="400" height="225" src="https://www.youtube.com/embed/aaaaaaaaaaa"></iframe>
@@ -33,8 +33,8 @@ const COVER = `<!-- wp:html --><script>setTimeout( function () { var w = documen
 // Only for the browser of this test: which pages to open, a cookie that scripts
 // cannot see, and a way for the server in the container to reach its own pages.
 const PLUGIN = `<?php
-if ( ! isset( $_COOKIE['wpog_e2e_scan'] ) && ! isset( $_GET['wpog_e2e_ajax'] ) ) { return; }
-if ( isset( $_GET['wpog_e2e_ajax'] ) ) {
+if ( ! isset( $_COOKIE['liberonda_privacy_e2e_scan'] ) && ! isset( $_GET['liberonda_privacy_e2e_ajax'] ) ) { return; }
+if ( isset( $_GET['liberonda_privacy_e2e_ajax'] ) ) {
 	add_action( 'template_redirect', function () {
 		setcookie( 'e2e_hidden', '1', array( 'expires' => time() + 86400, 'path' => '/', 'httponly' => true ) );
 		setcookie( 'e2e_deleted', '', 1, '/' );
@@ -42,8 +42,8 @@ if ( isset( $_GET['wpog_e2e_ajax'] ) ) {
 		exit( 'ok' );
 	}, 1 );
 }
-foreach ( array( 'wpog_scan_urls', 'wpog_first_visit_urls' ) as $f ) {
-	add_filter( $f, function () { return array( home_url( '/' . $_COOKIE['wpog_e2e_scan'] . '/' ) ); } );
+foreach ( array( 'liberonda_privacy_scan_urls', 'liberonda_privacy_first_visit_urls' ) as $f ) {
+	add_filter( $f, function () { return array( home_url( '/' . $_COOKIE['liberonda_privacy_e2e_scan'] . '/' ) ); } );
 }
 add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
 	if ( 0 !== strpos( $url, home_url() ) ) { return new WP_Error( 'offline', 'offline' ); }
@@ -56,29 +56,29 @@ let kept;
 
 test.beforeAll( () => {
 	kept = php( `
-		file_put_contents( WPMU_PLUGIN_DIR . '/wpog-e2e-scan.php', ${ text( PLUGIN ) } );
-		$out = array( 'stats' => $wpdb->get_results( 'SELECT * FROM ' . WPOG_Notice_Stats::table(), ARRAY_A ), 'options' => array(), 'rows' => $wpdb->get_results( 'SELECT * FROM ' . WPOG_Scanner::table(), ARRAY_A ), 'log' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpog_consent_log" ) );
+		file_put_contents( WPMU_PLUGIN_DIR . '/lbp-e2e-scan.php', ${ text( PLUGIN ) } );
+		$out = array( 'stats' => $wpdb->get_results( 'SELECT * FROM ' . Liberonda_Privacy_Notice_Stats::table(), ARRAY_A ), 'options' => array(), 'rows' => $wpdb->get_results( 'SELECT * FROM ' . Liberonda_Privacy_Scanner::table(), ARRAY_A ), 'log' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}liberonda_privacy_consent_log" ) );
 		foreach ( ${ OPTIONS } as $o ) { $out['options'][ $o ] = get_option( $o, null ); }
 		foreach ( array( 'busy' => ${ text( PAGE ) }, 'calm' => 'Testo', 'covered' => ${ text( COVER ) } ) as $slug => $content ) {
 			kses_remove_filters();
 			$out['pages'][ $slug ] = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => "E2E $slug", 'post_name' => "e2e-scan-$slug", 'post_content' => $content ) );
 		}
-		WPOG_Settings::update( 'general', array( 'enabled' => 1, 'blocking' => 1, 'consent_mode_advanced' => 0 ) );
-		WPOG_Services::activate( 'youtube', 'page' );
-		WPOG_Settings::update( 'setup', array( 'status' => 'done' ) ); // Before the setup the overview is only an invitation.
+		Liberonda_Privacy_Settings::update( 'general', array( 'enabled' => 1, 'blocking' => 1, 'consent_mode_advanced' => 0 ) );
+		Liberonda_Privacy_Services::activate( 'youtube', 'page' );
+		Liberonda_Privacy_Settings::update( 'setup', array( 'status' => 'done' ) ); // Before the setup the overview is only an invitation.
 		return $out;` );
 } );
 
 test.afterAll( () => {
 	php( `
 		$kept = json_decode( ${ text( JSON.stringify( kept ) ) }, true );
-		@unlink( WPMU_PLUGIN_DIR . '/wpog-e2e-scan.php' );
+		@unlink( WPMU_PLUGIN_DIR . '/lbp-e2e-scan.php' );
 		foreach ( $kept['pages'] as $id ) { wp_delete_post( $id, true ); }
 		foreach ( $kept['options'] as $o => $v ) { null === $v ? delete_option( $o ) : update_option( $o, $v ); }
-		$wpdb->query( 'DELETE FROM ' . WPOG_Notice_Stats::table() );
-		foreach ( $kept['stats'] as $row ) { $wpdb->insert( WPOG_Notice_Stats::table(), $row ); }
-		$wpdb->query( 'DELETE FROM ' . WPOG_Scanner::table() );
-		foreach ( $kept['rows'] as $row ) { $wpdb->insert( WPOG_Scanner::table(), $row ); }
+		$wpdb->query( 'DELETE FROM ' . Liberonda_Privacy_Notice_Stats::table() );
+		foreach ( $kept['stats'] as $row ) { $wpdb->insert( Liberonda_Privacy_Notice_Stats::table(), $row ); }
+		$wpdb->query( 'DELETE FROM ' . Liberonda_Privacy_Scanner::table() );
+		foreach ( $kept['rows'] as $row ) { $wpdb->insert( Liberonda_Privacy_Scanner::table(), $row ); }
 		return 1;` );
 } );
 
@@ -92,12 +92,12 @@ async function admin( browser, page ) {
 	await tab.click( '#wp-submit' );
 	await tab.waitForURL( ( u ) => ! u.pathname.includes( 'wp-login' ) );
 	const choice = encodeURIComponent( JSON.stringify( { mine: 1 } ) );
-	await context.addCookies( [ { name: 'wpog_e2e_scan', value: 'e2e-scan-' + page, url: SITE }, { name: 'wpog_consent', value: choice, url: SITE }, { name: 'e2e_old', value: '1', url: SITE } ] );
+	await context.addCookies( [ { name: 'liberonda_privacy_e2e_scan', value: 'e2e-scan-' + page, url: SITE }, { name: 'liberonda_privacy_consent', value: choice, url: SITE }, { name: 'e2e_old', value: '1', url: SITE } ] );
 	return { context, tab, choice };
 }
 
 const tryVisit = async ( tab ) => {
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog' );
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy' );
 	const box = tab.locator( '#first-visit' );
 	await box.getByRole( 'button' ).click();
 	await expect( box.getByRole( 'button' ) ).toBeDisabled();
@@ -110,7 +110,7 @@ test( 'a first visit shows what starts before the choice, and leaves the real ch
 	const { context, tab, choice } = await admin( browser, 'busy' );
 	const box = await tryVisit( tab );
 	await shot( tab, 'first-visit-fail' );
-	const r = php( 'return WPOG_First_Visit::result();' );
+	const r = php( 'return Liberonda_Privacy_First_Visit::result();' );
 	const ga = r.items.find( ( i ) => i.value === '_ga' && i.when === 'first' );
 	expect( ga, 'the late cookie is caught' ).toMatchObject( { level: 'fail', view: 'browser', service: 'google-analytics' } );
 	expect( ga.at ).toBeGreaterThanOrEqual( 2 );
@@ -119,15 +119,15 @@ test( 'a first visit shows what starts before the choice, and leaves the real ch
 	expect( r.items.some( ( i ) => [ 'e2e_old', 'e2e_gone' ].includes( i.value ) ), 'old and deleted cookies are no evidence' ).toBe( false );
 	expect( r ).toMatchObject( { state: 'fail', blind: false, browser: true, faults: [] } );
 	await expect( box ).toContainText( 'Google Analytics' );
-	expect( ( await context.cookies( SITE ) ).find( ( c ) => c.name === 'wpog_consent' ).value ).toBe( choice );
-	expect( php( 'return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wpog_consent_log" );' ), 'nothing is written in the register' ).toBe( kept.log );
+	expect( ( await context.cookies( SITE ) ).find( ( c ) => c.name === 'liberonda_privacy_consent' ).value ).toBe( choice );
+	expect( php( 'return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}liberonda_privacy_consent_log" );' ), 'nothing is written in the register' ).toBe( kept.log );
 	await context.close();
 } );
 
 test( 'a clean page passes, a covered notice does not', async ( { browser } ) => {
 	const calm = await admin( browser, 'calm' );
 	const box = await tryVisit( calm.tab );
-	const r = php( 'return WPOG_First_Visit::result();' );
+	const r = php( 'return Liberonda_Privacy_First_Visit::result();' );
 	expect( r.faults ).toEqual( [] );
 	expect( r.items.filter( ( i ) => i.level === 'fail' ) ).toEqual( [] );
 	await expect( box.locator( '.is-ok' ) ).toHaveCount( 4 );
@@ -135,88 +135,88 @@ test( 'a clean page passes, a covered notice does not', async ( { browser } ) =>
 	await calm.context.close();
 	const covered = await admin( browser, 'covered' );
 	await tryVisit( covered.tab );
-	expect( php( 'return WPOG_First_Visit::result();' ).faults.map( ( f ) => f.fault ) ).toEqual( [ 'hidden' ] );
+	expect( php( 'return Liberonda_Privacy_First_Visit::result();' ).faults.map( ( f ) => f.fault ) ).toEqual( [ 'hidden' ] );
 	await covered.context.close();
 } );
 
 test( 'the scan tells who writes a cookie and sees those hidden from scripts', async ( { browser } ) => {
 	const { context, tab } = await admin( browser, 'busy' );
-	php( `$wpdb->query( 'DELETE FROM ' . WPOG_Scanner::table() ); return 1;` );
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-services#scan' );
-	await tab.locator( '.og-scan .og-btn' ).click();
-	await expect( tab.locator( '.og-scan.is-running' ) ).toBeVisible();
-	await expect( tab.locator( '.og-scan.is-running' ) ).toBeHidden( { timeout: 60000 } );
-	await expect( tab.locator( '.og-unknown' ) ).toBeVisible();
+	php( `$wpdb->query( 'DELETE FROM ' . Liberonda_Privacy_Scanner::table() ); return 1;` );
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-services#scan' );
+	await tab.locator( '.lbp-ui-scan .lbp-ui-btn' ).click();
+	await expect( tab.locator( '.lbp-ui-scan.is-running' ) ).toBeVisible();
+	await expect( tab.locator( '.lbp-ui-scan.is-running' ) ).toBeHidden( { timeout: 60000 } );
+	await expect( tab.locator( '.lbp-ui-unknown' ) ).toBeVisible();
 	await shot( tab, 'scan-done' );
-	const found = Object.fromEntries( php( 'return WPOG_Scanner::findings();' ).map( ( f ) => [ f.value, f ] ) );
+	const found = Object.fromEntries( php( 'return Liberonda_Privacy_Scanner::findings();' ).map( ( f ) => [ f.value, f ] ) );
 	expect( found._ga ).toMatchObject( { status: 'resolved', detail: { seconds: 100, by: 'page' } } );
 	expect( found.e2e_hidden, 'HttpOnly, set in the background, and given to everybody' ).toMatchObject( { status: 'new', detail: { http_only: true, who: 'anyone' } } );
 	expect( found.e2e_old.status ).toBe( 'aside' );
 	expect( found.e2e_deleted ).toBeUndefined();
 	expect( found[ 'pics.unknown.example' ].status ).toBe( 'new' );
-	expect( php( 'return WPOG_Scanner::payload();' ).complete ).toBe( true );
-	expect( ( await context.cookies( SITE ) ).some( ( c ) => c.name === 'wpog_scan_run' ), 'the mark of the scan is taken back' ).toBe( false );
+	expect( php( 'return Liberonda_Privacy_Scanner::payload();' ).complete ).toBe( true );
+	expect( ( await context.cookies( SITE ) ).some( ( c ) => c.name === 'liberonda_privacy_scan_run' ), 'the mark of the scan is taken back' ).toBe( false );
 	await context.close();
 } );
 
 test( 'a cookie of the server waits only when the owner asks for it, and notices shown are counted', async ( { browser } ) => {
-	php( `$wpdb->query( 'DELETE FROM ' . WPOG_Notice_Stats::table() ); WPOG_Services::activate( 'google-analytics' ); return 1;` );
+	php( `$wpdb->query( 'DELETE FROM ' . Liberonda_Privacy_Notice_Stats::table() ); Liberonda_Privacy_Services::activate( 'google-analytics' ); return 1;` );
 	const names = async () => {
 		const context = await browser.newContext();
-		await context.request.get( SITE + '/?wpog_e2e_ajax=1' );
+		await context.request.get( SITE + '/?liberonda_privacy_e2e_ajax=1' );
 		const list = ( await context.cookies() ).map( ( c ) => c.name ).sort();
 		await context.close();
 		return list;
 	};
 	expect( await names() ).toEqual( [ '_ga', 'e2e_hidden' ] );
-	php( `WPOG_Settings::update( 'general', array( 'server_cookies' => 1 ) ); return 1;` );
+	php( `Liberonda_Privacy_Settings::update( 'general', array( 'server_cookies' => 1 ) ); return 1;` );
 	expect( await names() ).toEqual( [ 'e2e_hidden' ] );
-	expect( php( 'return WPOG_Server_Cookies::notes();' ) ).toMatchObject( [ { name: '_ga', path: '/' } ] );
+	expect( php( 'return Liberonda_Privacy_Server_Cookies::notes();' ) ).toMatchObject( [ { name: '_ga', path: '/' } ] );
 
 	const context = await browser.newContext();
 	await context.route( ( u ) => u.hostname !== HOST, ( r ) => r.abort() );
 	const page = await context.newPage();
 	const errors = [];
 	page.on( 'pageerror', ( e ) => errors.push( e.message ) );
-	const beacon = () => page.waitForRequest( ( r ) => r.url().includes( '/wpog/v2/seen' ) );
+	const beacon = () => page.waitForRequest( ( r ) => r.url().includes( '/liberonda-privacy/v1/seen' ) );
 	const [ first ] = await Promise.all( [ beacon(), page.goto( SITE + '/e2e-scan-calm/' ) ] );
 	expect( first.postData() ).toBe( 'visit' );
 	const [ next ] = await Promise.all( [ beacon(), page.evaluate( () => { location.href = '/shop/'; } ) ] );
 	expect( next.postData() ).toBe( 'page' );
-	await expect.poll( () => php( 'return WPOG_Notice_Stats::summary();' ) ).toMatchObject( { shown: 2, visits: 1, enough: false } );
-	expect( ( await context.cookies() ).map( ( c ) => c.name ).filter( ( n ) => /wpog/.test( n ) ), 'counting stores nothing' ).toEqual( [] );
+	await expect.poll( () => php( 'return Liberonda_Privacy_Notice_Stats::summary();' ) ).toMatchObject( { shown: 2, visits: 1, enough: false } );
+	expect( ( await context.cookies() ).map( ( c ) => c.name ).filter( ( n ) => /liberonda-privacy/.test( n ) ), 'counting stores nothing' ).toEqual( [] );
 	expect( errors ).toEqual( [] );
 	await context.close();
 } );
 
 test( 'settings, evidence and numbers in the panel', async ( { browser } ) => {
-	php( `$wpdb->insert( WPOG_Notice_Stats::table(), array( 'day' => current_datetime()->modify( '-3 days' )->format( 'Y-m-d' ), 'event' => 'visit', 'n' => 5000 ) ); return 1;` );
+	php( `$wpdb->insert( Liberonda_Privacy_Notice_Stats::table(), array( 'day' => current_datetime()->modify( '-3 days' )->format( 'Y-m-d' ), 'event' => 'visit', 'n' => 5000 ) ); return 1;` );
 	const { context, tab } = await admin( browser, 'calm' );
 	const errors = [];
 	tab.on( 'pageerror', ( e ) => errors.push( e.message ) );
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-settings#advanced' );
-	await tab.locator( '.og-topic' ).last().getByRole( 'button' ).click();
-	await expect( tab.locator( '.og-report' ) ).toHaveValue( /WordPress: .*tables: /s );
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-settings#advanced' );
+	await tab.locator( '.lbp-ui-topic' ).last().getByRole( 'button' ).click();
+	await expect( tab.locator( '.lbp-ui-report' ) ).toHaveValue( /WordPress: .*tables: /s );
 	await shot( tab, 'settings-advanced' );
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-settings#general' );
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-settings#general' );
 	await tab.reload();
-	const roles = tab.locator( '.og-checks' );
+	const roles = tab.locator( '.lbp-ui-checks' );
 	await roles.locator( 'input' ).first().check( { force: true } );
-	await Promise.all( [ tab.waitForResponse( ( r ) => r.url().includes( '/settings/general' ) && r.ok() ), tab.click( '.og-savebar .og-btn--primary' ) ] );
+	await Promise.all( [ tab.waitForResponse( ( r ) => r.url().includes( '/settings/general' ) && r.ok() ), tab.click( '.lbp-ui-savebar .lbp-ui-btn--primary' ) ] );
 	await shot( tab, 'settings-general' );
-	await context.clearCookies( { name: 'wpog_consent' } );
+	await context.clearCookies( { name: 'liberonda_privacy_consent' } );
 	await tab.goto( SITE + '/e2e-scan-calm/' );
-	expect( await tab.evaluate( () => window.WPOG_CONFIG.auto ), 'the role of this person does not see the notice' ).toBe( false );
+	expect( await tab.evaluate( () => window.liberondaPrivacyConfig.auto ), 'the role of this person does not see the notice' ).toBe( false );
 
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-records' );
-	await tab.locator( '.og-page__actions .og-btn' ).click();
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-records' );
+	await tab.locator( '.lbp-ui-page__actions .lbp-ui-btn' ).click();
 	await shot( tab, 'evidence' );
-	const [ file ] = await Promise.all( [ tab.waitForEvent( 'download' ), tab.locator( '.og-btn--primary[href*="evidence"]' ).click() ] );
+	const [ file ] = await Promise.all( [ tab.waitForEvent( 'download' ), tab.locator( '.lbp-ui-btn--primary[href*="evidence"]' ).click() ] );
 	expect( file.suggestedFilename() ).toMatch( /^consent-evidence-.*\.zip$/ );
 	expect( await file.failure() ).toBe( null );
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog' );
-	await expect( tab.locator( '.og-o-answers dl' ) ).toBeVisible();
-	await tab.locator( '.og-o-choices' ).scrollIntoViewIfNeeded();
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy' );
+	await expect( tab.locator( '.lbp-ui-o-answers dl' ) ).toBeVisible();
+	await tab.locator( '.lbp-ui-o-choices' ).scrollIntoViewIfNeeded();
 	await shot( tab, 'overview' );
 	await tab.setViewportSize( { width: 390, height: 844 } );
 	await shot( tab, 'overview-phone' );
@@ -239,15 +239,15 @@ test( 'a button that is saving cannot be pressed again', async ( { browser } ) =
 		await new Promise( ( done ) => ( answer = done ) );
 		return route.fulfill( { json: { domains: [ { domain: 'one.example', active: 1 } ], snippet: '' } } );
 	} );
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-services#sites' );
-	await tab.locator( '.og-addrow input' ).fill( 'one.example' );
-	const add = tab.locator( '.og-addrow button[type="submit"]' );
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-services#sites' );
+	await tab.locator( '.lbp-ui-addrow input' ).fill( 'one.example' );
+	const add = tab.locator( '.lbp-ui-addrow button[type="submit"]' );
 	await add.click();
 	await expect.poll( () => asked ).toBe( 1 );
 	await expect( add ).toBeDisabled();
 	await expect( add ).toHaveAttribute( 'aria-busy', 'true' );
 	answer();
-	await expect( tab.locator( '.og-sites' ) ).toContainText( 'one.example' );
+	await expect( tab.locator( '.lbp-ui-sites' ) ).toContainText( 'one.example' );
 	expect( asked ).toBe( 1 );
 	await context.close();
 } );
@@ -274,14 +274,14 @@ test( 'a menu longer than the page scrolls alone, and a choice never moves the p
 			return window.scrollY;
 		} ) ).toBeGreaterThan( 300 );
 	};
-	await tab.goto( SITE + '/wp-admin/admin.php?page=wpog-design' );
-	await expect( tab.locator( '.og-ed' ) ).toBeVisible();
+	await tab.goto( SITE + '/wp-admin/admin.php?page=liberonda-privacy-design' );
+	await expect( tab.locator( '.lbp-ui-ed' ) ).toBeVisible();
 	await longMenu();
 	const before = await place();
 	await down();
 	expect( await place(), 'the editor stays where it was' ).toEqual( before );
 	await tab.evaluate( () => window.scrollTo( 0, 0 ) );
-	const choice = tab.locator( '.og-ed__panel .og-choice label' ).last();
+	const choice = tab.locator( '.lbp-ui-ed__panel .lbp-ui-choice label' ).last();
 	await choice.scrollIntoViewIfNeeded();
 	const y = await tab.evaluate( () => window.scrollY );
 	await choice.click();

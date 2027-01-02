@@ -1,5 +1,5 @@
 # Isolated development / test site. Start with tests/env/setup.sh
-name: wpog-test
+name: lbp-test
 services:
   db:
     image: mariadb:10.11
@@ -19,7 +19,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     ports:
-      - "127.0.0.1:${WPOG_PORT:-8093}:80"
+      - "127.0.0.1:${LIBERONDA_PRIVACY_PORT:-8093}:80"
     environment: &wpenv
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_USER: wp
@@ -33,7 +33,7 @@ services:
         define( 'WP_MEMORY_LIMIT', '512M' );
     volumes:
       - wp:/var/www/html
-      - ../..:/var/www/html/wp-content/plugins/opengdpr:ro
+      - ../..:/var/www/html/wp-content/plugins/liberonda-privacy:ro
   cli:
     image: wordpress:cli-php8.3
     user: "33:33"
@@ -41,13 +41,13 @@ services:
     environment: *wpenv
     volumes:
       - wp:/var/www/html
-      - ../..:/var/www/html/wp-content/plugins/opengdpr:ro
+      - ../..:/var/www/html/wp-content/plugins/liberonda-privacy:ro
     entrypoint: ["sleep", "infinity"]
   # Receives every e-mail of the site and never passes it on. Read them at http://localhost:8095
   mail:
     image: axllent/mailpit:v1.27
     ports:
-      - "127.0.0.1:${WPOG_MAIL_PORT:-8095}:8025"
+      - "127.0.0.1:${LIBERONDA_PRIVACY_MAIL_PORT:-8095}:8025"
     environment:
       MP_DISABLE_VERSION_CHECK: 'true'
       MP_MAX_MESSAGES: 1000

@@ -2,17 +2,17 @@
  * Live preview for the design editor. Receives unsaved settings from the admin
  * page and lets consent.js draw them; nothing is stored or sent.
  *
- * In:  { type: 'wpog:design', design?, texts?, view? }
+ * In:  { type: 'liberonda_privacy:design', design?, texts?, view? }
  *      view: banner | preferences | launcher | embed | checkbox
- * Out: { type: 'wpog:ready' }
+ * Out: { type: 'liberonda_privacy:ready' }
  */
 ( function () {
 	'use strict';
 
 	const D = document;
-	const P = window.WPOG_PREVIEW;
-	const C = window.WPOG_CONFIG;
-	if ( ! P || ! C || ! window.WPOG || ! window.WPOG.draw ) {
+	const P = window.liberondaPrivacyPreview;
+	const C = window.liberondaPrivacyConfig;
+	if ( ! P || ! C || ! window.liberondaPrivacy || ! window.liberondaPrivacy.draw ) {
 		return;
 	}
 
@@ -23,10 +23,10 @@
 		return out;
 	};
 
-	/** Same result as WPOG_Design::css(), from the same table. */
+	/** Same result as Liberonda_Privacy_Design::css(), from the same table. */
 	const css = ( d ) => {
-		const palette = ( colors, scheme ) => '--wpog-scheme:' + scheme + ';' + Object.keys( P.defaults.colors )
-			.map( ( k ) => '--wpog-' + k.replace( /_/g, '-' ) + ':' + colors[ k ] + ';' ).join( '' );
+		const palette = ( colors, scheme ) => '--lbp-scheme:' + scheme + ';' + Object.keys( P.defaults.colors )
+			.map( ( k ) => '--lbp-' + k.replace( /_/g, '-' ) + ':' + colors[ k ] + ';' ).join( '' );
 		let rest = '';
 		Object.keys( P.tokens ).forEach( ( name ) => {
 			const [ path, rule ] = P.tokens[ name ];
@@ -41,7 +41,7 @@
 				v += rule;
 			}
 			if ( v ) {
-				rest += '--wpog-' + name + ':' + v + ';';
+				rest += '--lbp-' + name + ':' + v + ';';
 			}
 		} );
 		const dark = palette( d.colors_dark, 'dark' );
@@ -60,10 +60,10 @@
 		if ( 'embed' === view ) {
 			const s = C.services.find( ( i ) => 'functional' === i.category ) || C.services.find( ( i ) => 'necessary' !== i.category );
 			const box = D.createElement( 'div' );
-			box.className = 'wpog-embed';
-			box.setAttribute( 'data-wpog-category', s ? s.category : 'marketing' );
+			box.className = 'lbp-embed';
+			box.setAttribute( 'data-lbp-category', s ? s.category : 'marketing' );
 			if ( s ) {
-				box.setAttribute( 'data-wpog-service', s.slug );
+				box.setAttribute( 'data-lbp-service', s.slug );
 			}
 			const size = D.createElement( 'div' );
 			size.style.aspectRatio = '16/9';
@@ -73,7 +73,7 @@
 			// Markup rendered by the server for this page.
 			inner.innerHTML = P.form;
 			const c = design.checkbox;
-			inner.querySelectorAll( '.wpog-consents' ).forEach( ( e ) => ( e.className = 'wpog-consents wpog-consents--' + c.style + ' wpog-consents--box-' + c.box ) );
+			inner.querySelectorAll( '.lbp-consents' ).forEach( ( e ) => ( e.className = 'lbp-consents lbp-consents--' + c.style + ' lbp-consents--box-' + c.box ) );
 		}
 		stage.replaceChildren( inner );
 	};
@@ -98,7 +98,7 @@
 		} else {
 			stage.replaceChildren();
 		}
-		window.WPOG.draw( { texts: state.texts, design: d, customCss: custom.textContent }, state.view );
+		window.liberondaPrivacy.draw( { texts: state.texts, design: d, customCss: custom.textContent }, state.view );
 	};
 
 	const start = () => {
@@ -106,12 +106,12 @@
 		D.body.append( stage );
 		render( {} );
 		if ( window.parent !== window ) {
-			window.parent.postMessage( { type: 'wpog:ready' }, location.origin );
+			window.parent.postMessage( { type: 'liberonda_privacy:ready' }, location.origin );
 		}
 	};
 
 	window.addEventListener( 'message', ( e ) => {
-		if ( e.origin === location.origin && e.data && 'wpog:design' === e.data.type ) {
+		if ( e.origin === location.origin && e.data && 'liberonda_privacy:design' === e.data.type ) {
 			render( e.data );
 		}
 	} );

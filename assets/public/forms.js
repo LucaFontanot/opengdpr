@@ -6,14 +6,14 @@
 	'use strict';
 
 	const D = document;
-	const BOX = 'input.wpog-consent__input';
-	const DOCS = window.WPOG_DOCS || { urls: {} };
+	const BOX = 'input.lbp-consent__input';
+	const DOCS = window.liberondaPrivacyDocs || { urls: {} };
 
 	/* ---------- Messages ---------- */
 
 	const mark = ( input, bad ) => {
-		const row = input.closest( '.wpog-consent' );
-		const error = row && row.querySelector( '.wpog-consent__error' );
+		const row = input.closest( '.lbp-consent' );
+		const error = row && row.querySelector( '.lbp-consent__error' );
 		if ( error ) {
 			error.hidden = ! bad;
 			input.setAttribute( 'aria-invalid', String( bad ) );
@@ -69,7 +69,7 @@
 				}
 			} );
 			if ( node.id ) {
-				out.id = 'wpog-doc-' + node.id;
+				out.id = 'lbp-doc-' + node.id;
 			}
 		}
 		if ( 'A' === tag && node.hasAttribute( 'href' ) ) {
@@ -78,8 +78,8 @@
 			try {
 				url = new URL( href, base );
 			} catch ( e ) {}
-			if ( '#' === href[ 0 ] && href.length > 1 && '#wpog-settings' !== href ) {
-				out.href = '#wpog-doc-' + href.slice( 1 );
+			if ( '#' === href[ 0 ] && href.length > 1 && '#lbp-settings' !== href ) {
+				out.href = '#lbp-doc-' + href.slice( 1 );
 			} else if ( url && [ 'http:', 'https:', 'mailto:', 'tel:' ].includes( url.protocol ) ) {
 				out.href = url.href;
 				out.target = '_blank';
@@ -110,7 +110,7 @@
 			throw new Error( 'document' );
 		}
 		const page = new DOMParser().parseFromString( await r.text(), 'text/html' );
-		const found = [ '.wpog-doc', '.wp-block-post-content', '.entry-content', 'article', 'main' ]
+		const found = [ '.lbp-doc', '.wp-block-post-content', '.entry-content', 'article', 'main' ]
 			.map( ( s ) => page.querySelector( s ) ).find( ( e ) => e && e.textContent.trim() );
 		if ( ! found ) {
 			throw new Error( 'document' );
@@ -121,7 +121,7 @@
 
 	const el = ( tag, cls, text ) => {
 		const e = D.createElement( tag );
-		e.className = 'wpog-doc' + cls;
+		e.className = 'lbp-doc' + cls;
 		e.textContent = text || '';
 		return e;
 	};
@@ -134,7 +134,7 @@
 		const body = el( 'div', '__body', DOCS.loading );
 		const foot = el( 'div', '__foot' );
 		const open = el( 'a', '__open', DOCS.open );
-		title.id = 'wpog-doc-title';
+		title.id = 'lbp-doc-title';
 		box.setAttribute( 'aria-labelledby', title.id );
 		close.type = 'button';
 		body.tabIndex = 0;
@@ -149,7 +149,7 @@
 		close.addEventListener( 'click', () => box.close() );
 		box.addEventListener( 'close', () => box.remove() );
 		box.addEventListener( 'click', ( e ) => {
-			const link = e.target.closest( 'a[href^="#wpog-doc-"]' );
+			const link = e.target.closest( 'a[href^="#lbp-doc-"]' );
 			if ( link ) {
 				// Keep the page's address and scroll inside the window.
 				e.preventDefault();
@@ -174,11 +174,11 @@
 	};
 
 	D.addEventListener( 'click', ( e ) => {
-		const a = e.target.closest && e.target.closest( '.wpog-consent a[data-wpog-doc]' );
+		const a = e.target.closest && e.target.closest( '.lbp-consent a[data-lbp-doc]' );
 		if ( ! a || e.ctrlKey || e.metaKey || e.shiftKey || ! window.HTMLDialogElement ) {
 			return;
 		}
-		const url = address( a.getAttribute( 'data-wpog-doc' ) );
+		const url = address( a.getAttribute( 'data-lbp-doc' ) );
 		if ( url ) {
 			e.preventDefault();
 			show( url, a.textContent );

@@ -13,7 +13,7 @@ import { readFileSync, statSync, writeFileSync, existsSync } from 'node:fs';
 
 const SOURCE = 'https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json';
 const TARGET = new URL( '../includes/services/cookies.json', import.meta.url );
-// Keep in step with WPOG_Cookie_Database::EXTRA.
+// Keep in step with Liberonda_Privacy_Cookie_Database::EXTRA.
 const EXTRA = 'local-';
 const FIELDS = [ 'id', 'category', 'cookie', 'description', 'retentionPeriod', 'dataController', 'privacyLink', 'wildcardMatch' ];
 

@@ -8,30 +8,30 @@
 
 	function start() {
 		// After a submission, take keyboard and screen-reader users to the result.
-		var target = document.querySelector( '.wpog-rq [data-wpog-focus]' );
+		var target = document.querySelector( '.lbp-rq [data-lbp-focus]' );
 		if ( target ) {
 			target.focus();
 		}
 
-		each( '[data-wpog-print]', function ( button ) {
+		each( '[data-lbp-print]', function ( button ) {
 			button.hidden = false;
 			button.addEventListener( 'click', function () {
 				window.print();
 			} );
 		} );
 
-		each( '[data-wpog-cookies]', function ( button ) {
-			if ( window.WPOG && window.WPOG.open ) {
+		each( '[data-lbp-cookies]', function ( button ) {
+			if ( window.liberondaPrivacy && window.liberondaPrivacy.open ) {
 				button.hidden = false;
 				button.addEventListener( 'click', function () {
-					window.WPOG.open();
+					window.liberondaPrivacy.open();
 				} );
 			} else {
-				button.closest( '.wpog-rq__section' ).hidden = true;
+				button.closest( '.lbp-rq__section' ).hidden = true;
 			}
 		} );
 
-		each( '.wpog-rq form[method="post"]', function ( form ) {
+		each( '.lbp-rq form[method="post"]', function ( form ) {
 			form.addEventListener( 'submit', function () {
 				var button = form.querySelector( 'button[type="submit"]' );
 				if ( button ) {
@@ -41,12 +41,12 @@
 		} );
 		// Pages restored by the Back button keep the state they had when they were left.
 		window.addEventListener( 'pageshow', function () {
-			each( '.wpog-rq [aria-busy]', function ( button ) {
+			each( '.lbp-rq [aria-busy]', function ( button ) {
 				button.removeAttribute( 'aria-busy' );
 			} );
 		} );
 
-		each( '.wpog-rq__list input[type="number"]', function ( number ) {
+		each( '.lbp-rq__list input[type="number"]', function ( number ) {
 			var box = number.closest( 'li' ).querySelector( 'input[type="checkbox"]' );
 			var sync = function () {
 				number.disabled = ! box.checked;
@@ -55,12 +55,12 @@
 			sync();
 		} );
 
-		each( 'form[data-wpog-consents]', consents );
+		each( 'form[data-lbp-consents]', consents );
 	}
 
 	/** Save each switch as soon as it changes; the button is only for pages without scripts. */
 	function consents( form ) {
-		var live = form.querySelector( '.wpog-rq__live' );
+		var live = form.querySelector( '.lbp-rq__live' );
 		form.querySelector( 'button[type="submit"]' ).hidden = true;
 
 		function say( text, wrong ) {
@@ -70,13 +70,13 @@
 
 		form.addEventListener( 'change', function ( event ) {
 			var box = event.target;
-			var id = box.getAttribute( 'data-wpog-consent' );
+			var id = box.getAttribute( 'data-lbp-consent' );
 			if ( ! id ) {
 				return;
 			}
 			var given = box.checked;
 			box.disabled = true;
-			fetch( form.getAttribute( 'data-wpog-consents' ), {
+			fetch( form.getAttribute( 'data-lbp-consents' ), {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': form.getAttribute( 'data-nonce' ) },
@@ -87,7 +87,7 @@
 				}
 				return response.json();
 			} ).then( function ( data ) {
-				box.closest( 'li' ).querySelector( '[data-wpog-state]' ).textContent = data.state;
+				box.closest( 'li' ).querySelector( '[data-lbp-state]' ).textContent = data.state;
 				say( data.message );
 			} ).catch( function () {
 				box.checked = ! given;

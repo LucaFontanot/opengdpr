@@ -13,7 +13,7 @@
 ( function ( w, d ) {
 	'use strict';
 
-	var P = w.WPOG_PROBE;
+	var P = w.liberondaPrivacyProbe;
 	if ( w.parent === w || ! P ) {
 		return;
 	}
@@ -76,9 +76,9 @@
 
 	/* ───────── Cookies ───────── */
 
-	var OWN = 'wpog_consent';
+	var OWN = 'liberonda_privacy_consent';
 	var jar = Object.getOwnPropertyDescriptor( Document.prototype, 'cookie' );
-	var fake = 'refused' === P.mode && 0 === w.name.indexOf( 'wpog:' ) ? w.name.slice( 5 ) : '';
+	var fake = 'refused' === P.mode && 0 === w.name.indexOf( 'liberonda-privacy:' ) ? w.name.slice( 5 ) : '';
 
 	function names() {
 		return jar.get.call( d ).split( ';' ).map( function ( c ) {
@@ -201,10 +201,10 @@
 	if ( ! scan ) {
 		// The register of choices is for visitors.
 		var ours = function ( url ) {
-			var to = w.WPOG_CONFIG && w.WPOG_CONFIG.endpoint;
+			var to = w.liberondaPrivacyConfig && w.liberondaPrivacyConfig.endpoint;
 			try {
 				url = new URL( url && url.url ? url.url : url, d.baseURI ).href;
-				return /wpog(\/|%2F)v\d/i.test( url ) || ( to && url === new URL( to, d.baseURI ).href );
+				return /liberonda-privacy(\/|%2F)v\d/i.test( url ) || ( to && url === new URL( to, d.baseURI ).href );
 			} catch ( e ) {
 				return false;
 			}
@@ -248,8 +248,8 @@
 
 	/** Can a visitor see the notice, or does something cover or hide it? */
 	function notice() {
-		var c = w.WPOG_CONFIG;
-		var host = d.querySelector( 'wpog-ui' );
+		var c = w.liberondaPrivacyConfig;
+		var host = d.querySelector( 'lbp-ui' );
 		var box = host && host.shadowRoot && host.shadowRoot.querySelector( 'dialog[open]' );
 		var r = box && box.getBoundingClientRect();
 		var seen = !! ( r && r.width && r.height );
@@ -261,7 +261,7 @@
 			expected: !! ( c && c.auto && ( c.services || [] ).some( function ( s ) {
 				return 'necessary' !== s.category;
 			} ) ),
-			ran: !! w.WPOG,
+			ran: !! w.liberondaPrivacy,
 			shown: seen,
 		};
 	}
@@ -274,7 +274,7 @@
 		}
 	}
 
-	var out = { type: scan ? 'wpog-scan' : 'wpog-first', token: P.token, url: P.url, mode: P.mode || 'scan' };
+	var out = { type: scan ? 'lbp-scan' : 'lbp-first', token: P.token, url: P.url, mode: P.mode || 'scan' };
 
 	function send() {
 		var count = Object.keys( found ).length;
@@ -313,11 +313,11 @@
 			} );
 		} );
 		LIMIT = Date.now() - started + 6000;
-		if ( w.WPOG && w.WPOG.set ) {
+		if ( w.liberondaPrivacy && w.liberondaPrivacy.set ) {
 			// Refusing also deletes known cookies: those of the administrator must stay.
 			quiet = true;
 			try {
-				w.WPOG.set( { functional: false, analytics: false, marketing: false }, 'reject_all' );
+				w.liberondaPrivacy.set( { functional: false, analytics: false, marketing: false }, 'reject_all' );
 			} catch ( e ) {}
 			quiet = false;
 		}

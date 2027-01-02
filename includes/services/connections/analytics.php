@@ -17,8 +17,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Measurement ID', 'opengdpr' ),
-				'help'    => __( 'In Google Analytics open Admin, then Data streams, and choose your site.', 'opengdpr' ),
+				'label'   => __( 'Measurement ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Google Analytics open Admin, then Data streams, and choose your site.', 'liberonda-privacy' ),
 				'example' => 'G-AB12CD34EF',
 				'pattern' => 'G-[A-Z0-9]{4,20}',
 				'find'    => '\b(G-[A-Z0-9]{4,20})\b',
@@ -28,22 +28,22 @@ return array(
 		'code'   => '<script async src="https://www.googletagmanager.com/gtm.js?id={id}"></script><script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag(\'js\', new Date());</script>',
 		'place'  => 'head',
 		'link'   => 'https://support.google.com/analytics/answer/9539598',
-		'note'   => __( 'Leave this out if your Tag Manager container already loads Google Analytics, or visits are counted twice.', 'opengdpr' ),
+		'note'   => __( 'Leave this out if your Tag Manager container already loads Google Analytics, or visits are counted twice.', 'liberonda-privacy' ),
 	),
 	'google-tag-manager' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Container ID', 'opengdpr' ),
-				'help'    => __( 'In Tag Manager you find it at the top of the workspace, next to the name of the container.', 'opengdpr' ),
+				'label'   => __( 'Container ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Tag Manager you find it at the top of the workspace, next to the name of the container.', 'liberonda-privacy' ),
 				'example' => 'GTM-AB12CDE3',
 				'pattern' => 'GTM-[A-Z0-9]{4,12}',
 				'find'    => '\b(GTM-[A-Z0-9]{4,12})\b',
 				'case'    => 'upper',
 			),
 			'server' => array(
-				'label'    => __( 'Your tagging server', 'opengdpr' ),
-				'help'     => __( 'Only if you use server-side tagging: the address of your own server, without https://.', 'opengdpr' ),
+				'label'    => __( 'Your tagging server', 'liberonda-privacy' ),
+				'help'     => __( 'Only if you use server-side tagging: the address of your own server, without https://.', 'liberonda-privacy' ),
 				'example'  => 'tags.example.com',
 				'pattern'  => '(?:[a-z0-9-]+\.)+[a-z0-9-]+(?::\d{1,5})?(?:/[A-Za-z0-9._\~/-]*)?',
 				'case'    => 'host',
@@ -56,14 +56,14 @@ return array(
 		},
 		'place'  => 'head',
 		'link'   => 'https://support.google.com/tagmanager/answer/14847097',
-		'note'   => __( 'The tags inside the container must respect Google’s consent signals: check the consent settings of each tag in Tag Manager.', 'opengdpr' ),
+		'note'   => __( 'The tags inside the container must respect Google’s consent signals: check the consent settings of each tag in Tag Manager.', 'liberonda-privacy' ),
 	),
 	'microsoft-clarity' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Project ID', 'opengdpr' ),
-				'help'    => __( 'In Clarity open your project, then Settings and Overview.', 'opengdpr' ),
+				'label'   => __( 'Project ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Clarity open your project, then Settings and Overview.', 'liberonda-privacy' ),
 				'example' => 'ab12cd34ef',
 				'pattern' => '[a-z0-9]{8,14}',
 				'find'    => '"script"\s*,\s*"([a-z0-9]{8,14})"',
@@ -80,7 +80,7 @@ return array(
 			(function(g){
 			var c=g&&g.choice();
 			window.clarity('consentv2', { ad_Storage: c&&c.categories&&c.categories.marketing===true?"granted":"denied", analytics_Storage: "granted" });
-			})(window.WPOG_GATE);
+			})(window.liberondaPrivacyGate);
 			</script>
 			CODE,
 		'place'  => 'head',
@@ -90,8 +90,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Hotjar open the list of your sites: the number is next to the name of the site.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Hotjar open the list of your sites: the number is next to the name of the site.', 'liberonda-privacy' ),
 				'example' => '1234567',
 				'pattern' => '\d{2,10}',
 				'find'    => '(?:hjid\s*:\s*|hotjar-)(\d{2,10})',
@@ -111,14 +111,14 @@ return array(
 			CODE,
 		'place'  => 'head',
 		'link'   => 'https://help.hotjar.com/hc/en-us/articles/36819972345105',
-		'note'   => __( 'Hotjar no longer accepts new accounts and moves its customers to Contentsquare. For a new account choose Contentsquare.', 'opengdpr' ),
+		'note'   => __( 'Hotjar no longer accepts new accounts and moves its customers to Contentsquare. For a new account choose Contentsquare.', 'liberonda-privacy' ),
 	),
 	'contentsquare' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Tag ID', 'opengdpr' ),
-				'help'    => __( 'It is in the code that Contentsquare gives you, after “uxa/”.', 'opengdpr' ),
+				'label'   => __( 'Tag ID', 'liberonda-privacy' ),
+				'help'    => __( 'It is in the code that Contentsquare gives you, after “uxa/”.', 'liberonda-privacy' ),
 				'example' => '1a2b3c4d5e6f7',
 				'pattern' => '[A-Za-z0-9]{8,20}',
 				'find'    => 'contentsquare\.net/uxa/([A-Za-z0-9]{8,20})\.js',
@@ -136,16 +136,16 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'server' => array(
-				'label'   => __( 'Address of Matomo', 'opengdpr' ),
-				'help'    => __( 'The address where you open Matomo, without https://.', 'opengdpr' ),
+				'label'   => __( 'Address of Matomo', 'liberonda-privacy' ),
+				'help'    => __( 'The address where you open Matomo, without https://.', 'liberonda-privacy' ),
 				'example' => 'stats.example.com',
 				'pattern' => '(?:[a-z0-9-]+\.)+[a-z0-9-]+(?::\d{1,5})?(?:/[A-Za-z0-9._\~/-]*)?',
 				'case'    => 'host',
 				'find'    => 'var u\s*=\s*["\'](?:https?:)?//([^"\'\s]+?)/?["\']',
 			),
 			'site' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Matomo open Administration, then Websites and Manage. The ID is next to the name of the site.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Matomo open Administration, then Websites and Manage. The ID is next to the name of the site.', 'liberonda-privacy' ),
 				'example' => '1',
 				'pattern' => '\d{1,9}',
 				'find'    => 'setSiteId["\']\s*,\s*["\']?(\d{1,9})',
@@ -177,16 +177,16 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'server' => array(
-				'label'   => __( 'Address of your account', 'opengdpr' ),
-				'help'    => __( 'The address where you open Matomo, without https://.', 'opengdpr' ),
+				'label'   => __( 'Address of your account', 'liberonda-privacy' ),
+				'help'    => __( 'The address where you open Matomo, without https://.', 'liberonda-privacy' ),
 				'example' => 'example.matomo.cloud',
 				'pattern' => '[a-z0-9-]{1,63}\.matomo\.cloud',
 				'find'    => '//([a-z0-9-]{1,63}\.matomo\.cloud)',
 				'case'    => 'lower',
 			),
 			'site' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Matomo open Administration, then Websites and Manage. The ID is next to the name of the site.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Matomo open Administration, then Websites and Manage. The ID is next to the name of the site.', 'liberonda-privacy' ),
 				'example' => '1',
 				'pattern' => '\d{1,9}',
 				'find'    => 'setSiteId["\']\s*,\s*["\']?(\d{1,9})',
@@ -215,8 +215,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Script ID', 'opengdpr' ),
-				'help'    => __( 'In Plausible open the settings of the site, then Site installation. The ID is in the address of the script and starts with “pa-”.', 'opengdpr' ),
+				'label'   => __( 'Script ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Plausible open the settings of the site, then Site installation. The ID is in the address of the script and starts with “pa-”.', 'liberonda-privacy' ),
 				'example' => 'pa-AbCd1234EfGh',
 				'pattern' => 'pa-[A-Za-z0-9_-]{4,60}',
 				'find'    => '/js/(pa-[A-Za-z0-9_-]{4,60})\.js',
@@ -230,8 +230,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Fathom open Settings, then Sites. The ID is next to the name of the site.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Fathom open Settings, then Sites. The ID is next to the name of the site.', 'liberonda-privacy' ),
 				'example' => 'ABCDEFGH',
 				'pattern' => '[A-Z0-9]{5,12}',
 				'find'    => 'data-site=["\']([A-Za-z0-9]{5,12})["\']',
@@ -246,8 +246,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'token' => array(
-				'label'   => __( 'Site token', 'opengdpr' ),
-				'help'    => __( 'In Cloudflare open Web Analytics, then Manage site. The token is in the code shown there.', 'opengdpr' ),
+				'label'   => __( 'Site token', 'liberonda-privacy' ),
+				'help'    => __( 'In Cloudflare open Web Analytics, then Manage site. The token is in the code shown there.', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef',
 				'pattern' => '[a-f0-9]{32}',
 				'find'    => 'token["\'\s:=]{1,6}([a-f0-9]{32})',
@@ -257,22 +257,22 @@ return array(
 		'code'   => '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "{token}"}\'></script>',
 		'place'  => 'footer',
 		'link'   => 'https://developers.cloudflare.com/web-analytics/get-started/',
-		'note'   => __( 'If Cloudflare adds this code to your pages by itself, turn that off in Cloudflare, or visits are counted before consent.', 'opengdpr' ),
+		'note'   => __( 'If Cloudflare adds this code to your pages by itself, turn that off in Cloudflare, or visits are counted before consent.', 'liberonda-privacy' ),
 	),
 	'piwik-pro' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'server' => array(
-				'label'   => __( 'Address of your account', 'opengdpr' ),
-				'help'    => __( 'The address where you sign in to Piwik PRO, without https://.', 'opengdpr' ),
+				'label'   => __( 'Address of your account', 'liberonda-privacy' ),
+				'help'    => __( 'The address where you sign in to Piwik PRO, without https://.', 'liberonda-privacy' ),
 				'example' => 'example.piwik.pro',
 				'pattern' => '(?:[a-z0-9-]+\.)+[a-z0-9-]+',
 				'find'    => '["\']https?://([a-z0-9.-]+\.piwik\.pro)',
 				'case'    => 'lower',
 			),
 			'site' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Piwik PRO open Administration, then Sites & apps. The ID is under the name of the site.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Piwik PRO open Administration, then Sites & apps. The ID is under the name of the site.', 'liberonda-privacy' ),
 				'example' => '01234567-89ab-cdef-0123-456789abcdef',
 				'pattern' => '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',
 				'find'    => '([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})',
@@ -301,14 +301,14 @@ return array(
 			CODE,
 		'place'  => 'head',
 		'link'   => 'https://help.piwik.pro/support/getting-started/no-piwik-pro-tag-manager-install-a-tracking-code/',
-		'note'   => __( 'This measures visits only. Tags set up in Piwik PRO Tag Manager are not loaded.', 'opengdpr' ),
+		'note'   => __( 'This measures visits only. Tags set up in Piwik PRO Tag Manager are not loaded.', 'liberonda-privacy' ),
 	),
 	'shinystat' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Tracking ID', 'opengdpr' ),
-				'help'    => __( 'It is the value after “USER=” in the code that ShinyStat gives you.', 'opengdpr' ),
+				'label'   => __( 'Tracking ID', 'liberonda-privacy' ),
+				'help'    => __( 'It is the value after “USER=” in the code that ShinyStat gives you.', 'liberonda-privacy' ),
 				'example' => 'example',
 				'pattern' => '[A-Za-z0-9_-]{2,60}',
 				'find'    => 'USER=([A-Za-z0-9_-]{2,60})',
@@ -322,15 +322,15 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'project' => array(
-				'label'   => __( 'Project ID', 'opengdpr' ),
-				'help'    => __( 'In Statcounter open the settings of the project. You find it at the bottom.', 'opengdpr' ),
+				'label'   => __( 'Project ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Statcounter open the settings of the project. You find it at the bottom.', 'liberonda-privacy' ),
 				'example' => '1234567',
 				'pattern' => '\d{4,12}',
 				'find'    => 'sc_project\s*=\s*(\d{4,12})',
 			),
 			'security' => array(
-				'label'   => __( 'Security code', 'opengdpr' ),
-				'help'    => __( 'It is next to the project ID.', 'opengdpr' ),
+				'label'   => __( 'Security code', 'liberonda-privacy' ),
+				'help'    => __( 'It is next to the project ID.', 'liberonda-privacy' ),
 				'example' => 'ab12cd34',
 				'pattern' => '[A-Za-z0-9]{4,20}',
 				'find'    => 'sc_security\s*=\s*["\']([A-Za-z0-9]{4,20})',
@@ -344,8 +344,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Tag number', 'opengdpr' ),
-				'help'    => __( 'In Yandex Metrica it is next to the name of the site.', 'opengdpr' ),
+				'label'   => __( 'Tag number', 'liberonda-privacy' ),
+				'help'    => __( 'In Yandex Metrica it is next to the name of the site.', 'liberonda-privacy' ),
 				'example' => '12345678',
 				'pattern' => '\d{4,12}',
 				'find'    => 'ym\(\s*(\d{4,12})',
@@ -366,18 +366,18 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Project token', 'opengdpr' ),
-				'help'    => __( 'In Mixpanel open the project settings. The token is under Access keys.', 'opengdpr' ),
+				'label'   => __( 'Project token', 'liberonda-privacy' ),
+				'help'    => __( 'In Mixpanel open the project settings. The token is under Access keys.', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef',
 				'pattern' => '[a-f0-9]{32}',
 				'find'    => 'mixpanel\.init\(\s*["\']([a-f0-9]{32})',
 				'case'    => 'lower',
 			),
 			'region' => array(
-				'label'   => __( 'Data region', 'opengdpr' ),
-				'help'    => __( 'Choose where your project keeps its data.', 'opengdpr' ),
+				'label'   => __( 'Data region', 'liberonda-privacy' ),
+				'help'    => __( 'Choose where your project keeps its data.', 'liberonda-privacy' ),
 				'find'    => array( 'eu' => 'api-eu\.mixpanel', 'in' => 'api-in\.mixpanel' ),
-				'options' => array( 'us' => __( 'United States', 'opengdpr' ), 'eu' => __( 'European Union', 'opengdpr' ), 'in' => __( 'India', 'opengdpr' ) ),
+				'options' => array( 'us' => __( 'United States', 'liberonda-privacy' ), 'eu' => __( 'European Union', 'liberonda-privacy' ), 'in' => __( 'India', 'liberonda-privacy' ) ),
 				'default' => 'us',
 			),
 		),
@@ -399,18 +399,18 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'API key', 'opengdpr' ),
-				'help'    => __( 'In Amplitude open Settings, then Projects, and choose your project.', 'opengdpr' ),
+				'label'   => __( 'API key', 'liberonda-privacy' ),
+				'help'    => __( 'In Amplitude open Settings, then Projects, and choose your project.', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef',
 				'pattern' => '[a-f0-9]{32}',
 				'find'    => 'amplitude\.init(?:All)?\(\s*["\']([a-f0-9]{32})',
 				'case'    => 'lower',
 			),
 			'region' => array(
-				'label'   => __( 'Data region', 'opengdpr' ),
-				'help'    => __( 'Choose where your project keeps its data.', 'opengdpr' ),
+				'label'   => __( 'Data region', 'liberonda-privacy' ),
+				'help'    => __( 'Choose where your project keeps its data.', 'liberonda-privacy' ),
 				'find'    => array( 'eu' => 'serverZone["\']?\s*:\s*["\']EU|\.eu\.amplitude' ),
-				'options' => array( 'us' => __( 'United States', 'opengdpr' ), 'eu' => __( 'European Union', 'opengdpr' ) ),
+				'options' => array( 'us' => __( 'United States', 'liberonda-privacy' ), 'eu' => __( 'European Union', 'liberonda-privacy' ) ),
 				'default' => 'us',
 			),
 		),
@@ -432,17 +432,17 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Org ID', 'opengdpr' ),
-				'help'    => __( 'In Fullstory open any page: the ID is in the address, after “/ui/”.', 'opengdpr' ),
+				'label'   => __( 'Org ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Fullstory open any page: the ID is in the address, after “/ui/”.', 'liberonda-privacy' ),
 				'example' => '18PNWR',
 				'pattern' => '[A-Za-z0-9-]{3,30}',
 				'find'    => '(?:_fs_org["\'\]\s]{0,4}=\s*|["\']FS["\']\s*,\s*)["\']([A-Za-z0-9-]{3,30})["\']',
 			),
 			'region' => array(
-				'label'   => __( 'Data region', 'opengdpr' ),
-				'help'    => __( 'Choose European Union if you sign in at app.eu1.fullstory.com.', 'opengdpr' ),
+				'label'   => __( 'Data region', 'liberonda-privacy' ),
+				'help'    => __( 'Choose European Union if you sign in at app.eu1.fullstory.com.', 'liberonda-privacy' ),
 				'find'    => array( 'eu' => '\beu1\.fullstory' ),
-				'options' => array( 'us' => __( 'United States', 'opengdpr' ), 'eu' => __( 'European Union', 'opengdpr' ) ),
+				'options' => array( 'us' => __( 'United States', 'liberonda-privacy' ), 'eu' => __( 'European Union', 'liberonda-privacy' ) ),
 				'default' => 'us',
 			),
 		),
@@ -477,8 +477,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Website ID', 'opengdpr' ),
-				'help'    => __( 'In the list of your websites click the “</>” icon. The ID is in the code, after “projects/”.', 'opengdpr' ),
+				'label'   => __( 'Website ID', 'liberonda-privacy' ),
+				'help'    => __( 'In the list of your websites click the “</>” icon. The ID is in the code, after “projects/”.', 'liberonda-privacy' ),
 				'example' => '01234567-89ab-cdef-0123-456789abcdef',
 				'pattern' => '[a-f0-9]{8}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{12}',
 				'find'    => 'mouseflow\.com/projects/([a-f0-9-]{32,36})',
@@ -503,8 +503,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account number', 'opengdpr' ),
-				'help'    => __( 'In Crazy Egg open Account, then Setup. The eight digits are in the address of the script.', 'opengdpr' ),
+				'label'   => __( 'Account number', 'liberonda-privacy' ),
+				'help'    => __( 'In Crazy Egg open Account, then Setup. The eight digits are in the address of the script.', 'liberonda-privacy' ),
 				'example' => '0012/3456',
 				'pattern' => '\d{4}/?\d{4}',
 				'find'    => 'crazyegg\.com/pages/scripts/(\d{4}/\d{4})\.js',
@@ -521,8 +521,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Lucky Orange open Settings, then Tracking code. The ID is after “site-id=”.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Lucky Orange open Settings, then Tracking code. The ID is after “site-id=”.', 'liberonda-privacy' ),
 				'example' => 'ab12cd34',
 				'pattern' => '[A-Za-z0-9]{4,40}',
 				'find'    => 'site-id=([A-Za-z0-9]{4,40})',
@@ -536,8 +536,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account ID', 'opengdpr' ),
-				'help'    => __( 'In VWO, now called Wingify, it is in the code of the site, after “account_id”.', 'opengdpr' ),
+				'label'   => __( 'Account ID', 'liberonda-privacy' ),
+				'help'    => __( 'In VWO, now called Wingify, it is in the code of the site, after “account_id”.', 'liberonda-privacy' ),
 				'example' => '123456',
 				'pattern' => '\d{2,10}',
 				'find'    => '(?:account_id\s*=\s*|document,i=)(\d{2,10})',
@@ -550,14 +550,14 @@ return array(
 			CODE,
 		'place'  => 'head',
 		'link'   => 'https://help.wingify.com/hc/en-us/articles/58793814901913-Configure-the-Wingify-SmartCode-for-Your-Website',
-		'note'   => __( 'The page can stay hidden for up to two seconds, so that visitors do not see the original version first.', 'opengdpr' ),
+		'note'   => __( 'The page can stay hidden for up to two seconds, so that visitors do not see the original version first.', 'liberonda-privacy' ),
 	),
 	'optimizely' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Project ID', 'opengdpr' ),
-				'help'    => __( 'In Optimizely open Settings, then Implementation. It is the number in the address of the script.', 'opengdpr' ),
+				'label'   => __( 'Project ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Optimizely open Settings, then Implementation. It is the number in the address of the script.', 'liberonda-privacy' ),
 				'example' => '12345678',
 				'pattern' => '\d{6,20}',
 				'find'    => 'optimizely\.com/js/(\d{6,20})',
@@ -571,8 +571,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Tag ID', 'opengdpr' ),
-				'help'    => __( 'It is in the code that AB Tasty gives you, after “try.abtasty.com/”.', 'opengdpr' ),
+				'label'   => __( 'Tag ID', 'liberonda-privacy' ),
+				'help'    => __( 'It is in the code that AB Tasty gives you, after “try.abtasty.com/”.', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef',
 				'pattern' => '[a-f0-9]{32}',
 				'find'    => 'abtasty\.com/([a-f0-9]{32})',
@@ -595,8 +595,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Write key', 'opengdpr' ),
-				'help'    => __( 'In Segment open Connections, then Sources, choose the website and open Settings, then API keys.', 'opengdpr' ),
+				'label'   => __( 'Write key', 'liberonda-privacy' ),
+				'help'    => __( 'In Segment open Connections, then Sources, choose the website and open Settings, then API keys.', 'liberonda-privacy' ),
 				'example' => 'AbCdEf0123456789AbCdEf0123456789',
 				'pattern' => '[A-Za-z0-9]{20,64}',
 				'find'    => '(?:_writeKey\s*=\s*|analytics\.load\(\s*)["\']([A-Za-z0-9]{20,64})',
@@ -612,24 +612,24 @@ return array(
 			CODE,
 		'place'  => 'head',
 		'link'   => 'https://www.twilio.com/docs/segment/connections/sources/catalog/libraries/website/javascript/quickstart',
-		'note'   => __( 'Segment passes the data on to the tools you connect to it. Add those tools to your list of services too.', 'opengdpr' ),
+		'note'   => __( 'Segment passes the data on to the tools you connect to it. Add those tools to your list of services too.', 'liberonda-privacy' ),
 	),
 	'sentry' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Public key', 'opengdpr' ),
-				'help'    => __( 'In Sentry open the project settings, then Loader script. The key is in the address of the script.', 'opengdpr' ),
+				'label'   => __( 'Public key', 'liberonda-privacy' ),
+				'help'    => __( 'In Sentry open the project settings, then Loader script. The key is in the address of the script.', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef',
 				'pattern' => '[a-f0-9]{32}',
 				'find'    => 'sentry-cdn\.com/([a-f0-9]{32})',
 				'case'    => 'lower',
 			),
 			'region' => array(
-				'label'   => __( 'Data region', 'opengdpr' ),
-				'help'    => __( 'Choose European Union if the address of the script starts with “js-de”.', 'opengdpr' ),
+				'label'   => __( 'Data region', 'liberonda-privacy' ),
+				'help'    => __( 'Choose European Union if the address of the script starts with “js-de”.', 'liberonda-privacy' ),
 				'find'    => array( 'eu' => 'js-de\.sentry' ),
-				'options' => array( 'us' => __( 'United States', 'opengdpr' ), 'eu' => __( 'European Union', 'opengdpr' ) ),
+				'options' => array( 'us' => __( 'United States', 'liberonda-privacy' ), 'eu' => __( 'European Union', 'liberonda-privacy' ) ),
 				'default' => 'us',
 			),
 		),
@@ -644,15 +644,15 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account ID', 'opengdpr' ),
-				'help'    => __( 'Chartbeat gives you this number. It is in your code, after “uid”.', 'opengdpr' ),
+				'label'   => __( 'Account ID', 'liberonda-privacy' ),
+				'help'    => __( 'Chartbeat gives you this number. It is in your code, after “uid”.', 'liberonda-privacy' ),
 				'example' => '12345',
 				'pattern' => '\d{1,10}',
 				'find'    => '_sf_async_config\.uid\s*=\s*(\d{1,10})',
 			),
 			'domain' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'The name of the site in Chartbeat, usually your domain without www.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'The name of the site in Chartbeat, usually your domain without www.', 'liberonda-privacy' ),
 				'example' => 'example.com',
 				'pattern' => '(?:[a-z0-9-]+\.)+[a-z0-9-]+',
 				'find'    => '_sf_async_config\.domain\s*=\s*["\']([^"\'\s]+)["\']',
@@ -689,8 +689,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Publisher ID', 'opengdpr' ),
-				'help'    => __( 'Comscore gives you this number of at least seven digits. It is in your code, after “c2”.', 'opengdpr' ),
+				'label'   => __( 'Publisher ID', 'liberonda-privacy' ),
+				'help'    => __( 'Comscore gives you this number of at least seven digits. It is in your code, after “c2”.', 'liberonda-privacy' ),
 				'example' => '1234567',
 				'pattern' => '\d{7,12}',
 				'find'    => 'c2["\']?\s*[:=]\s*["\']?(\d{7,12})',
@@ -719,17 +719,17 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Project token', 'opengdpr' ),
-				'help'    => __( 'In PostHog open Settings, then Project. The token starts with “phc_”.', 'opengdpr' ),
+				'label'   => __( 'Project token', 'liberonda-privacy' ),
+				'help'    => __( 'In PostHog open Settings, then Project. The token starts with “phc_”.', 'liberonda-privacy' ),
 				'example' => 'phc_AbCdEf0123456789AbCdEf0123456789',
 				'pattern' => 'phc_[A-Za-z0-9]{20,80}',
 				'find'    => '\b(phc_[A-Za-z0-9]{20,80})',
 			),
 			'region' => array(
-				'label'   => __( 'Data region', 'opengdpr' ),
-				'help'    => __( 'Choose European Union if you sign in at eu.posthog.com.', 'opengdpr' ),
+				'label'   => __( 'Data region', 'liberonda-privacy' ),
+				'help'    => __( 'Choose European Union if you sign in at eu.posthog.com.', 'liberonda-privacy' ),
 				'find'    => array( 'eu' => '\beu(?:\.i|-assets\.i)?\.posthog' ),
-				'options' => array( 'us' => __( 'United States', 'opengdpr' ), 'eu' => __( 'European Union', 'opengdpr' ) ),
+				'options' => array( 'us' => __( 'United States', 'liberonda-privacy' ), 'eu' => __( 'European Union', 'liberonda-privacy' ) ),
 				'default' => 'us',
 			),
 		),
@@ -745,8 +745,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'App ID', 'opengdpr' ),
-				'help'    => __( 'In Heap open Account, then Manage and Projects. The number is next to the environment.', 'opengdpr' ),
+				'label'   => __( 'App ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Heap open Account, then Manage and Projects. The number is next to the environment.', 'liberonda-privacy' ),
 				'example' => '1234567890',
 				'pattern' => '\d{4,16}',
 				'find'    => 'heap\.load\(\s*["\']?(\d{4,16})',
@@ -765,16 +765,16 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Website ID', 'opengdpr' ),
-				'help'    => __( 'In Umami open Settings, then Websites, and choose Edit.', 'opengdpr' ),
+				'label'   => __( 'Website ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Umami open Settings, then Websites, and choose Edit.', 'liberonda-privacy' ),
 				'example' => '01234567-89ab-cdef-0123-456789abcdef',
 				'pattern' => '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',
 				'find'    => 'data-website-id=["\']([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})',
 				'case'    => 'lower',
 			),
 			'script' => array(
-				'label'   => __( 'Address of the script', 'opengdpr' ),
-				'help'    => __( 'Change it only if Umami runs on your own server. Write it without https://.', 'opengdpr' ),
+				'label'   => __( 'Address of the script', 'liberonda-privacy' ),
+				'help'    => __( 'Change it only if Umami runs on your own server. Write it without https://.', 'liberonda-privacy' ),
 				'example' => 'stats.example.com/script.js',
 				'pattern' => '(?:[a-z0-9-]+\.)+[a-z0-9-]+(?::\d{1,5})?/[A-Za-z0-9._\~/-]+',
 				'case'    => 'host',
@@ -790,8 +790,8 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'host' => array(
-				'label'    => __( 'Domain', 'opengdpr' ),
-				'help'     => __( 'Only if the site is registered in Simple Analytics under another domain. Otherwise leave it empty.', 'opengdpr' ),
+				'label'    => __( 'Domain', 'liberonda-privacy' ),
+				'help'     => __( 'Only if the site is registered in Simple Analytics under another domain. Otherwise leave it empty.', 'liberonda-privacy' ),
 				'example'  => 'example.com',
 				'pattern'  => '(?:[a-z0-9-]+\.)+[a-z0-9-]+',
 				'find'     => 'data-hostname=["\']([^"\'\s]+)["\']',
@@ -805,14 +805,14 @@ return array(
 		},
 		'place'  => 'footer',
 		'link'   => 'https://docs.simpleanalytics.com/script',
-		'note'   => __( 'No ID is needed: Simple Analytics recognises the site by its domain. Add the domain in your account first.', 'opengdpr' ),
+		'note'   => __( 'No ID is needed: Simple Analytics recognises the site by its domain. Add the domain in your account first.', 'liberonda-privacy' ),
 	),
 	'adobe-analytics' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'script' => array(
-				'label'   => __( 'Address of the script', 'opengdpr' ),
-				'help'    => __( 'In Adobe Experience Platform open Tags, choose the property, then Environments and Production. Write the address without https://.', 'opengdpr' ),
+				'label'   => __( 'Address of the script', 'liberonda-privacy' ),
+				'help'    => __( 'In Adobe Experience Platform open Tags, choose the property, then Environments and Production. Write the address without https://.', 'liberonda-privacy' ),
 				'example' => 'assets.adobedtm.com/0123456789ab/0123456789ab/launch-0123456789ab.min.js',
 				'pattern' => '(?:[a-z0-9-]+\.)+[a-z0-9-]+/[A-Za-z0-9._/-]+\.js',
 				'case'    => 'host',
@@ -822,14 +822,14 @@ return array(
 		'code'   => '<script src="https://{script}" async></script>',
 		'place'  => 'head',
 		'link'   => 'https://experienceleague.adobe.com/en/docs/experience-platform/tags/publish/environments/environments',
-		'note'   => __( 'Everything in this Adobe property starts with this consent. Keep advertising tools out of it.', 'opengdpr' ),
+		'note'   => __( 'Everything in this Adobe property starts with this consent. Keep advertising tools out of it.', 'liberonda-privacy' ),
 	),
 	'marfeel' => array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account ID', 'opengdpr' ),
-				'help'    => __( 'Marfeel gives you this number. It is at the end of your code.', 'opengdpr' ),
+				'label'   => __( 'Account ID', 'liberonda-privacy' ),
+				'help'    => __( 'Marfeel gives you this number. It is at the end of your code.', 'liberonda-privacy' ),
 				'example' => '1234',
 				'pattern' => '\d{1,10}',
 				'find'    => '\(\s*window\s*,\s*(\d{1,10})\s*,',
@@ -847,15 +847,15 @@ return array(
 		'group'  => 'analytics',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Piano Analytics open the settings of the site. The ID is a number.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Piano Analytics open the settings of the site. The ID is a number.', 'liberonda-privacy' ),
 				'example' => '123456789',
 				'pattern' => '\d{3,12}',
 				'find'    => '\bsite["\']?\s*[:,]\s*["\']?(\d{3,12})',
 			),
 			'domain' => array(
-				'label'   => __( 'Collection domain', 'opengdpr' ),
-				'help'    => __( 'The address that Piano gave you to collect data, without https://.', 'opengdpr' ),
+				'label'   => __( 'Collection domain', 'liberonda-privacy' ),
+				'help'    => __( 'The address that Piano gave you to collect data, without https://.', 'liberonda-privacy' ),
 				'example' => 'abcdefg.pa-cd.com',
 				'pattern' => '(?:[a-z0-9-]+\.)+[a-z0-9-]+',
 				'find'    => 'collectDomain["\']?\s*[:,]\s*["\']https?://([a-z0-9.-]+)',

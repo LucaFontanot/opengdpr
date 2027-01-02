@@ -10,22 +10,22 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-function wpog_uninstall_site() {
+function liberonda_privacy_uninstall_site() {
 	global $wpdb;
 
-	wp_clear_scheduled_hook( 'wpog_daily_event' );
+	wp_clear_scheduled_hook( 'liberonda_privacy_daily_event' );
 	// Its events carry arguments.
-	wp_unschedule_hook( 'wpog_withdrawal_deliver' );
-	wp_clear_scheduled_hook( 'wpog_withdrawal_retry' );
-	wp_clear_scheduled_hook( 'wpog_scan_step' );
+	wp_unschedule_hook( 'liberonda_privacy_withdrawal_deliver' );
+	wp_clear_scheduled_hook( 'liberonda_privacy_withdrawal_retry' );
+	wp_clear_scheduled_hook( 'liberonda_privacy_scan_step' );
 
-	$general = get_option( 'wpog_general', array() );
+	$general = get_option( 'liberonda_privacy_general', array() );
 	if ( empty( $general['delete_on_uninstall'] ) ) {
 		return;
 	}
 
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- WordPress cannot remove tables, or options and fields by the start of their name.
-	$tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'wpog_' ) . '%' ) );
+	$tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'liberonda_privacy_' ) . '%' ) );
 	foreach ( $tables as $table ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 	}
@@ -33,9 +33,9 @@ function wpog_uninstall_site() {
 	$options = $wpdb->get_col(
 		$wpdb->prepare(
 			"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
-			$wpdb->esc_like( 'wpog_' ) . '%',
-			$wpdb->esc_like( '_transient_wpog_' ) . '%',
-			$wpdb->esc_like( '_transient_timeout_wpog_' ) . '%'
+			$wpdb->esc_like( 'liberonda_privacy_' ) . '%',
+			$wpdb->esc_like( '_transient_liberonda_privacy_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_liberonda_privacy_' ) . '%'
 		)
 	);
 	array_map( 'delete_option', $options );
@@ -46,20 +46,20 @@ function wpog_uninstall_site() {
 	}
 	foreach ( $metas as $meta ) {
 		if ( $meta === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $meta ) ) ) ) {
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $meta, $wpdb->esc_like( '_wpog_' ) . '%' ) );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $meta, $wpdb->esc_like( '_liberonda_privacy_' ) . '%' ) );
 		}
 	}
 	// phpcs:enable
 }
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $wpog_site ) {
-		switch_to_blog( $wpog_site );
-		wpog_uninstall_site();
+	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $liberonda_privacy_site ) {
+		switch_to_blog( $liberonda_privacy_site );
+		liberonda_privacy_uninstall_site();
 		restore_current_blog();
 	}
 } else {
-	wpog_uninstall_site();
+	liberonda_privacy_uninstall_site();
 }
 
-delete_metadata( 'user', 0, 'wpog_menu', '', true );
+delete_metadata( 'user', 0, 'liberonda_privacy_menu', '', true );

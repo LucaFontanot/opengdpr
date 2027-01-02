@@ -6,8 +6,8 @@
 ( function ( W, D ) {
 	'use strict';
 
-	const A = W.WPOG_ADVERTISING;
-	const GATE = W.WPOG_GATE;
+	const A = W.liberondaPrivacyAdvertising;
+	const GATE = W.liberondaPrivacyGate;
 	if ( ! A || ! GATE ) {
 		return;
 	}
@@ -15,8 +15,8 @@
 	/* ---------- Opt-out ---------- */
 
 	const optOut = ( C ) => {
-		const O = W.WPOG_OPTOUT;
-		const LINKS = 'a[href$="#wpog-optout"],.wpog-optout';
+		const O = W.liberondaPrivacyOptout;
+		const LINKS = 'a[href$="#lbp-optout"],.lbp-optout';
 		const T = C.texts;
 		let box;
 
@@ -44,7 +44,7 @@
 		const again = ( sent ) => Promise.race( [ sent, new Promise( ( r ) => setTimeout( r, 1500 ) ) ] ).then( () => location.reload() );
 		const limited = () => C.limited.some( ( s ) => GATE.allowed( s ) );
 		/** Advertising services of this page that an opt-out stops. */
-		const others = () => ( W.WPOG_CONFIG ? W.WPOG_CONFIG.services : [] ).filter( ( s ) => 'marketing' === s.category && ! C.limited.includes( s.slug ) );
+		const others = () => ( W.liberondaPrivacyConfig ? W.liberondaPrivacyConfig.services : [] ).filter( ( s ) => 'marketing' === s.category && ! C.limited.includes( s.slug ) );
 
 		/** For the site: O.set( true ) opts out at once, O.set( false ) asks the person to confirm. */
 		O.set = ( out ) => {
@@ -58,15 +58,15 @@
 				return;
 			}
 			const no = {};
-			const run = others().some( ( s ) => W.WPOG.allowed( s.slug ) );
+			const run = others().some( ( s ) => W.liberondaPrivacy.allowed( s.slug ) );
 			others().forEach( ( s ) => ( no[ s.slug ] = false ) );
 			const sent = mark( '1' );
-			if ( W.WPOG && W.WPOG.get() ) {
-				if ( W.WPOG_LAYER ) {
-					W.WPOG_LAYER.refuse();
+			if ( W.liberondaPrivacy && W.liberondaPrivacy.get() ) {
+				if ( W.liberondaPrivacyLayer ) {
+					W.liberondaPrivacyLayer.refuse();
 				} else {
 					// Refusing something that runs loads the page again by itself.
-					W.WPOG.set( C.limited.length ? {} : { marketing: false }, 'custom', no );
+					W.liberondaPrivacy.set( C.limited.length ? {} : { marketing: false }, 'custom', no );
 				}
 			}
 			if ( ! run && limited() ) {
@@ -81,7 +81,7 @@
 			O.wanted.splice( 0 ).forEach( ( s ) => ( yes[ s ] = true ) );
 			const sent = mark( O.gpc ? '0' : '' );
 			if ( Object.keys( yes ).length ) {
-				W.WPOG.set( {}, 'custom', yes );
+				W.liberondaPrivacy.set( {}, 'custom', yes );
 			}
 			say();
 			if ( run ) {
@@ -93,7 +93,7 @@
 		/** Beside every link the state is always visible, also when there is nothing to ask. */
 		const say = () => D.querySelectorAll( LINKS ).forEach( ( a ) => {
 			let note = a.nextElementSibling;
-			note = note && note.matches( '.wpog-optout-state' ) ? note : null;
+			note = note && note.matches( '.lbp-optout-state' ) ? note : null;
 			if ( ! O.opted() ) {
 				if ( note ) {
 					note.remove();
@@ -101,16 +101,16 @@
 				return;
 			}
 			if ( ! note ) {
-				note = make( 'span', { class: 'wpog-optout-state', style: 'display:block;font-size:.9em' } );
+				note = make( 'span', { class: 'lbp-optout-state', style: 'display:block;font-size:.9em' } );
 				a.after( note );
 			}
 			note.textContent = words();
 		} );
 
-		const button = ( text, main, click ) => make( 'button', { type: 'button', class: 'wpog-btn wpog-btn--' + ( main ? 'main' : 'alt' ), click }, text );
+		const button = ( text, main, click ) => make( 'button', { type: 'button', class: 'lbp-btn lbp-btn--' + ( main ? 'main' : 'alt' ), click }, text );
 		const fill = ( title, body, foot ) => box.replaceChildren(
-			make( 'header', {}, make( 'h2', { id: 'o-title', class: 'wpog-title' }, title ) ),
-			make( 'div', { class: 'wpog-prefs__body' }, ...body ),
+			make( 'header', {}, make( 'h2', { id: 'o-title', class: 'lbp-title' }, title ) ),
+			make( 'div', { class: 'lbp-prefs__body' }, ...body ),
 			make( 'footer', {}, ...foot )
 		);
 		const draw = () => {
@@ -125,13 +125,13 @@
 			} } );
 			input.checked = O.opted();
 			fill( T.title, [
-				make( 'p', { class: 'wpog-text' }, T.text ),
-				make( 'div', { class: 'wpog-row o-row' }, make( 'label', { for: 'o-switch' }, T.switch ), make( 'span', { class: 'wpog-toggle wpog-toggle--switch' }, input, make( 'i', { 'aria-hidden': 'true' } ) ) ),
-				make( 'p', { id: 'o-state', class: 'wpog-note', role: 'status' }, words() ),
+				make( 'p', { class: 'lbp-text' }, T.text ),
+				make( 'div', { class: 'lbp-row o-row' }, make( 'label', { for: 'o-switch' }, T.switch ), make( 'span', { class: 'lbp-toggle lbp-toggle--switch' }, input, make( 'i', { 'aria-hidden': 'true' } ) ) ),
+				make( 'p', { id: 'o-state', class: 'lbp-note', role: 'status' }, words() ),
 			], [ button( T.close, false, () => box.close() ) ] );
 		};
 		const confirm = () => {
-			fill( T.sure, [ make( 'p', { class: 'wpog-text' }, T.sure_text ) ], [
+			fill( T.sure, [ make( 'p', { class: 'lbp-text' }, T.sure_text ) ], [
 				button( T.keep, true, () => box.close() ),
 				button( T.confirm, true, () => {
 					allow();
@@ -145,9 +145,9 @@
 				return;
 			}
 			const from = D.activeElement;
-			const host = D.createElement( 'wpog-optout' );
+			const host = D.createElement( 'lbp-optout' );
 			const root = host.attachShadow( { mode: 'open' } );
-			box = make( 'dialog', { class: 'wpog-prefs wpog-surface is-modal', tabindex: '-1', 'aria-labelledby': 'o-title', close: () => {
+			box = make( 'dialog', { class: 'lbp-prefs lbp-surface is-modal', tabindex: '-1', 'aria-labelledby': 'o-title', close: () => {
 				// Closing is not a yes.
 				O.wanted.length = 0;
 				box = null;
@@ -156,9 +156,9 @@
 					from.focus( { preventScroll: true } );
 				}
 			}, click: ( e ) => e.target === box && box.close() } );
-			const own = make( 'style', {}, ( W.WPOG_CONFIG.customCss || '' ) + '.o-row{margin:18px 0 12px;font-weight:600}.wpog-prefs>footer{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}' );
+			const own = make( 'style', {}, ( W.liberondaPrivacyConfig.customCss || '' ) + '.o-row{margin:18px 0 12px;font-weight:600}.lbp-prefs>footer{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}' );
 			own.nonce = GATE.nonce;
-			root.append( make( 'link', { rel: 'stylesheet', href: W.WPOG_CONFIG.css } ), own, box );
+			root.append( make( 'link', { rel: 'stylesheet', href: W.liberondaPrivacyConfig.css } ), own, box );
 			D.body.append( host );
 			if ( sure ) {
 				confirm();
@@ -177,11 +177,11 @@
 			}
 		} );
 		// Somebody who opted out has just accepted these services in the cookie window: that was the first step.
-		D.addEventListener( 'wpog:consent', () => O.wanted.length && setTimeout( () => O.open( true ) ) );
+		D.addEventListener( 'liberonda_privacy:consent', () => O.wanted.length && setTimeout( () => O.open( true ) ) );
 		tell();
 		const start = () => {
 			say();
-			if ( '#wpog-optout' === location.hash ) {
+			if ( '#lbp-optout' === location.hash ) {
 				O.open();
 			}
 		};
@@ -196,10 +196,10 @@
 
 	const purchase = ( P ) => {
 		const o = P.order;
-		const KEY = 'wpog_sent';
+		const KEY = 'liberonda_privacy_sent';
 		const items = ( id, more ) => o.items.map( ( i ) => Object.assign( { [ id ]: i.id, quantity: i.quantity, price: i.price }, more && i.name ? { [ more ]: i.name } : {} ) );
 		const pieces = o.items.reduce( ( n, i ) => n + i.quantity, 0 );
-		const limited = () => ( W.WPOG_OPTOUT && W.WPOG_OPTOUT.opted() ? { restricted_data_processing: true } : {} );
+		const limited = () => ( W.liberondaPrivacyOptout && W.liberondaPrivacyOptout.opted() ? { restricted_data_processing: true } : {} );
 		const matomo = ( f ) => {
 			o.items.forEach( ( i ) => f.push( [ 'addEcommerceItem', i.id, i.name || i.id, '', i.price, i.quantity ] ) );
 			f.push( [ 'trackEcommerceOrder', o.number, o.total, o.value, o.tax, o.shipping, false ] );

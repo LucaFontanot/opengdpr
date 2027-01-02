@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 
 const read = ( name ) => readFileSync( new URL( '../' + name, import.meta.url ), 'utf8' );
-const plugin = read( 'opengdpr.php' );
+const plugin = read( 'liberonda-privacy.php' );
 const readme = read( 'readme.txt' );
 const tag = process.argv[ 2 ];
 
@@ -15,7 +15,7 @@ const section = ( title ) => {
 	return at < 0 ? '' : text[ at + 1 ].trim();
 };
 const found = {
-	'WPOG_VERSION in opengdpr.php': plugin.match( /'WPOG_VERSION', '([^']+)'/ )?.[ 1 ],
+	'LIBERONDA_PRIVACY_VERSION in liberonda-privacy.php': plugin.match( /'LIBERONDA_PRIVACY_VERSION', '([^']+)'/ )?.[ 1 ],
 	'Stable tag in readme.txt': readme.match( /^Stable tag:\s+(\S+)$/m )?.[ 1 ],
 	...( tag ? { 'the tag': tag.replace( /^v/, '' ) } : {} ),
 };

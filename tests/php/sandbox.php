@@ -6,7 +6,7 @@
  * @param string[] $names Options to keep apart, starting from their present value.
  * @param string[] $blank Options that must look as if they had never been saved.
  */
-function wpog_sandbox( $names, $blank = array() ) {
+function liberonda_privacy_sandbox( $names, $blank = array() ) {
 	$held = array();
 	foreach ( $names as $name ) {
 		$value         = get_option( $name, null );
@@ -22,15 +22,15 @@ function wpog_sandbox( $names, $blank = array() ) {
 			return $old;
 		}, 10, 2 );
 	}
-	WPOG_Settings::flush();
-	WPOG_Services::flush();
+	Liberonda_Privacy_Settings::flush();
+	Liberonda_Privacy_Services::flush();
 }
 
 /**
  * Give this test an empty table of the same shape and name, which only its own
  * connection sees and which disappears with it. The table of the site rests.
  */
-function wpog_own_table( $table ) {
+function liberonda_privacy_own_table( $table ) {
 	global $wpdb;
 	$wpdb->query( "CREATE TEMPORARY TABLE {$table}_t LIKE $table" );
 	$wpdb->query( "ALTER TABLE {$table}_t RENAME TO $table" );

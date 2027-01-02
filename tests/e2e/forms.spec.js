@@ -1,24 +1,24 @@
 /**
  * Every form plugin in a real browser: refused without the mandatory tick (by
  * the page and by the server), accepted with it, proof stored, lists filled.
- * Needs tests/env/setup.sh and seed.sh. WPOG_SHOTS=<folder> saves screenshots.
+ * Needs tests/env/setup.sh and seed.sh. LIBERONDA_PRIVACY_SHOTS=<folder> saves screenshots.
  */
 const { test, expect } = require( '@playwright/test' );
 const { execFileSync } = require( 'child_process' );
 const path = require( 'path' );
 
-const URL = process.env.WPOG_URL || 'http://localhost:8093';
+const URL = process.env.LIBERONDA_PRIVACY_URL || 'http://localhost:8093';
 const COMPOSE = path.join( __dirname, '../env/docker-compose.yml' );
 const php = ( code ) => {
 	const out = execFileSync( 'docker', [ 'compose', '-f', COMPOSE, 'exec', '-T', 'cli', 'wp', 'eval', `echo '@@' . wp_json_encode( ( function () { global $wpdb; ${ code } } )() );` ], { stdio: [ 'ignore', 'pipe', 'ignore' ] } );
 	return JSON.parse( out.toString().split( '@@' ).pop() );
 };
-const shot = ( page, name ) => process.env.WPOG_SHOTS && page.screenshot( { path: path.join( process.env.WPOG_SHOTS, name + '.png' ), fullPage: true } );
-const byEmail = ( email ) => php( `$out = array(); foreach ( WPOG_Records::for_subject( '${ email }' ) as $r ) { $out[ $r['item'] ][] = $r['action'] . '@' . $r['source'] . ':' . $r['source_id']; } return $out;` );
+const shot = ( page, name ) => process.env.LIBERONDA_PRIVACY_SHOTS && page.screenshot( { path: path.join( process.env.LIBERONDA_PRIVACY_SHOTS, name + '.png' ), fullPage: true } );
+const byEmail = ( email ) => php( `$out = array(); foreach ( Liberonda_Privacy_Records::for_subject( '${ email }' ) as $r ) { $out[ $r['item'] ][] = $r['action'] . '@' . $r['source'] . ':' . $r['source_id']; } return $out;` );
 const MESSAGE = 'Spunta la casella sulla privacy per proseguire.';
 // Only for accounts made on the local test site.
 const PASSWORD = 'Prova-Modulo-2026!';
-const PLACES = [ 'cf7', 'wpforms', 'ninja_forms', 'fluentform', 'forminator', 'formidable', 'everest_forms', 'arforms', 'sureforms', 'jetpack_forms', 'openforms', 'ultimate_member', 'mc4wp', 'mailpoet', 'newsletter', 'comments', 'registration', 'custom' ];
+const PLACES = [ 'cf7', 'wpforms', 'ninja_forms', 'fluentform', 'forminator', 'formidable', 'everest_forms', 'arforms', 'sureforms', 'jetpack_forms', 'liberonda-forms', 'ultimate_member', 'mc4wp', 'mailpoet', 'newsletter', 'comments', 'registration', 'custom' ];
 
 /** Text fields of a form by what they are for, whatever their names. */
 const fill = async ( form, email ) => {
@@ -56,66 +56,66 @@ const FORMS = [
 	{ name: 'ARForms without AJAX', at: '/e2e-arforms/', form: 'form.arfliteshowmainform >> nth=0', source: 'arforms', done: '#arf_message_success', wait: 3500, needs: 'arforms', before: () => arformsAjax( 0 ) },
 	{ name: 'SureForms', at: '/prova-sureforms/', form: 'form.srfm-form', source: 'sureforms', done: '.srfm-success-box >> text=/./' },
 	{ name: 'Jetpack Forms', at: '/prova-jetpack/', form: 'form.contact-form', source: 'jetpack_forms', done: '.contact-form-submission:visible, .contact-form-ajax-submission:visible' },
-	{ name: 'OpenForms', at: '/e2e-openforms/', form: 'form.opf-form', source: 'openforms', done: '.opf-confirmation', needs: 'openforms' },
+	{ name: 'Liberonda Forms', at: '/e2e-liberonda-forms/', form: 'form.lbf-form', source: 'liberonda-forms', done: '.lbf-confirmation', needs: 'liberonda-forms' },
 	{ name: 'Ultimate Member', at: '/prova-ultimate-member/', form: '.um-register form', source: 'ultimate_member', done: null },
 	// The test site cannot send mail, so MailPoet ends with an error about its confirmation message.
 	{ name: 'MailPoet', at: '/prova-mailpoet/', form: 'form.mailpoet_form', source: 'mailpoet', done: null },
 	{ name: 'Newsletter', at: '/prova-newsletter/', form: '.tnp-subscription form', source: 'newsletter', done: null },
 	{ name: 'Comments', at: null, form: '#commentform', source: 'comments', done: null },
 	{ name: 'WordPress registration', at: '/wp-login.php?action=register', form: '#registerform', source: 'registration', done: '#login .message, #login .notice' },
-	{ name: 'Plain HTML form', at: '/prova-modulo-html/', form: 'form[action*="wpog_demo"]', source: 'custom', done: null },
+	{ name: 'Plain HTML form', at: '/prova-modulo-html/', form: 'form[action*="liberonda_privacy_demo"]', source: 'custom', done: null },
 ];
 
 const submitButton = ( form ) => form.locator( '[type=submit]:visible, .arf_submit_btn:visible, .forminator-button-submit:visible, .nf-element[type=button]:visible, button.srfm-submit-button:visible, button.wp-block-button__link:visible' ).last();
 
-const HELPER = 'wpog-e2e-forms.php';
+const HELPER = 'lbp-e2e-forms.php';
 let lists;
 test.use( { locale: 'it-IT', viewport: { width: 1000, height: 900 } } );
 
 // The items exist only for requests with our cookie, so other work on the site is not disturbed.
 test.beforeAll( () => {
 	lists = php( `
-		$lists = array( 'mailpoet' => key( WPOG_Integrations::get( 'mailpoet' )->lists() ), 'fluentcrm' => key( WPOG_Integrations::get( 'fluentcrm' )->lists() ), 'newsletter' => 'all' );
+		$lists = array( 'mailpoet' => key( Liberonda_Privacy_Integrations::get( 'mailpoet' )->lists() ), 'fluentcrm' => key( Liberonda_Privacy_Integrations::get( 'fluentcrm' )->lists() ), 'newsletter' => 'all' );
 		$all = array_map( function ( $k ) { return $k . ':*'; }, explode( ',', '${ PLACES.join( ',' ) }' ) );
 		$connect = array();
 		foreach ( $lists as $k => $l ) { $connect[] = array( 'provider' => $k, 'list' => (string) $l ); }
 		$items = array(
-			WPOG_Consents::sanitize( array( 'id' => 'e2e_privacy', 'title' => 'E2E privacy', 'kind' => 'notice', 'purpose' => 'privacy', 'display' => 'checkbox', 'required' => true, 'locations' => $all, 'label' => array( 'it_IT' => 'Ho letto l’[informativa privacy](privacy).' ), 'error' => array( 'it_IT' => '${ MESSAGE }' ) ) ),
-			WPOG_Consents::sanitize( array( 'id' => 'e2e_news', 'title' => 'E2E news', 'kind' => 'consent', 'purpose' => 'marketing', 'locations' => $all, 'connect' => $connect, 'label' => array( 'it_IT' => 'Voglio ricevere novità e offerte via email.' ) ) ),
-			WPOG_Consents::sanitize( array( 'id' => 'e2e_note', 'title' => 'E2E note', 'kind' => 'notice', 'purpose' => 'privacy', 'display' => 'text', 'locations' => $all, 'label' => array( 'it_IT' => 'Usiamo i dati per risponderti.', 'en_US' => 'We use the data to answer you.' ) ) ),
+			Liberonda_Privacy_Consents::sanitize( array( 'id' => 'e2e_privacy', 'title' => 'E2E privacy', 'kind' => 'notice', 'purpose' => 'privacy', 'display' => 'checkbox', 'required' => true, 'locations' => $all, 'label' => array( 'it_IT' => 'Ho letto l’[informativa privacy](privacy).' ), 'error' => array( 'it_IT' => '${ MESSAGE }' ) ) ),
+			Liberonda_Privacy_Consents::sanitize( array( 'id' => 'e2e_news', 'title' => 'E2E news', 'kind' => 'consent', 'purpose' => 'marketing', 'locations' => $all, 'connect' => $connect, 'label' => array( 'it_IT' => 'Voglio ricevere novità e offerte via email.' ) ) ),
+			Liberonda_Privacy_Consents::sanitize( array( 'id' => 'e2e_note', 'title' => 'E2E note', 'kind' => 'notice', 'purpose' => 'privacy', 'display' => 'text', 'locations' => $all, 'label' => array( 'it_IT' => 'Usiamo i dati per risponderti.', 'en_US' => 'We use the data to answer you.' ) ) ),
 		);
 		wp_mkdir_p( WPMU_PLUGIN_DIR );
-		file_put_contents( WPMU_PLUGIN_DIR . '/${ HELPER }', '<?php if ( isset( $_COOKIE["wpog_e2e_forms"] ) ) { add_filter( "pre_option_wpog_consents", function () { return json_decode( base64_decode( "' . base64_encode( wp_json_encode( $items ) ) . '" ), true ); } );
+		file_put_contents( WPMU_PLUGIN_DIR . '/${ HELPER }', '<?php if ( isset( $_COOKIE["liberonda_privacy_e2e_forms"] ) ) { add_filter( "pre_option_liberonda_privacy_consents", function () { return json_decode( base64_decode( "' . base64_encode( wp_json_encode( $items ) ) . '" ), true ); } );
 			// All tests come from one address: MailPoet would ask for a CAPTCHA and for longer and longer waits.
 			add_filter( "mailpoet_subscription_captcha_recipient_limit", function () { return 99; } );
 			add_filter( "mailpoet_subscription_captcha_window", "__return_zero" );
 			add_filter( "mailpoet_behavioral_signals_looks_human", "__return_true" );
 			add_filter( "mailpoet_subscription_limit_enabled", "__return_false" );
-			// A browser driven by a program ends in quarantine: right for OpenForms, not for this test.
-			add_filter( "openforms_spam_reasons", "__return_empty_array" ); }' );
+			// A browser driven by a program ends in quarantine: right for Liberonda Forms, not for this test.
+			add_filter( "liberonda_forms_spam_reasons", "__return_empty_array" ); }' );
 		$post = wp_insert_post( array( 'post_title' => 'E2E comments', 'post_name' => 'e2e-comments', 'post_status' => 'publish', 'comment_status' => 'open' ) );
 		// ARForms has no way to make a form from code, so its shortest template is lent to the test.
 		$arforms = 0;
 		$template = null;
-		if ( WPOG_Integrations::get( 'arforms' ) ) {
+		if ( Liberonda_Privacy_Integrations::get( 'arforms' ) ) {
 			$template = $wpdb->get_row( "SELECT f.id, f.arf_is_lite_form FROM {$wpdb->prefix}arf_forms f JOIN {$wpdb->prefix}arf_fields e ON e.form_id = f.id WHERE f.is_template = 1 GROUP BY f.id, f.arf_is_lite_form HAVING SUM( e.type = 'email' ) > 0 ORDER BY COUNT( * ) LIMIT 1" );
 		}
 		if ( $template ) {
 			$wpdb->update( $wpdb->prefix . 'arf_forms', array( 'is_template' => 0, 'arf_is_lite_form' => 1 ), array( 'id' => $template->id ) );
 			$arforms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E ARForms', 'post_name' => 'e2e-arforms', 'post_status' => 'publish', 'post_content' => str_repeat( "[ARForms id={$template->id}]\n\n", 2 ) ) );
 		}
-		$openforms = 0;
+		$liberonda-forms = 0;
 		$of_form = 0;
-		if ( WPOG_Integrations::get( 'openforms' ) && class_exists( 'OpenForms\\Api\\Forms' ) ) {
-			$of_form = \\OpenForms\\Api\\Forms::create( array( 'title' => 'E2E OpenForms', 'language' => 'it_IT', 'fields' => array( array( 'key' => 'nome', 'type' => 'text', 'label' => 'Nome', 'required' => true ), array( 'key' => 'email', 'type' => 'email', 'label' => 'E-mail', 'required' => true ), array( 'key' => 'testo', 'type' => 'textarea', 'label' => 'Messaggio' ) ) ) )['id'];
-			\\OpenForms\\Api\\Forms::publish( $of_form );
-			$openforms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E OpenForms', 'post_name' => 'e2e-openforms', 'post_status' => 'publish', 'post_content' => '[openforms id="' . $of_form . '"]' ) );
+		if ( Liberonda_Privacy_Integrations::get( 'liberonda-forms' ) && class_exists( 'Liberonda\\Forms\\Api\\Forms' ) ) {
+			$of_form = \\Liberonda\\Forms\\Api\\Forms::create( array( 'title' => 'E2E Liberonda Forms', 'language' => 'it_IT', 'fields' => array( array( 'key' => 'nome', 'type' => 'text', 'label' => 'Nome', 'required' => true ), array( 'key' => 'email', 'type' => 'email', 'label' => 'E-mail', 'required' => true ), array( 'key' => 'testo', 'type' => 'textarea', 'label' => 'Messaggio' ) ) ) )['id'];
+			\\Liberonda\\Forms\\Api\\Forms::publish( $of_form );
+			$liberonda-forms = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'E2E Liberonda Forms', 'post_name' => 'e2e-liberonda-forms', 'post_status' => 'publish', 'post_content' => '[liberonda-forms id="' . $of_form . '"]' ) );
 		}
-		return $lists + array( 'openforms' => $openforms, 'of_form' => $of_form, 'arforms' => $arforms, 'template' => $template, 'post' => $post, 'english' => WPOG_Consents::token( $items[2], 'en_US' ) );` );
+		return $lists + array( 'liberonda-forms' => $liberonda-forms, 'of_form' => $of_form, 'arforms' => $arforms, 'template' => $template, 'post' => $post, 'english' => Liberonda_Privacy_Consents::token( $items[2], 'en_US' ) );` );
 } );
 
 test.beforeEach( async ( { context } ) => {
-	await context.addCookies( [ { name: 'wpog_e2e_forms', value: '1', url: URL } ] );
+	await context.addCookies( [ { name: 'liberonda_privacy_e2e_forms', value: '1', url: URL } ] );
 } );
 
 test.afterAll( () => {
@@ -123,8 +123,8 @@ test.afterAll( () => {
 		arformsAjax( 1 );
 		php( `wp_delete_post( ${ lists.arforms }, true ); return $wpdb->update( $wpdb->prefix . 'arf_forms', array( 'is_template' => 1, 'arf_is_lite_form' => ${ Number( lists.template.arf_is_lite_form ) } ), array( 'id' => ${ Number( lists.template.id ) } ) );` );
 	}
-	if ( lists.openforms ) {
-		php( `wp_delete_post( ${ lists.openforms }, true ); return \\OpenForms\\Forms::delete( ${ lists.of_form } );` );
+	if ( lists.liberonda-forms ) {
+		php( `wp_delete_post( ${ lists.liberonda-forms }, true ); return \\Liberonda\\Forms\\Forms::delete( ${ lists.of_form } );` );
 	}
 	php( `wp_delete_post( ${ lists.post }, true ); return unlink( WPMU_PLUGIN_DIR . '/${ HELPER }' );` );
 } );
@@ -138,10 +138,10 @@ const open = async ( page, f, email ) => {
 	await page.route( /public\/consent(\.min)?\.js/, ( r ) => r.abort() );
 	await page.goto( URL + ( f.at || '/?p=' + lists.post ) );
 	const form = page.locator( f.form ).first();
-	await form.locator( '[data-wpog-item="e2e_privacy"]' ).waitFor( { state: 'attached' } );
+	await form.locator( '[data-lbp-item="e2e_privacy"]' ).waitFor( { state: 'attached' } );
 	if ( f.next ) {
 		await fill( form, email );
-		await expect( form.locator( '[data-wpog-item="e2e_privacy"]' ) ).toBeHidden();
+		await expect( form.locator( '[data-lbp-item="e2e_privacy"]' ) ).toBeHidden();
 		await form.locator( f.next ).first().click();
 	}
 	await fill( form, email );
@@ -159,9 +159,9 @@ for ( const f of FORMS ) {
 		const to = email( 'a' );
 		const form = await open( page, f, to );
 		// The boxes come right before the button and are never ticked in advance.
-		await expect( form.locator( '.wpog-consent__input:checked' ) ).toHaveCount( 0 );
-		await expect( form.locator( '[data-wpog-item="e2e_privacy"]' ) ).toHaveCount( 1 );
-		const box = await form.locator( '.wpog-consents' ).boundingBox();
+		await expect( form.locator( '.lbp-consent__input:checked' ) ).toHaveCount( 0 );
+		await expect( form.locator( '[data-lbp-item="e2e_privacy"]' ) ).toHaveCount( 1 );
+		const box = await form.locator( '.lbp-consents' ).boundingBox();
 		const button = await submitButton( form ).boundingBox();
 		expect( box.y + box.height ).toBeLessThanOrEqual( button.y + 1 );
 		await submitButton( form ).click();
@@ -175,7 +175,7 @@ for ( const f of FORMS ) {
 		const to = email( 'b' );
 		await page.route( /public\/forms(\.min)?\.js/, ( r ) => r.abort() );
 		const form = await open( page, f, to );
-		await form.locator( '.wpog-consent__input' ).evaluateAll( ( all ) => all.forEach( ( e ) => {
+		await form.locator( '.lbp-consent__input' ).evaluateAll( ( all ) => all.forEach( ( e ) => {
 			e.required = false;
 			e.removeAttribute( 'data-msg-required' );
 			// ARForms looked at "required" when the page was loaded.
@@ -193,11 +193,11 @@ for ( const f of FORMS ) {
 		const form = await open( page, f, to );
 		await submitButton( form ).click();
 		await page.waitForTimeout( 1500 );
-		if ( ! await form.locator( '.wpog-consent__input' ).count() ) {
+		if ( ! await form.locator( '.lbp-consent__input' ).count() ) {
 			throw new Error( 'the form went away without the mandatory tick' );
 		}
 		// Correcting the mistake must be enough to go on.
-		for ( const box of await form.locator( '.wpog-consent__input' ).all() ) {
+		for ( const box of await form.locator( '.lbp-consent__input' ).all() ) {
 			await box.check();
 		}
 		// Hosts that reload the page empty the password.
@@ -205,7 +205,7 @@ for ( const f of FORMS ) {
 			await field.fill( PASSWORD );
 		}
 		// The hidden list of texts must arrive as it is: pretend the note was read in English.
-		await form.locator( '.wpog-consents__seen' ).evaluateAll( ( all, token ) => all.forEach( ( e ) => {
+		await form.locator( '.lbp-consents__seen' ).evaluateAll( ( all, token ) => all.forEach( ( e ) => {
 			e.value = e.value.replace( /e2e_note=\S+/, 'e2e_note=' + token );
 		} ), lists.english );
 		await shot( page, slug + '-3-ticked' );
@@ -219,7 +219,7 @@ for ( const f of FORMS ) {
 		const rows = byEmail( to );
 		expect( rows.e2e_privacy ).toEqual( [ expect.stringMatching( new RegExp( `^given@${ f.source }:` ) ) ] );
 		expect( rows.e2e_news ).toEqual( [ expect.stringMatching( new RegExp( `^given@${ f.source }:` ) ) ] );
-		const texts = php( `return wp_list_pluck( WPOG_Records::for_subject( '${ to }' ), 'text', 'item' );` );
+		const texts = php( `return wp_list_pluck( Liberonda_Privacy_Records::for_subject( '${ to }' ), 'text', 'item' );` );
 		expect( texts.e2e_note ).toBe( 'We use the data to answer you.' );
 		expect( texts.e2e_news ).toBe( 'Voglio ricevere novità e offerte via email.' );
 		const on = php( `

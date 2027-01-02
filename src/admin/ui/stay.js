@@ -3,6 +3,6 @@
 export function stay() {
 	const body = document.getElementById( 'wpbody' );
 	if ( body && window.ResizeObserver ) {
-		new window.ResizeObserver( () => document.body.style.setProperty( '--og-high', body.offsetHeight + 'px' ) ).observe( body );
+		new window.ResizeObserver( () => document.body.style.setProperty( '--lbp-ui-high', body.offsetHeight + 'px' ) ).observe( body );
 	}
 }

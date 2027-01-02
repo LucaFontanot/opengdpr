@@ -28,7 +28,7 @@ jQuery( function ( $ ) {
 	};
 
 	$( document.body )
-		.on( 'change', '.wpog-consent__input', function () {
+		.on( 'change', '.lbp-consent__input', function () {
 			// The value names the text, so a tick is not carried over to another one.
 			ticked[ this.id ] = this.checked ? this.value : '';
 			delete errors[ this.id ];
@@ -44,7 +44,7 @@ jQuery( function ( $ ) {
 		} )
 		.on( 'checkout_error', function () {
 			errors = {};
-			document.querySelectorAll( '.woocommerce-NoticeGroup-checkout [data-id^="wpog-consent-"]' ).forEach( ( notice ) => {
+			document.querySelectorAll( '.woocommerce-NoticeGroup-checkout [data-id^="lbp-consent-"]' ).forEach( ( notice ) => {
 				errors[ notice.dataset.id ] = notice.textContent.trim();
 			} );
 			showErrors();
@@ -52,7 +52,7 @@ jQuery( function ( $ ) {
 
 	const toggle = () => {
 		const create = get( 'createaccount' );
-		const account = document.querySelector( '.wpog-create-account' );
+		const account = document.querySelector( '.lbp-create-account' );
 		if ( account && create ) {
 			account.hidden = ! create.checked;
 		}

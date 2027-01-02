@@ -1,4 +1,4 @@
-=== OpenGDPR ===
+=== Liberonda Privacy ===
 Contributors: lucafont
 Tags: gdpr, cookie consent, privacy policy, consent, woocommerce
 Requires at least: 6.5
@@ -12,7 +12,7 @@ Privacy for the whole site: cookies, forms, shop, legal pages and requests from 
 
 == Description ==
 
-A website has more to do for privacy than show a cookie banner. Forms, newsletters, the checkout, the legal pages and the requests people send you all have their rules. OpenGDPR takes care of these jobs in one place, in plain words.
+A website has more to do for privacy than show a cookie banner. Forms, newsletters, the checkout, the legal pages and the requests people send you all have their rules. Liberonda Privacy takes care of these jobs in one place, in plain words.
 
 It works on your own server. There is no account to open, no paid version and no limit on visits.
 
@@ -57,7 +57,7 @@ Purchases, the link for the United States and the signal of IAB Europe are off u
 * Every acceptance is stored with the exact text the person saw, the version of the document and the date.
 * When someone withdraws a consent, the plugin can remove them from the connected mailing list.
 
-Works with Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms, SureForms, Jetpack Forms, OpenForms, Elementor Pro*, Gravity Forms*, MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM, Ultimate Member, and with WordPress comments and registration. For any other form there is a shortcode.
+Works with Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms, SureForms, Jetpack Forms, Liberonda Forms, Elementor Pro*, Gravity Forms*, MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM, Ultimate Member, and with WordPress comments and registration. For any other form there is a shortcode.
 
 *Elementor Pro and Gravity Forms: written for their public interfaces, not yet tested on the paid products.*
 
@@ -96,7 +96,7 @@ English, Italian, German, French, Spanish, Dutch, Polish and Portuguese are incl
 == Installation ==
 
 1. Install the plugin and activate it.
-2. The guided setup opens by itself on a new site. You also find it in the overview, in the menu **OpenGDPR**.
+2. The guided setup opens by itself on a new site. You also find it in the overview, in the menu **Liberonda Privacy**.
 3. Read the documents it published and change what does not fit your business.
 4. Go back to the overview from time to time, and run the scan again when you add a plugin or a service.
 
@@ -126,21 +126,21 @@ Because a privacy policy is information. You must give it, but nobody has to acc
 
 = I use a form that is not in the list. =
 
-Put `[wpog_consents]` inside the form, if it is sent to your own site. Developers can use the functions `wpog_consents_html()`, `wpog_consents_errors()` and `wpog_consents_record()`.
+Put `[liberonda_privacy_consents]` inside the form, if it is sent to your own site. Developers can use the functions `liberonda_privacy_consents_html()`, `liberonda_privacy_consents_errors()` and `liberonda_privacy_consents_record()`.
 
 = Where is the link to change the cookie choices? =
 
-A small button stays on the page. In **OpenGDPR > Buttons & codes** you make a button or a link, with its code to copy. Any link to `#wpog-settings` works too.
+A small button stays on the page. In **Liberonda Privacy > Buttons & codes** you make a button or a link, with its code to copy. Any link to `#lbp-settings` works too.
 
 = How do I add Google Analytics or a pixel? =
 
-Open **OpenGDPR > Connect services**, choose the service and type your ID. Remove the old code from your theme or from the other plugin first, or visits count twice. The plugin counts page views. Purchases are sent only to the services you choose in **OpenGDPR > Advertising**.
+Open **Liberonda Privacy > Connect services**, choose the service and type your ID. Remove the old code from your theme or from the other plugin first, or visits count twice. The plugin counts page views. Purchases are sent only to the services you choose in **Liberonda Privacy > Advertising**.
 
-If your service is not in the list and you know code, turn on **OpenGDPR > Settings > Advanced**. Then you can paste the code of the provider in **Cookies & services > Your scripts**.
+If your service is not in the list and you know code, turn on **Liberonda Privacy > Settings > Advanced**. Then you can paste the code of the provider in **Cookies & services > Your scripts**.
 
 = Can I use it with Google AdSense or Ad Manager? =
 
-Yes, with a limit. In the European Economic Area, the United Kingdom and Switzerland, Google shows personalised adverts only with a banner that Google has certified. This one is not, so Google may show non-personalised or limited adverts, which usually earn less. If you have a registration of your own with IAB Europe, you can switch on its signal in **OpenGDPR > Advertising**; the certification by Google remains a matter between you and Google.
+Yes, with a limit. In the European Economic Area, the United Kingdom and Switzerland, Google shows personalised adverts only with a banner that Google has certified. This one is not, so Google may show non-personalised or limited adverts, which usually earn less. If you have a registration of your own with IAB Europe, you can switch on its signal in **Liberonda Privacy > Advertising**; the certification by Google remains a matter between you and Google.
 
 = Can I change the texts? =
 
@@ -171,7 +171,7 @@ Install and activate this version before you delete the old one. The old one is 
 
 == External services ==
 
-**Open Cookie Database on GitHub.** The plugin includes a copy of this public list, to describe cookies its own library does not know, and downloads it again only to add what is new or changed. The download starts only when an administrator starts a scan and the list is older than 90 days. Your server contacts `raw.githubusercontent.com`; GitHub sees the address of the server and the name "OpenGDPR". Nothing about your site or your visitors is sent. [Terms of GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), [privacy of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+**Open Cookie Database on GitHub.** The plugin includes a copy of this public list, to describe cookies its own library does not know, and downloads it again only to add what is new or changed. The download starts only when an administrator starts a scan and the list is older than 90 days. Your server contacts `raw.githubusercontent.com`; GitHub sees the address of the server and the name "Liberonda Privacy". Nothing about your site or your visitors is sent. [Terms of GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), [privacy of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 **Mailchimp, only if you use it.** If you use the plugin "Mailchimp for WordPress" and connect a consent box to one of your lists, the plugin sends the e-mail address of a person who ticks the box, and later the withdrawal of the consent, to `api.mailchimp.com` with the key saved in that plugin. [Terms of Mailchimp](https://mailchimp.com/legal/terms/), [privacy of Mailchimp](https://www.intuit.com/privacy/statement/).
 
@@ -195,7 +195,7 @@ What the plugin stores, always in the database of your site:
 
 The shortened IP address lacks the last part, so it does not point to one connection.
 
-In the browser of the visitor there is one cookie, `wpog_consent`, which remembers the choice for 184 days, six months, by default.
+In the browser of the visitor there is one cookie, `liberonda_privacy_consent`, which remembers the choice for 184 days, six months, by default.
 
 The plugin takes part in the export and erase tools of WordPress, and suggests a text for your privacy policy.
 
@@ -213,19 +213,19 @@ No other library is included. The admin pages use the React that comes with Word
 
 = 2.3.0 =
 
-* New: works with OpenForms, also without JavaScript, in forms of several pages and in several copies on a page.
+* New: works with Liberonda Forms, also without JavaScript, in forms of several pages and in several copies on a page.
 * New: a message that waits in quarantine gets its proof when you accept it, with the texts the person read and the day they sent it. A message you refuse leaves no proof.
 * New: a proof written later than the form shows both dates in the register, in the CSV file and in the export for the person.
-* New: a warning when a form of OpenForms and one of your boxes ask the same thing twice.
+* New: a warning when a form of Liberonda Forms and one of your boxes ask the same thing twice.
 * Better: who withdrew, objected or asked to stop while their message was waiting is not put back on a mailing list.
-* Better: when code that listens to `wpog_consent_given`, `wpog_consent_withdrawn` or `wpog_consent_unconfirmed` fails, the form still goes through and the other consents are recorded. The error goes to the PHP log.
+* Better: when code that listens to `liberonda_privacy_consent_given`, `liberonda_privacy_consent_withdrawn` or `liberonda_privacy_consent_unconfirmed` fails, the form still goes through and the other consents are recorded. The error goes to the PHP log.
 * Changed: the register of proofs has one more column. It is added by itself at the first visit after the update; existing proofs stay as they are. If you go back to 2.2.0, that version does not know the second date: a consent recorded late can then look newer than the withdrawal that followed it. Take a backup first, or update again.
 
 = 2.2.0 =
 
 * New: versions of the documents for single countries and languages, chosen by the country of the visitor, with the rights, deadlines and authorities of that country.
 * New: list of networks per country inside the plugin. No address is sent to anybody.
-* New: works with the languages of OpenTranslate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT and GTranslate.
+* New: works with the languages of Liberonda Translate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT and GTranslate.
 * New: almost 600 services in the library.
 * New: page "Advertising": signals to the providers, purchases, opt-out for the United States, kind of Google adverts, signal of IAB Europe.
 * New: the register of cookie choices shows each service, the page and the country.

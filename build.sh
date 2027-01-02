@@ -3,14 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-SLUG="opengdpr"
+SLUG="liberonda-privacy"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 npm run build
 
 mkdir -p dist "$STAGE/$SLUG"
-for item in opengdpr.php uninstall.php readme.txt LICENSE includes assets languages; do
+for item in liberonda-privacy.php uninstall.php readme.txt LICENSE includes assets languages; do
 	if [ ! -e "$item" ]; then
 		echo "Missing: $item" >&2
 		exit 1

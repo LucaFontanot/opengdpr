@@ -10,14 +10,14 @@ export function Documents() {
 	const list = useLoad( '/documents' );
 	const editions = useLoad( '/editions' );
 	const [ country, setCountry ] = useState( '' );
-	const [ locale, setLocale ] = useState( window.wpogAdmin.locales[ 0 ] );
+	const [ locale, setLocale ] = useState( window.liberondaPrivacyAdmin.locales[ 0 ] );
 	const edition = editions.data?.items.find( ( e ) => e.code === country );
 	const locales = edition ? edition.locales : list.data?.locales;
 	const now = locales && ! locales.includes( locale ) ? locales[ 0 ] : locale;
 	return (
 		<Page
-			title={ __( 'Legal documents', 'opengdpr' ) }
-			intro={ __( 'Written from your details, your services and your forms. Click any sentence to change its words, or a highlighted detail to change it everywhere.', 'opengdpr' ) }
+			title={ __( 'Legal documents', 'liberonda-privacy' ) }
+			intro={ __( 'Written from your details, your services and your forms. Click any sentence to change its words, or a highlighted detail to change it everywhere.', 'liberonda-privacy' ) }
 			actions={ locales && <LocaleSwitch locales={ locales } value={ now } onChange={ setLocale } /> }
 		>
 			<Loaded state={ list } lines={ 7 }>{ ( data ) => <Library data={ data } reload={ list.reload } locale={ now } editions={ editions } country={ country } onCountry={ setCountry } /> }</Loaded>
@@ -28,16 +28,16 @@ export function Documents() {
 
 const state = ( d ) => {
 	if ( d.missing.length ) {
-		return [ 'warn', sprintf( _n( '%d detail missing', '%d details missing', d.missing.length, 'opengdpr' ), d.missing.length ) ];
+		return [ 'warn', sprintf( _n( '%d detail missing', '%d details missing', d.missing.length, 'liberonda-privacy' ), d.missing.length ) ];
 	}
 	if ( d.status === 'changed' && d.live && ! d.new_services ) {
-		return [ 'info', __( 'Updated by itself', 'opengdpr' ) ];
+		return [ 'info', __( 'Updated by itself', 'liberonda-privacy' ) ];
 	}
 	return {
-		published: [ 'ok', __( 'Published', 'opengdpr' ) ],
-		changed: [ 'warn', __( 'Changed since published', 'opengdpr' ) ],
-		external: [ 'info', __( 'Your own text', 'opengdpr' ) ],
-		none: [ 'fail', __( 'Not published', 'opengdpr' ) ],
+		published: [ 'ok', __( 'Published', 'liberonda-privacy' ) ],
+		changed: [ 'warn', __( 'Changed since published', 'liberonda-privacy' ) ],
+		external: [ 'info', __( 'Your own text', 'liberonda-privacy' ) ],
+		none: [ 'fail', __( 'Not published', 'liberonda-privacy' ) ],
 	}[ d.status ];
 };
 
@@ -59,7 +59,7 @@ function Library( { data, reload, locale, editions, country, onCountry } ) {
 	};
 	return (
 		<Fragment>
-			<div className="og-d-shelf" role="tablist" aria-label={ __( 'Documents', 'opengdpr' ) } onKeyDown={ onKeyDown }>
+			<div className="lbp-ui-d-shelf" role="tablist" aria-label={ __( 'Documents', 'liberonda-privacy' ) } onKeyDown={ onKeyDown }>
 				{ shown.map( ( [ id, d ] ) => {
 					const [ tone, text ] = state( d );
 					return (
@@ -72,7 +72,7 @@ function Library( { data, reload, locale, editions, country, onCountry } ) {
 			</div>
 			{ editions.data && <Countries type={ type } doc={ data.types[ type ] } editions={ editions.data } value={ here } onChange={ onCountry } onSaved={ () => Promise.all( [ editions.reload(), reload() ] ) } /> }
 			<Desk key={ type + here + locale } type={ type } country={ here } name={ here && countryName( here, editions.data.regions ) } general={ data.types[ type ] } labels={ data.missing_labels } locale={ locale } reload={ reload } />
-			{ spare.length > 0 && <p className="og-d-spare">{ sprintf( __( 'Not needed on this site: %s. They appear here when you sell online.', 'opengdpr' ), spare.map( ( [ , d ] ) => d.title ).join( ', ' ) ) }</p> }
+			{ spare.length > 0 && <p className="lbp-ui-d-spare">{ sprintf( __( 'Not needed on this site: %s. They appear here when you sell online.', 'liberonda-privacy' ), spare.map( ( [ , d ] ) => d.title ).join( ', ' ) ) }</p> }
 		</Fragment>
 	);
 }
@@ -98,23 +98,23 @@ function Desk( { type, country, name, general, labels, locale, reload } ) {
 		setText( chosen );
 	};
 	return (
-		<div className="og-d-desk">
-			<div className="og-d-main">
+		<div className="lbp-ui-d-desk">
+			<div className="lbp-ui-d-main">
 				<StateBar type={ type } doc={ doc } country={ name } labels={ labels } onPublish={ () => setPublishing( true ) } onEdit={ edit } />
 				{ old && (
-					<div className="og-d-old">
-						<span>{ sprintf( __( 'You are reading version %1$s of %2$s.', 'opengdpr' ), old.version, formatDate( old.date, true ) ) } { old.intact ? __( 'It is exactly as it was saved.', 'opengdpr' ) : __( 'It has been altered in the database since it was saved.', 'opengdpr' ) }</span>
-						<Button small onClick={ () => setOld( null ) }>{ __( 'Back to the current text', 'opengdpr' ) }</Button>
+					<div className="lbp-ui-d-old">
+						<span>{ sprintf( __( 'You are reading version %1$s of %2$s.', 'liberonda-privacy' ), old.version, formatDate( old.date, true ) ) } { old.intact ? __( 'It is exactly as it was saved.', 'liberonda-privacy' ) : __( 'It has been altered in the database since it was saved.', 'liberonda-privacy' ) }</span>
+						<Button small onClick={ () => setOld( null ) }>{ __( 'Back to the current text', 'liberonda-privacy' ) }</Button>
 					</div>
 				) }
 				<Loaded state={ preview } lines={ 9 }>{ ( { html } ) => <Reading html={ old ? old.html : html } text={ side === 'texts' ? text : null } onEdit={ edit } onPick={ pick } /> }</Loaded>
 			</div>
-			<aside className="og-d-side" aria-label={ __( 'What the document is made of', 'opengdpr' ) }>
-				<Tabs label={ __( 'What the document is made of', 'opengdpr' ) } value={ side } onChange={ setSide } tabs={ [
-					{ id: 'details', label: __( 'Your details', 'opengdpr' ), count: doc.missing.length },
-					{ id: 'texts', label: __( 'Texts', 'opengdpr' ) },
-					{ id: 'sections', label: __( 'Sections', 'opengdpr' ) },
-					{ id: 'history', label: __( 'History', 'opengdpr' ) },
+			<aside className="lbp-ui-d-side" aria-label={ __( 'What the document is made of', 'liberonda-privacy' ) }>
+				<Tabs label={ __( 'What the document is made of', 'liberonda-privacy' ) } value={ side } onChange={ setSide } tabs={ [
+					{ id: 'details', label: __( 'Your details', 'liberonda-privacy' ), count: doc.missing.length },
+					{ id: 'texts', label: __( 'Texts', 'liberonda-privacy' ) },
+					{ id: 'sections', label: __( 'Sections', 'liberonda-privacy' ) },
+					{ id: 'history', label: __( 'History', 'liberonda-privacy' ) },
 				] } />
 				{ side === 'details' && <Loaded state={ setup }>{ ( data ) => <Details type={ type } data={ data } missing={ doc.missing } labels={ { ...preview.data?.facts, ...labels } } focus={ focus } onSaved={ async () => {
 					await refresh();
@@ -138,30 +138,30 @@ function Desk( { type, country, name, general, labels, locale, reload } ) {
 function StateBar( { doc, country, labels, onPublish, onEdit } ) {
 	const when = formatDate( doc.published_at );
 	const text = {
-		none: doc.live ? __( 'Visitors cannot read this document yet. The text is ready.', 'opengdpr' ) : __( 'Customers cannot read this document yet. The text is ready.', 'opengdpr' ),
-		external: __( 'Your site shows a text you wrote. Below is the one we prepared: compare them and choose.', 'opengdpr' ),
-		published: sprintf( __( 'Version %1$s, published on %2$s. The text is up to date.', 'opengdpr' ), doc.version, when ),
+		none: doc.live ? __( 'Visitors cannot read this document yet. The text is ready.', 'liberonda-privacy' ) : __( 'Customers cannot read this document yet. The text is ready.', 'liberonda-privacy' ),
+		external: __( 'Your site shows a text you wrote. Below is the one we prepared: compare them and choose.', 'liberonda-privacy' ),
+		published: sprintf( __( 'Version %1$s, published on %2$s. The text is up to date.', 'liberonda-privacy' ), doc.version, when ),
 		changed: doc.new_services
-			? sprintf( __( 'Services were added since you published it on %s. Publish the new version, so that the banner asks visitors about them too.', 'opengdpr' ), when )
+			? sprintf( __( 'Services were added since you published it on %s. Publish the new version, so that the banner asks visitors about them too.', 'liberonda-privacy' ), when )
 			: doc.live
-			? sprintf( __( 'Your site has changed since you published it on %s, and the text followed by itself. Visitors already read the new one: there is nothing you have to do.', 'opengdpr' ), when )
-			: sprintf( __( 'The text has changed since you published it on %s. Customers still read the old one until you publish again.', 'opengdpr' ), when ),
+			? sprintf( __( 'Your site has changed since you published it on %s, and the text followed by itself. Visitors already read the new one: there is nothing you have to do.', 'liberonda-privacy' ), when )
+			: sprintf( __( 'The text has changed since you published it on %s. Customers still read the old one until you publish again.', 'liberonda-privacy' ), when ),
 	}[ doc.status ];
 	return (
-		<div className="og-d-state">
+		<div className="lbp-ui-d-state">
 			<div>
-				{ country && <h3>{ sprintf( __( 'Version for %s', 'opengdpr' ), country ) }</h3> }
+				{ country && <h3>{ sprintf( __( 'Version for %s', 'liberonda-privacy' ), country ) }</h3> }
 				<p>{ text }</p>
 				{ doc.missing.length > 0 && (
-					<p className="og-d-state__missing">
-						{ __( 'Still missing:', 'opengdpr' ) }{ ' ' }
-						{ doc.missing.map( ( k, i ) => <Fragment key={ k }>{ i > 0 && ', ' }<button type="button" className="og-link" onClick={ () => onEdit( k ) }>{ labels[ k ] || k }</button></Fragment> ) }
+					<p className="lbp-ui-d-state__missing">
+						{ __( 'Still missing:', 'liberonda-privacy' ) }{ ' ' }
+						{ doc.missing.map( ( k, i ) => <Fragment key={ k }>{ i > 0 && ', ' }<button type="button" className="lbp-ui-link" onClick={ () => onEdit( k ) }>{ labels[ k ] || k }</button></Fragment> ) }
 					</p>
 				) }
 			</div>
-			<div className="og-row">
-				{ doc.url && <Button kind="ghost" icon="external" href={ doc.url } target="_blank" rel="noreferrer">{ __( 'Open the page', 'opengdpr' ) }</Button> }
-				{ doc.status !== 'published' && <Button kind={ doc.status === 'changed' && doc.live && ! doc.new_services ? undefined : 'primary' } onClick={ onPublish }>{ { external: __( 'Use our text', 'opengdpr' ), changed: __( 'Publish new version', 'opengdpr' ), none: __( 'Publish', 'opengdpr' ) }[ doc.status ] }</Button> }
+			<div className="lbp-ui-row">
+				{ doc.url && <Button kind="ghost" icon="external" href={ doc.url } target="_blank" rel="noreferrer">{ __( 'Open the page', 'liberonda-privacy' ) }</Button> }
+				{ doc.status !== 'published' && <Button kind={ doc.status === 'changed' && doc.live && ! doc.new_services ? undefined : 'primary' } onClick={ onPublish }>{ { external: __( 'Use our text', 'liberonda-privacy' ), changed: __( 'Publish new version', 'liberonda-privacy' ), none: __( 'Publish', 'liberonda-privacy' ) }[ doc.status ] }</Button> }
 			</div>
 		</div>
 	);
@@ -177,9 +177,9 @@ function markFacts( root, onEdit ) {
 		}
 		const b = document.createElement( 'button' );
 		b.type = 'button';
-		b.className = 'og-mark og-d-fact';
+		b.className = 'lbp-ui-mark lbp-ui-d-fact';
 		b.textContent = span.textContent;
-		b.title = __( 'Comes from your details. Click to change it.', 'opengdpr' );
+		b.title = __( 'Comes from your details. Click to change it.', 'liberonda-privacy' );
 		b.addEventListener( 'click', () => onEdit( span.dataset.fact ) );
 		( link || span ).replaceWith( b );
 	} );
@@ -188,8 +188,8 @@ function markFacts( root, onEdit ) {
 // A removed text keeps a mark in the preview, so that it can be found and put back.
 function markRemoved( root ) {
 	root.querySelectorAll( '[data-phrase]:empty' ).forEach( ( span ) => {
-		span.className = 'og-d-removed';
-		span.textContent = __( 'Text removed', 'opengdpr' );
+		span.className = 'lbp-ui-d-removed';
+		span.textContent = __( 'Text removed', 'liberonda-privacy' );
 	} );
 }
 
@@ -216,9 +216,9 @@ function Reading( { html, text, onEdit, onPick } ) {
 		if ( ! a ) {
 			const span = e.target.closest( '[data-phrase]' );
 			// Dragging over the text to copy it is not a click on a sentence.
-			if ( span && ! e.target.closest( '.og-d-fact' ) && window.getSelection().isCollapsed ) {
+			if ( span && ! e.target.closest( '.lbp-ui-d-fact' ) && window.getSelection().isCollapsed ) {
 				const title = span.closest( 'section' )?.getAttribute( 'aria-labelledby' ) || '';
-				onPick( { id: span.dataset.phrase, group: title.replace( /^wpog-[a-z]+-/, '' ), from: 'page' } );
+				onPick( { id: span.dataset.phrase, group: title.replace( /^lbp-[a-z]+-/, '' ), from: 'page' } );
 			}
 			return;
 		}
@@ -234,7 +234,7 @@ function Reading( { html, text, onEdit, onPick } ) {
 			window.open( a.href, '_blank', 'noopener' );
 		}
 	};
-	return <div className="og-d-paper" ref={ ref } tabIndex={ 0 } role="region" aria-label={ __( 'Text of the document', 'opengdpr' ) } onClick={ onClick } />;
+	return <div className="lbp-ui-d-paper" ref={ ref } tabIndex={ 0 } role="region" aria-label={ __( 'Text of the document', 'liberonda-privacy' ) } onClick={ onClick } />;
 }
 
 /* The facts the text is made of */
@@ -246,25 +246,25 @@ const GROUPS = {
 	withdrawal: [ 'business', 'shop' ],
 };
 const groupTitle = ( id ) => ( {
-	business: __( 'Who you are', 'opengdpr' ),
-	data: __( 'How the site is used', 'opengdpr' ),
-	marketing: __( 'News and offers', 'opengdpr' ),
-	shop: __( 'How you sell', 'opengdpr' ),
-	more: __( 'Special cases', 'opengdpr' ),
+	business: __( 'Who you are', 'liberonda-privacy' ),
+	data: __( 'How the site is used', 'liberonda-privacy' ),
+	marketing: __( 'News and offers', 'liberonda-privacy' ),
+	shop: __( 'How you sell', 'liberonda-privacy' ),
+	more: __( 'Special cases', 'liberonda-privacy' ),
 }[ id ] );
 
 const PERIODS = () => ( {
-	contact: __( 'Messages from forms', 'opengdpr' ),
-	orders: __( 'Orders and invoices', 'opengdpr' ),
-	account: __( 'Unused customer accounts', 'opengdpr' ),
-	bookings: __( 'Bookings', 'opengdpr' ),
-	jobs: __( 'Job applications', 'opengdpr' ),
-	logs: __( 'Technical logs', 'opengdpr' ),
-	requests: __( 'Privacy requests', 'opengdpr' ),
+	contact: __( 'Messages from forms', 'liberonda-privacy' ),
+	orders: __( 'Orders and invoices', 'liberonda-privacy' ),
+	account: __( 'Unused customer accounts', 'liberonda-privacy' ),
+	bookings: __( 'Bookings', 'liberonda-privacy' ),
+	jobs: __( 'Job applications', 'liberonda-privacy' ),
+	logs: __( 'Technical logs', 'liberonda-privacy' ),
+	requests: __( 'Privacy requests', 'liberonda-privacy' ),
 } );
 
 // Facts that the guided setup does not ask, or not in this document.
-const extraQuestion = ( key, label, value, required ) => ( { key, label: label.charAt( 0 ).toUpperCase() + label.slice( 1 ), type: Array.isArray( value ) ? 'list' : 'text', help: Array.isArray( value ) ? __( 'One for each line.', 'opengdpr' ) : '', options: [], required, source: '' } );
+const extraQuestion = ( key, label, value, required ) => ( { key, label: label.charAt( 0 ).toUpperCase() + label.slice( 1 ), type: Array.isArray( value ) ? 'list' : 'text', help: Array.isArray( value ) ? __( 'One for each line.', 'liberonda-privacy' ) : '', options: [], required, source: '' } );
 
 function Details( { type, data, missing, labels, focus, onSaved } ) {
 	const questions = useMemo( () => {
@@ -301,16 +301,16 @@ function Details( { type, data, missing, labels, focus, onSaved } ) {
 
 	const field = ( q ) => <Question key={ q.key } q={ q } value={ q.key in form.draft ? form.draft[ q.key ] : data.profile[ q.key ] } onChange={ ( v ) => form.setDraft( setIn( form.draft, [ q.key ], v ) ) } />;
 	return (
-		<div className="og-d-details" ref={ box }>
+		<div className="lbp-ui-d-details" ref={ box }>
 			{ wanted.length > 0 && (
-				<section className="og-d-wanted">
-					<h3>{ __( 'Still missing', 'opengdpr' ) }</h3>
+				<section className="lbp-ui-d-wanted">
+					<h3>{ __( 'Still missing', 'liberonda-privacy' ) }</h3>
 					{ wanted.map( field ) }
 				</section>
 			) }
 			{ single && (
-				<section className="og-d-single">
-					<h3>{ __( 'From the text', 'opengdpr' ) }</h3>
+				<section className="lbp-ui-d-single">
+					<h3>{ __( 'From the text', 'liberonda-privacy' ) }</h3>
 					{ field( single ) }
 				</section>
 			) }
@@ -322,9 +322,9 @@ function Details( { type, data, missing, labels, focus, onSaved } ) {
 			) ) }
 			{ type === 'privacy' && (
 				<details>
-					<summary>{ __( 'How long you keep data', 'opengdpr' ) }</summary>
+					<summary>{ __( 'How long you keep data', 'liberonda-privacy' ) }</summary>
 					<div>
-						<p className="og-muted">{ __( 'In months. Leave a field empty to use the usual period.', 'opengdpr' ) }</p>
+						<p className="lbp-ui-muted">{ __( 'In months. Leave a field empty to use the usual period.', 'liberonda-privacy' ) }</p>
 						{ Object.entries( PERIODS() ).map( ( [ key, label ] ) => <Text key={ key } inline type="number" min="0" label={ label } value={ form.draft.retention[ key ] } onChange={ ( v ) => form.setDraft( setIn( form.draft, [ 'retention', key ], v ) ) } /> ) }
 					</div>
 				</details>
@@ -349,7 +349,7 @@ function Sections( { type, country, locale, data, onSaved } ) {
 			const next = await post( `/documents/${ type }/sections`, { locale, country, order: list.map( ( s ) => s.id ), disabled: list.filter( ( s ) => ! s.enabled ).map( ( s ) => s.id ), ...( custom ? { custom } : {} ) } );
 			setWarnings( next.warnings );
 			onSaved( next );
-			toast( __( 'Document updated', 'opengdpr' ) );
+			toast( __( 'Document updated', 'liberonda-privacy' ) );
 			return true;
 		} catch ( e ) {
 			toast( errorText( e ), 'error' );
@@ -364,23 +364,23 @@ function Sections( { type, country, locale, data, onSaved } ) {
 		timer.current = setTimeout( () => save( list ), 700 );
 	};
 	return (
-		<div className="og-d-sections">
-			<p className="og-muted">{ __( 'Drag to change the order. Add your own words to a section, or a new section.', 'opengdpr' ) }</p>
+		<div className="lbp-ui-d-sections">
+			<p className="lbp-ui-muted">{ __( 'Drag to change the order. Add your own words to a section, or a new section.', 'liberonda-privacy' ) }</p>
 			{ warnings.map( ( w ) => <Notice key={ w.id } tone="warn">{ w.text }</Notice> ) }
 			<Sortable
-				label={ __( 'Sections of the document', 'opengdpr' ) }
+				label={ __( 'Sections of the document', 'liberonda-privacy' ) }
 				items={ items }
 				getKey={ ( s ) => s.id }
 				onChange={ change }
 				render={ ( s ) => (
-					<div className={ `og-d-section${ s.enabled ? '' : ' is-off' }` }>
-						<span>{ s.title }{ s.custom && ! s.own && <small>{ __( 'with your text', 'opengdpr' ) }</small> }{ s.own && <small>{ __( 'your section', 'opengdpr' ) }</small> }</span>
-						<Button small kind="ghost" icon="edit" aria-label={ sprintf( __( 'Write in “%s”', 'opengdpr' ), s.title ) } onClick={ () => setEditing( s ) } />
-						<Button small kind="ghost" icon={ s.enabled ? 'eye' : 'eyeoff' } aria-pressed={ s.enabled } aria-label={ sprintf( __( 'Show “%s”', 'opengdpr' ), s.title ) } onClick={ () => change( items.map( ( x ) => ( x.id === s.id ? { ...x, enabled: ! x.enabled } : x ) ) ) } />
+					<div className={ `lbp-ui-d-section${ s.enabled ? '' : ' is-off' }` }>
+						<span>{ s.title }{ s.custom && ! s.own && <small>{ __( 'with your text', 'liberonda-privacy' ) }</small> }{ s.own && <small>{ __( 'your section', 'liberonda-privacy' ) }</small> }</span>
+						<Button small kind="ghost" icon="edit" aria-label={ sprintf( __( 'Write in “%s”', 'liberonda-privacy' ), s.title ) } onClick={ () => setEditing( s ) } />
+						<Button small kind="ghost" icon={ s.enabled ? 'eye' : 'eyeoff' } aria-pressed={ s.enabled } aria-label={ sprintf( __( 'Show “%s”', 'liberonda-privacy' ), s.title ) } onClick={ () => change( items.map( ( x ) => ( x.id === s.id ? { ...x, enabled: ! x.enabled } : x ) ) ) } />
 					</div>
 				) }
 			/>
-			<Button icon="plus" onClick={ () => setEditing( { id: 'custom-' + Date.now().toString( 36 ), title: '', custom: '', own: true, fresh: true } ) }>{ __( 'Add a section', 'opengdpr' ) }</Button>
+			<Button icon="plus" onClick={ () => setEditing( { id: 'custom-' + Date.now().toString( 36 ), title: '', custom: '', own: true, fresh: true } ) }>{ __( 'Add a section', 'liberonda-privacy' ) }</Button>
 			{ editing && <SectionText section={ editing } locale={ locale } onClose={ () => setEditing( null ) } onSave={ async ( value ) => {
 				if ( await save( items, { [ editing.id ]: value } ) ) {
 					setEditing( null );
@@ -401,20 +401,20 @@ function SectionText( { section, locale, onClose, onSave } ) {
 	};
 	return (
 		<Modal
-			title={ section.fresh ? __( 'New section', 'opengdpr' ) : section.title }
+			title={ section.fresh ? __( 'New section', 'liberonda-privacy' ) : section.title }
 			onClose={ onClose }
 			footer={
 				<Fragment>
-					{ ! section.fresh && section.custom && <Button kind="ghost" icon="trash" onClick={ () => save( { text: '' } ) } disabled={ busy }>{ section.own ? __( 'Delete section', 'opengdpr' ) : __( 'Delete my text', 'opengdpr' ) }</Button> }
-					<Button onClick={ onClose }>{ __( 'Cancel', 'opengdpr' ) }</Button>
-					<Button kind="primary" busy={ busy } disabled={ ! text.trim() || ( section.own && ! title.trim() ) } onClick={ () => save( { title, text } ) }>{ __( 'Save text', 'opengdpr' ) }</Button>
+					{ ! section.fresh && section.custom && <Button kind="ghost" icon="trash" onClick={ () => save( { text: '' } ) } disabled={ busy }>{ section.own ? __( 'Delete section', 'liberonda-privacy' ) : __( 'Delete my text', 'liberonda-privacy' ) }</Button> }
+					<Button onClick={ onClose }>{ __( 'Cancel', 'liberonda-privacy' ) }</Button>
+					<Button kind="primary" busy={ busy } disabled={ ! text.trim() || ( section.own && ! title.trim() ) } onClick={ () => save( { title, text } ) }>{ __( 'Save text', 'liberonda-privacy' ) }</Button>
 				</Fragment>
 			}
 		>
-			<div className="og-stack">
-				{ ! section.own && <p className="og-muted">{ __( 'Your words are added at the end of this section. To change the sentences that are already there, use “Texts”.', 'opengdpr' ) }</p> }
-				{ section.own && <Text label={ __( 'Title', 'opengdpr' ) } value={ title } onChange={ setTitle } /> }
-				<LabelInput rows={ 8 } label={ sprintf( __( 'Text in %s', 'opengdpr' ), localeName( locale ) ) } help={ __( 'Leave an empty line between paragraphs. Start a line with a dash to make a list.', 'opengdpr' ) } value={ text } onChange={ setText } />
+			<div className="lbp-ui-stack">
+				{ ! section.own && <p className="lbp-ui-muted">{ __( 'Your words are added at the end of this section. To change the sentences that are already there, use “Texts”.', 'liberonda-privacy' ) }</p> }
+				{ section.own && <Text label={ __( 'Title', 'liberonda-privacy' ) } value={ title } onChange={ setTitle } /> }
+				<LabelInput rows={ 8 } label={ sprintf( __( 'Text in %s', 'liberonda-privacy' ), localeName( locale ) ) } help={ __( 'Leave an empty line between paragraphs. Start a line with a dash to make a list.', 'liberonda-privacy' ) } value={ text } onChange={ setText } />
 			</div>
 		</Modal>
 	);
@@ -447,19 +447,19 @@ function History( { type, country, locale, doc, current, onRead } ) {
 			{ ( all ) => {
 				const list = all.filter( ( v ) => v.locale === locale && v.country === country );
 				if ( ! list.length ) {
-					return <p className="og-muted">{ __( 'No version yet. Each time you publish, the exact text is kept here, so you can always show what a visitor agreed to.', 'opengdpr' ) }</p>;
+					return <p className="lbp-ui-muted">{ __( 'No version yet. Each time you publish, the exact text is kept here, so you can always show what a visitor agreed to.', 'liberonda-privacy' ) }</p>;
 				}
 				return (
-					<ol className="og-d-history">
+					<ol className="lbp-ui-d-history">
 						{ list.map( ( v ) => (
 							<li key={ v.id } className={ current && current.id === v.id ? 'is-now' : '' }>
 								<div>
-									<strong>{ sprintf( __( 'Version %s', 'opengdpr' ), v.version ) }</strong>
+									<strong>{ sprintf( __( 'Version %s', 'liberonda-privacy' ), v.version ) }</strong>
 									<span>{ formatDate( v.date, true ) }{ v.author && ', ' + v.author }</span>
-									<p>{ v.automatic ? __( 'Updated by itself after a change in the site.', 'opengdpr' ) : v.reason }</p>
+									<p>{ v.automatic ? __( 'Updated by itself after a change in the site.', 'liberonda-privacy' ) : v.reason }</p>
 									<Changes changes={ v.changes } />
 								</div>
-								<Button small kind="ghost" busy={ busy === v.id } onClick={ () => read( v ) } aria-label={ sprintf( __( 'Read version %s', 'opengdpr' ), v.version ) }>{ __( 'Read', 'opengdpr' ) }</Button>
+								<Button small kind="ghost" busy={ busy === v.id } onClick={ () => read( v ) } aria-label={ sprintf( __( 'Read version %s', 'liberonda-privacy' ), v.version ) }>{ __( 'Read', 'liberonda-privacy' ) }</Button>
 							</li>
 						) ) }
 					</ol>
@@ -472,7 +472,7 @@ function History( { type, country, locale, doc, current, onRead } ) {
 const plain = ( html ) => new DOMParser().parseFromString( html, 'text/html' ).body.textContent;
 
 function Changes( { changes } ) {
-	const rows = changes ? [ [ __( 'Added', 'opengdpr' ), changes.added ], [ __( 'Changed', 'opengdpr' ), changes.changed ], [ __( 'Removed', 'opengdpr' ), changes.removed ] ].filter( ( [ , list ] ) => list.length ) : [];
+	const rows = changes ? [ [ __( 'Added', 'liberonda-privacy' ), changes.added ], [ __( 'Changed', 'liberonda-privacy' ), changes.changed ], [ __( 'Removed', 'liberonda-privacy' ), changes.removed ] ].filter( ( [ , list ] ) => list.length ) : [];
 	return rows.length ? <ul>{ rows.map( ( [ label, list ] ) => <li key={ label }>{ label }: { list.map( plain ).join( ', ' ) }</li> ) }</ul> : null;
 }
 
@@ -487,17 +487,17 @@ function Publish( { type, doc, placed, labels, onClose, onDone } ) {
 	const [ done, setDone ] = useState( null );
 	const pages = useLoad( '/pages' );
 	const effect = {
-		privacy: __( 'Visitors read the new version from now on. Nobody has to accept anything again.', 'opengdpr' ),
-		cookie: __( 'If new services or purposes were added, the banner asks every visitor again: an earlier yes does not cover them. Otherwise their choice stays.', 'opengdpr' ),
-		terms: __( 'New orders follow the new terms. Orders already placed keep the version accepted then.', 'opengdpr' ),
-		withdrawal: __( 'New orders follow the new rules. Orders already placed keep the version shown then.', 'opengdpr' ),
+		privacy: __( 'Visitors read the new version from now on. Nobody has to accept anything again.', 'liberonda-privacy' ),
+		cookie: __( 'If new services or purposes were added, the banner asks every visitor again: an earlier yes does not cover them. Otherwise their choice stays.', 'liberonda-privacy' ),
+		terms: __( 'New orders follow the new terms. Orders already placed keep the version accepted then.', 'liberonda-privacy' ),
+		withdrawal: __( 'New orders follow the new rules. Orders already placed keep the version shown then.', 'liberonda-privacy' ),
 	}[ type ];
 
 	const first = {
-		privacy: __( 'The banner, the forms and the checkout link to this page from now on.', 'opengdpr' ),
-		cookie: __( 'The banner links to this page from now on.', 'opengdpr' ),
-		terms: __( 'The checkout links to this page from now on.', 'opengdpr' ),
-		withdrawal: __( 'Customers can read how to return what they bought.', 'opengdpr' ),
+		privacy: __( 'The banner, the forms and the checkout link to this page from now on.', 'liberonda-privacy' ),
+		cookie: __( 'The banner links to this page from now on.', 'liberonda-privacy' ),
+		terms: __( 'The checkout links to this page from now on.', 'liberonda-privacy' ),
+		withdrawal: __( 'Customers can read how to return what they bought.', 'liberonda-privacy' ),
 	}[ type ];
 
 	const publish = async () => {
@@ -513,32 +513,32 @@ function Publish( { type, doc, placed, labels, onClose, onDone } ) {
 
 	if ( done ) {
 		return (
-			<Modal title={ __( 'Published', 'opengdpr' ) } onClose={ onClose } size="small" footer={ <Fragment><Button icon="external" href={ done.url } target="_blank" rel="noreferrer">{ __( 'Open the page', 'opengdpr' ) }</Button><Button kind="primary" onClick={ onClose }>{ __( 'Done', 'opengdpr' ) }</Button></Fragment> }>
-				<div className="og-stack">
-					<p>{ done.message || sprintf( __( 'Version %s is on your site.', 'opengdpr' ), done.version ) }</p>
-					<div className="og-d-changes"><Changes changes={ done.changes } /></div>
+			<Modal title={ __( 'Published', 'liberonda-privacy' ) } onClose={ onClose } size="small" footer={ <Fragment><Button icon="external" href={ done.url } target="_blank" rel="noreferrer">{ __( 'Open the page', 'liberonda-privacy' ) }</Button><Button kind="primary" onClick={ onClose }>{ __( 'Done', 'liberonda-privacy' ) }</Button></Fragment> }>
+				<div className="lbp-ui-stack">
+					<p>{ done.message || sprintf( __( 'Version %s is on your site.', 'liberonda-privacy' ), done.version ) }</p>
+					<div className="lbp-ui-d-changes"><Changes changes={ done.changes } /></div>
 				</div>
 			</Modal>
 		);
 	}
 	return (
-		<Modal title={ sprintf( __( 'Publish: %s', 'opengdpr' ), doc.title ) } onClose={ onClose } footer={ <Fragment><Button onClick={ onClose }>{ __( 'Cancel', 'opengdpr' ) }</Button><Button kind="primary" busy={ busy } disabled={ ! replace && mode === 'existing' && ! page } onClick={ publish }>{ __( 'Publish', 'opengdpr' ) }</Button></Fragment> }>
-			<div className="og-stack">
-				{ doc.missing.length > 0 && <Notice tone="warn">{ sprintf( __( 'Some details are still missing: %s. You can publish now and complete them later.', 'opengdpr' ), doc.missing.map( ( k ) => labels[ k ] || k ).join( ', ' ) ) }</Notice> }
+		<Modal title={ sprintf( __( 'Publish: %s', 'liberonda-privacy' ), doc.title ) } onClose={ onClose } footer={ <Fragment><Button onClick={ onClose }>{ __( 'Cancel', 'liberonda-privacy' ) }</Button><Button kind="primary" busy={ busy } disabled={ ! replace && mode === 'existing' && ! page } onClick={ publish }>{ __( 'Publish', 'liberonda-privacy' ) }</Button></Fragment> }>
+			<div className="lbp-ui-stack">
+				{ doc.missing.length > 0 && <Notice tone="warn">{ sprintf( __( 'Some details are still missing: %s. You can publish now and complete them later.', 'liberonda-privacy' ), doc.missing.map( ( k ) => labels[ k ] || k ).join( ', ' ) ) }</Notice> }
 				{ ! replace && (
 					<Fragment>
-						<Choice label={ __( 'Where should it go?', 'opengdpr' ) } value={ mode } onChange={ setMode } options={ [ { value: 'create', label: __( 'On a new page', 'opengdpr' ) }, { value: 'existing', label: __( 'On a page I already have', 'opengdpr' ) } ] } />
+						<Choice label={ __( 'Where should it go?', 'liberonda-privacy' ) } value={ mode } onChange={ setMode } options={ [ { value: 'create', label: __( 'On a new page', 'liberonda-privacy' ) }, { value: 'existing', label: __( 'On a page I already have', 'liberonda-privacy' ) } ] } />
 						{ mode === 'existing' && (
 							<Loaded state={ pages } lines={ 1 }>
-								{ ( list ) => <Select label={ __( 'Page', 'opengdpr' ) } help={ __( 'Our text takes the place of what the page contains. The old text stays in the page history.', 'opengdpr' ) } value={ page } onChange={ setPage } options={ [ { value: '', label: __( 'Choose a page', 'opengdpr' ) }, ...list.map( ( p ) => ( { value: String( p.id ), label: p.title || `#${ p.id }` } ) ) ] } /> }
+								{ ( list ) => <Select label={ __( 'Page', 'liberonda-privacy' ) } help={ __( 'Our text takes the place of what the page contains. The old text stays in the page history.', 'liberonda-privacy' ) } value={ page } onChange={ setPage } options={ [ { value: '', label: __( 'Choose a page', 'liberonda-privacy' ) }, ...list.map( ( p ) => ( { value: String( p.id ), label: p.title || `#${ p.id }` } ) ) ] } /> }
 							</Loaded>
 						) }
 					</Fragment>
 				) }
-				{ replace && <Area label={ __( 'What changed?', 'opengdpr' ) } optional help={ __( 'For your own history, for example “New courier” or “Longer return period”.', 'opengdpr' ) } value={ reason } onChange={ setReason } rows={ 2 } /> }
-				<div className="og-d-effect">
-					<h3>{ __( 'What it means for visitors', 'opengdpr' ) }</h3>
-					<p>{ replace ? effect : [ first, __( 'Put a link in the footer as well, so that it can be reached from every page.', 'opengdpr' ) ].join( ' ' ) }</p>
+				{ replace && <Area label={ __( 'What changed?', 'liberonda-privacy' ) } optional help={ __( 'For your own history, for example “New courier” or “Longer return period”.', 'liberonda-privacy' ) } value={ reason } onChange={ setReason } rows={ 2 } /> }
+				<div className="lbp-ui-d-effect">
+					<h3>{ __( 'What it means for visitors', 'liberonda-privacy' ) }</h3>
+					<p>{ replace ? effect : [ first, __( 'Put a link in the footer as well, so that it can be reached from every page.', 'liberonda-privacy' ) ].join( ' ' ) }</p>
 				</div>
 				<Responsibility />
 			</div>

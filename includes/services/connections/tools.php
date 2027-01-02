@@ -19,8 +19,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Property ID and widget ID', 'opengdpr' ),
-				'help'    => __( 'In tawk.to open Administration, then Chat widget. Copy the part of the direct chat link after "tawk.to/chat/".', 'opengdpr' ),
+				'label'   => __( 'Property ID and widget ID', 'liberonda-privacy' ),
+				'help'    => __( 'In tawk.to open Administration, then Chat widget. Copy the part of the direct chat link after "tawk.to/chat/".', 'liberonda-privacy' ),
 				'example' => '5f1a2b3c4d5e6f7a8b9c0d1e/default',
 				'pattern' => '[0-9a-f]{24}/[A-Za-z0-9]{5,20}',
 				'find'    => 'tawk\.to/(?:chat/)?([0-9a-f]{24}/[A-Za-z0-9]{5,20})',
@@ -35,8 +35,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Website ID', 'opengdpr' ),
-				'help'    => __( 'In Crisp open Settings, then Workspace settings, then Setup & integrations.', 'opengdpr' ),
+				'label'   => __( 'Website ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Crisp open Settings, then Workspace settings, then Setup & integrations.', 'liberonda-privacy' ),
 				'example' => '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d',
 				'pattern' => '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
 				'find'    => 'CRISP_WEBSITE_ID\s*=\s*["\']([0-9a-f-]{36})["\']',
@@ -52,21 +52,21 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'id'     => array(
-				'label'   => __( 'Workspace ID', 'opengdpr' ),
-				'help'    => __( 'It is in the address of your Intercom workspace, after "/apps/".', 'opengdpr' ),
+				'label'   => __( 'Workspace ID', 'liberonda-privacy' ),
+				'help'    => __( 'It is in the address of your Intercom workspace, after "/apps/".', 'liberonda-privacy' ),
 				'example' => 'ab12cd34',
 				'pattern' => '[a-z0-9]{6,12}',
 				'find'    => '(?:app_id["\']?\s*:\s*["\']|APP_ID\s*=\s*["\']|widget\.intercom\.io/widget/|/apps/)([a-z0-9]{6,12})\b',
 				'case'    => 'lower',
 			),
 			'region' => array(
-				'label'   => __( 'Where your data is stored', 'opengdpr' ),
-				'help'    => __( 'The address of your workspace starts with "app.eu" for Europe and "app.au" for Australia.', 'opengdpr' ),
+				'label'   => __( 'Where your data is stored', 'liberonda-privacy' ),
+				'help'    => __( 'The address of your workspace starts with "app.eu" for Europe and "app.au" for Australia.', 'liberonda-privacy' ),
 				'find'    => array( 'eu' => 'api-iam\.eu\.', 'au' => 'api-iam\.au\.' ),
 				'options' => array(
-					'us' => __( 'United States', 'opengdpr' ),
-					'eu' => __( 'European Union', 'opengdpr' ),
-					'au' => __( 'Australia', 'opengdpr' ),
+					'us' => __( 'United States', 'liberonda-privacy' ),
+					'eu' => __( 'European Union', 'liberonda-privacy' ),
+					'au' => __( 'Australia', 'liberonda-privacy' ),
 				),
 				'default' => 'us',
 			),
@@ -89,8 +89,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'Widget key', 'opengdpr' ),
-				'help'    => __( 'In the Admin Center open Channels, then Messaging. Choose your widget and open Installation. The key is in the code after "key=".', 'opengdpr' ),
+				'label'   => __( 'Widget key', 'liberonda-privacy' ),
+				'help'    => __( 'In the Admin Center open Channels, then Messaging. Choose your widget and open Installation. The key is in the code after "key=".', 'liberonda-privacy' ),
 				'example' => '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d',
 				'pattern' => '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z0-9-]{2,63}\.zendesk\.com',
 				'find'    => 'snippet\.js\?key=([a-z0-9.-]{8,80})',
@@ -106,8 +106,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'Public key', 'opengdpr' ),
-				'help'    => __( 'In Tidio open Settings, then Developer, then Project data. Do not copy the private key.', 'opengdpr' ),
+				'label'   => __( 'Public key', 'liberonda-privacy' ),
+				'help'    => __( 'In Tidio open Settings, then Developer, then Project data. Do not copy the private key.', 'liberonda-privacy' ),
 				'example' => 'abcdefghij1234567890klmnopqrstuv',
 				'pattern' => '[a-z0-9]{24,40}',
 				'find'    => 'code\.tidio\.co/([a-z0-9]{24,40})\.js',
@@ -123,8 +123,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'license' => array(
-				'label'   => __( 'License number', 'opengdpr' ),
-				'help'    => __( 'In LiveChat open Settings, then Channels, then Website. The number is in the code after "license".', 'opengdpr' ),
+				'label'   => __( 'License number', 'liberonda-privacy' ),
+				'help'    => __( 'In LiveChat open Settings, then Channels, then Website. The number is in the code after "license".', 'liberonda-privacy' ),
 				'example' => '12345678',
 				'pattern' => '[0-9]{4,12}',
 				'find'    => '__lc\.license\s*=\s*([0-9]{4,12})\b',
@@ -139,8 +139,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'Chat key', 'opengdpr' ),
-				'help'    => __( 'In Smartsupp open Settings, then Chat box, then Chat code. The key is in the code after "_smartsupp.key".', 'opengdpr' ),
+				'label'   => __( 'Chat key', 'liberonda-privacy' ),
+				'help'    => __( 'In Smartsupp open Settings, then Chat box, then Chat code. The key is in the code after "_smartsupp.key".', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef01234567',
 				'pattern' => '[0-9a-f]{32,64}',
 				'find'    => '_smartsupp\.key\s*=\s*["\']([0-9a-f]{32,64})["\']',
@@ -156,8 +156,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'script' => array(
-				'label'   => __( 'Address of the script', 'opengdpr' ),
-				'help'    => __( 'In Freshchat open Admin settings, then Channels, then Web chat, and copy the embed code. You can paste the whole code here.', 'opengdpr' ),
+				'label'   => __( 'Address of the script', 'liberonda-privacy' ),
+				'help'    => __( 'In Freshchat open Admin settings, then Channels, then Web chat, and copy the embed code. You can paste the whole code here.', 'liberonda-privacy' ),
 				'example' => 'eu.fw-cdn.com/12345678/123456.js',
 				'pattern' => '(?:[a-z]{2,5}\.)?fw-cdn\.com/[0-9]{3,12}/[0-9]{3,12}\.js',
 				'find'    => '//((?:[a-z]{2,5}\.)?fw-cdn\.com/[0-9]{3,12}/[0-9]{3,12}\.js)',
@@ -172,8 +172,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Widget ID', 'opengdpr' ),
-				'help'    => __( 'In JivoChat open Manage, then Channels, then Settings, then Installation. The ID is in the code after "/widget/".', 'opengdpr' ),
+				'label'   => __( 'Widget ID', 'liberonda-privacy' ),
+				'help'    => __( 'In JivoChat open Manage, then Channels, then Settings, then Installation. The ID is in the code after "/widget/".', 'liberonda-privacy' ),
 				'example' => 'AbCdEf1234',
 				'pattern' => '[A-Za-z0-9]{8,16}',
 				'find'    => '(?:/widget/|widget_id\s*=\s*["\'])([A-Za-z0-9]{8,16})\b',
@@ -188,8 +188,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'Widget key', 'opengdpr' ),
-				'help'    => __( 'In Userlike (now Lime Connect) open Channels, then Website widgets. Choose your widget and open Install. The key is the file name before ".js".', 'opengdpr' ),
+				'label'   => __( 'Widget key', 'liberonda-privacy' ),
+				'help'    => __( 'In Userlike (now Lime Connect) open Channels, then Website widgets. Choose your widget and open Install. The key is the file name before ".js".', 'liberonda-privacy' ),
 				'example' => '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
 				'pattern' => '[0-9a-f]{32,128}',
 				'find'    => 'amazonaws\.com/([0-9a-f]{32,128})\.js',
@@ -205,8 +205,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Site ID', 'opengdpr' ),
-				'help'    => __( 'In Olark open Settings, then Chat widget.', 'opengdpr' ),
+				'label'   => __( 'Site ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Olark open Settings, then Chat widget.', 'liberonda-privacy' ),
 				'example' => '1234-567-89-0123',
 				'pattern' => '[0-9]{4}-[0-9]{3}-[0-9]{2}-[0-9]{4}',
 				'find'    => 'olark\.identify\(\s*["\']([0-9-]{16})["\']',
@@ -221,15 +221,15 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'token' => array(
-				'label'   => __( 'Website token', 'opengdpr' ),
-				'help'    => __( 'In Chatwoot open Settings, then Inboxes, and choose your website. The token is in the code after "websiteToken".', 'opengdpr' ),
+				'label'   => __( 'Website token', 'liberonda-privacy' ),
+				'help'    => __( 'In Chatwoot open Settings, then Inboxes, and choose your website. The token is in the code after "websiteToken".', 'liberonda-privacy' ),
 				'example' => 'aBcDeFgHiJkLmNoPqRsTuVwX',
 				'pattern' => '[A-Za-z0-9_-]{16,40}',
 				'find'    => 'websiteToken["\']?\s*:\s*["\']([A-Za-z0-9_-]{16,40})["\']',
 			),
 			'host'  => array(
-				'label'    => __( 'Address of Chatwoot', 'opengdpr' ),
-				'help'     => __( 'Change it only if Chatwoot runs on your own server. Leave out "https://".', 'opengdpr' ),
+				'label'    => __( 'Address of Chatwoot', 'liberonda-privacy' ),
+				'help'     => __( 'Change it only if Chatwoot runs on your own server. Leave out "https://".', 'liberonda-privacy' ),
 				'example'  => 'chat.example.com',
 				'pattern'  => '(?:[a-z0-9-]+\.)+[a-z0-9-]+(?::[0-9]{1,5})?',
 				'case'    => 'host',
@@ -251,8 +251,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'config' => array(
-				'label'   => __( 'Address of the bot', 'opengdpr' ),
-				'help'    => __( 'In Landbot open your bot, then Share, then Embed. Copy the address after "configUrl", without "https://".', 'opengdpr' ),
+				'label'   => __( 'Address of the bot', 'liberonda-privacy' ),
+				'help'    => __( 'In Landbot open your bot, then Share, then Embed. Copy the address after "configUrl", without "https://".', 'liberonda-privacy' ),
 				'example' => 'chats.landbot.io/v3/H-123456-AB12CD34EF56GH78/index.json',
 				'pattern' => '(?:[a-z0-9-]+\.landbot\.io|storage\.googleapis\.com/landbot\.[a-z]+)/v3/[A-Za-z0-9-]+/index\.json',
 				'find'    => 'https://((?:[a-z0-9-]+\.landbot\.io|storage\.googleapis\.com/landbot\.[a-z]+)/v3/[A-Za-z0-9-]+/index\.json)',
@@ -261,15 +261,15 @@ return array(
 		'code'   => '<script>(function(){var s=document.createElement("script");s.type="module";s.async=true;s.addEventListener("load",function(){setTimeout(function(){var myLandbot=new Landbot.Livechat({configUrl:"https://{config}"});},500);});s.src="https://cdn.landbot.io/landbot-3/landbot-3.0.0.mjs";document.body.appendChild(s);})();</script>',
 		'place'  => 'footer',
 		'link'   => 'https://landbot.io/chatbot-for-website',
-		'note'   => __( 'The bot appears as a chat bubble in the corner of every page.', 'opengdpr' ),
+		'note'   => __( 'The bot appears as a chat bubble in the corner of every page.', 'liberonda-privacy' ),
 	),
 
 	'gorgias' => array(
 		'group'  => 'chat',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'App key', 'opengdpr' ),
-				'help'    => __( 'In Gorgias open the settings of your chat, then Installation, then manual installation. The key is in the code after "/bundle-loader/".', 'opengdpr' ),
+				'label'   => __( 'App key', 'liberonda-privacy' ),
+				'help'    => __( 'In Gorgias open the settings of your chat, then Installation, then manual installation. The key is in the code after "/bundle-loader/".', 'liberonda-privacy' ),
 				'example' => '01ABCDEFGHJKMNPQRSTVWXYZ12',
 				'pattern' => '[0-9A-Z]{26}',
 				'find'    => 'gorgias\.chat/bundle-loader/([0-9A-Za-z]{26})\b',
@@ -285,8 +285,8 @@ return array(
 		'group'  => 'chat',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Conversations ID', 'opengdpr' ),
-				'help'    => __( 'In Brevo open Settings, then Inbox, then Chat widget, and choose the manual installation. The ID is in the code after "BrevoConversationsID".', 'opengdpr' ),
+				'label'   => __( 'Conversations ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Brevo open Settings, then Inbox, then Chat widget, and choose the manual installation. The ID is in the code after "BrevoConversationsID".', 'liberonda-privacy' ),
 				'example' => '5f1a2b3c4d5e6f7a8b9c0d1e',
 				'pattern' => '[0-9a-f]{24}',
 				'find'    => 'ConversationsID\s*=\s*["\']([0-9a-f]{24})["\']',
@@ -304,22 +304,22 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'id'     => array(
-				'label'   => __( 'Hub ID', 'opengdpr' ),
-				'help'    => __( 'In HubSpot click your account name at the top right. The number is next to the name of the account.', 'opengdpr' ),
+				'label'   => __( 'Hub ID', 'liberonda-privacy' ),
+				'help'    => __( 'In HubSpot click your account name at the top right. The number is next to the name of the account.', 'liberonda-privacy' ),
 				'example' => '12345678',
 				'pattern' => '[0-9]{2,12}',
 				'find'    => 'hs-scripts\.com/([0-9]{2,12})\.js',
 			),
 			'region' => array(
-				'label'   => __( 'Where your data is stored', 'opengdpr' ),
-				'help'    => __( 'The address of your HubSpot account starts with "app-eu1" for Europe.', 'opengdpr' ),
+				'label'   => __( 'Where your data is stored', 'liberonda-privacy' ),
+				'help'    => __( 'The address of your HubSpot account starts with "app-eu1" for Europe.', 'liberonda-privacy' ),
 				'find'    => array( 'na2' => '//js-na2\.', 'na3' => '//js-na3\.', 'eu1' => '//js-eu1\.', 'ap1' => '//js-ap1\.' ),
 				'options' => array(
-					'na1' => __( 'United States', 'opengdpr' ),
-					'na2' => __( 'United States (na2)', 'opengdpr' ),
-					'na3' => __( 'Canada (na3)', 'opengdpr' ),
-					'eu1' => __( 'European Union', 'opengdpr' ),
-					'ap1' => __( 'Australia', 'opengdpr' ),
+					'na1' => __( 'United States', 'liberonda-privacy' ),
+					'na2' => __( 'United States (na2)', 'liberonda-privacy' ),
+					'na3' => __( 'Canada (na3)', 'liberonda-privacy' ),
+					'eu1' => __( 'European Union', 'liberonda-privacy' ),
+					'ap1' => __( 'Australia', 'liberonda-privacy' ),
 				),
 				'default' => 'na1',
 			),
@@ -338,8 +338,8 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'script' => array(
-				'label'   => __( 'Address of the script', 'opengdpr' ),
-				'help'    => __( 'In Mailchimp open Integrations and connect your website. You can paste the whole code here.', 'opengdpr' ),
+				'label'   => __( 'Address of the script', 'liberonda-privacy' ),
+				'help'    => __( 'In Mailchimp open Integrations and connect your website. You can paste the whole code here.', 'liberonda-privacy' ),
 				'example' => 'chimpstatic.com/mcjs-connected/js/users/0123456789abcdef012345678/0123456789abcdef012345678.js',
 				'pattern' => 'chimpstatic\.com/mcjs-connected/js/users/[0-9a-f]{10,64}/[0-9a-f]{10,64}\.js',
 				'find'    => '(chimpstatic\.com/mcjs-connected/js/users/[0-9a-f]{10,64}/[0-9a-f]{10,64}\.js)',
@@ -355,8 +355,8 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Public API key', 'opengdpr' ),
-				'help'    => __( 'In Klaviyo click the name of your account, then Settings, then API keys. The public key has 6 characters.', 'opengdpr' ),
+				'label'   => __( 'Public API key', 'liberonda-privacy' ),
+				'help'    => __( 'In Klaviyo click the name of your account, then Settings, then API keys. The public key has 6 characters.', 'liberonda-privacy' ),
 				'example' => 'AbC123',
 				'pattern' => '[A-Za-z0-9]{6}',
 				'find'    => 'company_id=([A-Za-z0-9]{6})\b',
@@ -371,8 +371,8 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'Client key', 'opengdpr' ),
-				'help'    => __( 'In Brevo open Automation, then Settings. The key is in the tracking code after "client_key".', 'opengdpr' ),
+				'label'   => __( 'Client key', 'liberonda-privacy' ),
+				'help'    => __( 'In Brevo open Automation, then Settings. The key is in the tracking code after "client_key".', 'liberonda-privacy' ),
 				'example' => 'abcdefghij1234567890klmn',
 				'pattern' => '[A-Za-z0-9]{16,40}',
 				'find'    => 'client_key["\']?\s*:\s*["\']([A-Za-z0-9]{16,40})["\']',
@@ -381,15 +381,15 @@ return array(
 		'code'   => '<script src="https://cdn.brevo.com/js/sdk-loader.js" async></script><script>window.Brevo=window.Brevo||[];Brevo.push(["init",{client_key:"{key}"}]);</script>',
 		'place'  => 'head',
 		'link'   => 'https://developers.brevo.com/docs/getting-started-with-js-implementation',
-		'note'   => __( 'The Brevo chat has a connection of its own.', 'opengdpr' ),
+		'note'   => __( 'The Brevo chat has a connection of its own.', 'liberonda-privacy' ),
 	),
 
 	'activecampaign' => array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account number', 'opengdpr' ),
-				'help'    => __( 'In ActiveCampaign open Settings, then Tracking, and turn on site tracking. The number is in the code after "setAccount".', 'opengdpr' ),
+				'label'   => __( 'Account number', 'liberonda-privacy' ),
+				'help'    => __( 'In ActiveCampaign open Settings, then Tracking, and turn on site tracking. The number is in the code after "setAccount".', 'liberonda-privacy' ),
 				'example' => '123456789',
 				'pattern' => '[0-9]{4,12}',
 				'find'    => 'setAccount["\']\s*,\s*["\']?([0-9]{4,12})\b',
@@ -398,15 +398,15 @@ return array(
 		'code'   => '<script>(function(e,t,o,n,p,r,i){e.visitorGlobalObjectAlias=n;e[e.visitorGlobalObjectAlias]=e[e.visitorGlobalObjectAlias]||function(){(e[e.visitorGlobalObjectAlias].q=e[e.visitorGlobalObjectAlias].q||[]).push(arguments)};e[e.visitorGlobalObjectAlias].l=(new Date).getTime();r=t.createElement("script");r.src=o;r.async=true;i=t.getElementsByTagName("script")[0];i.parentNode.insertBefore(r,i)})(window,document,"https://diffuser-cdn.app-us1.com/diffuser/diffuser.js","vgo");vgo("setAccount","{id}");vgo("setTrackByDefault",true);vgo("process");</script>',
 		'place'  => 'footer',
 		'link'   => 'https://help.activecampaign.com/hc/en-us/articles/221493708-How-to-set-up-Site-Tracking',
-		'note'   => __( 'Add the address of this site to the allowed websites in ActiveCampaign.', 'opengdpr' ),
+		'note'   => __( 'Add the address of this site to the allowed websites in ActiveCampaign.', 'liberonda-privacy' ),
 	),
 
 	'mailerlite' => array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account ID', 'opengdpr' ),
-				'help'    => __( 'In MailerLite open Forms and choose a form. The number is in the code to install on your site, after "account".', 'opengdpr' ),
+				'label'   => __( 'Account ID', 'liberonda-privacy' ),
+				'help'    => __( 'In MailerLite open Forms and choose a form. The number is in the code to install on your site, after "account".', 'liberonda-privacy' ),
 				'example' => '123456',
 				'pattern' => '[0-9]{3,12}',
 				'find'    => 'ml\(\s*["\']account["\']\s*,\s*["\']([0-9]{3,12})["\']',
@@ -421,8 +421,8 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'script' => array(
-				'label'   => __( 'Address of the script', 'opengdpr' ),
-				'help'    => __( 'In GetResponse open Tools, then Web Connect. You can paste the whole code here.', 'opengdpr' ),
+				'label'   => __( 'Address of the script', 'liberonda-privacy' ),
+				'help'    => __( 'In GetResponse open Tools, then Web Connect. You can paste the whole code here.', 'liberonda-privacy' ),
 				'example' => 'an.gr-wcon.com/script/1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d/ga.js',
 				'pattern' => '[a-z0-9-]+\.(?:gr-wcon|gr-cdn|getresponse)\.com/script/[0-9a-f-]{36}/ga\.js',
 				'find'    => '//([a-z0-9-]+\.(?:gr-wcon|gr-cdn|getresponse)\.com/script/[0-9a-f-]{36}/ga\.js)',
@@ -438,8 +438,8 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Brand ID', 'opengdpr' ),
-				'help'    => __( 'In Omnisend click the name of your store at the top left, or open Store settings.', 'opengdpr' ),
+				'label'   => __( 'Brand ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Omnisend click the name of your store at the top left, or open Store settings.', 'liberonda-privacy' ),
 				'example' => '5f1a2b3c4d5e6f7a8b9c0d1e',
 				'pattern' => '[0-9a-f]{24}',
 				'find'    => '(?:brandID|accountID)["\']\s*,\s*["\']([0-9a-f]{24})["\']',
@@ -455,8 +455,8 @@ return array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'form' => array(
-				'label'   => __( 'Address of the form', 'opengdpr' ),
-				'help'    => __( 'In Kit open your form, then Embed, then JavaScript. You can paste the whole code here.', 'opengdpr' ),
+				'label'   => __( 'Address of the form', 'liberonda-privacy' ),
+				'help'    => __( 'In Kit open your form, then Embed, then JavaScript. You can paste the whole code here.', 'liberonda-privacy' ),
 				'example' => 'example.kit.com/0123456789',
 				'pattern' => '[a-z0-9-]+\.(?:kit\.com|ck\.page|convertkit\.com)/[0-9a-f]{8,16}',
 				'find'    => '//([a-z0-9-]+\.(?:kit\.com|ck\.page|convertkit\.com)/[0-9a-f]{8,16})/index\.js',
@@ -469,22 +469,22 @@ return array(
 		},
 		'place'  => 'footer',
 		'link'   => 'https://help.kit.com/en/articles/4009572-form-embedding-basics',
-		'note'   => __( 'Choose a modal, slide-in or sticky bar form. An inline form would appear at the bottom of every page.', 'opengdpr' ),
+		'note'   => __( 'Choose a modal, slide-in or sticky bar form. An inline form would appear at the bottom of every page.', 'liberonda-privacy' ),
 	),
 
 	'optinmonster' => array(
 		'group'  => 'newsletter',
 		'fields' => array(
 			'account' => array(
-				'label'   => __( 'Account ID', 'opengdpr' ),
-				'help'    => __( 'In OptinMonster open My account, then the account-wide embed code. It is the second number at the end of the code.', 'opengdpr' ),
+				'label'   => __( 'Account ID', 'liberonda-privacy' ),
+				'help'    => __( 'In OptinMonster open My account, then the account-wide embed code. It is the second number at the end of the code.', 'liberonda-privacy' ),
 				'example' => '12345',
 				'pattern' => '[0-9]{1,10}',
 				'find'    => '\(\s*document\s*,\s*[0-9]{1,10}\s*,\s*([0-9]{1,10})\s*\)',
 			),
 			'user'    => array(
-				'label'   => __( 'User ID', 'opengdpr' ),
-				'help'    => __( 'It is the first number at the end of the same code.', 'opengdpr' ),
+				'label'   => __( 'User ID', 'liberonda-privacy' ),
+				'help'    => __( 'It is the first number at the end of the same code.', 'liberonda-privacy' ),
 				'example' => '67890',
 				'pattern' => '[0-9]{1,10}',
 				'find'    => '\(\s*document\s*,\s*([0-9]{1,10})\s*,\s*[0-9]{1,10}\s*\)',
@@ -501,8 +501,8 @@ return array(
 		'group'  => 'tools',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Account ID', 'opengdpr' ),
-				'help'    => __( 'In UserWay open Embed code. The ID is in the code after "data-account".', 'opengdpr' ),
+				'label'   => __( 'Account ID', 'liberonda-privacy' ),
+				'help'    => __( 'In UserWay open Embed code. The ID is in the code after "data-account".', 'liberonda-privacy' ),
 				'example' => 'AbCd1234eF',
 				'pattern' => '[A-Za-z0-9]{6,20}',
 				'find'    => 'data-account["\']?\s*[,=]\s*["\']([A-Za-z0-9]{6,20})["\']',
@@ -517,35 +517,35 @@ return array(
 		'group'  => 'tools',
 		'fields' => array(
 			'side' => array(
-				'label'   => __( 'Side of the button', 'opengdpr' ),
-				'help'    => __( 'The side of the page where the button appears.', 'opengdpr' ),
+				'label'   => __( 'Side of the button', 'liberonda-privacy' ),
+				'help'    => __( 'The side of the page where the button appears.', 'liberonda-privacy' ),
 				'options' => array(
-					'right' => __( 'Right', 'opengdpr' ),
-					'left'  => __( 'Left', 'opengdpr' ),
+					'right' => __( 'Right', 'liberonda-privacy' ),
+					'left'  => __( 'Left', 'liberonda-privacy' ),
 				),
 				'default' => 'right',
 			),
 		),
 		'code'   => static function ( $v ) {
 			$side = isset( $v['side'] ) && 'left' === $v['side'] ? 'left' : 'right';
-			$lang = strtolower( substr( WPOG_Languages::current(), 0, 2 ) );
+			$lang = strtolower( substr( Liberonda_Privacy_Languages::current(), 0, 2 ) );
 			$lang = in_array( $lang, array( 'en', 'it', 'de', 'fr', 'es', 'nl', 'pl', 'pt' ), true ) ? $lang : 'en';
 			return '<script>(function(){var s=document.createElement("script"),e=!document.body?document.querySelector("head"):document.body;s.src="https://acsbapp.com/apps/app/dist/js/app.js";s.async=true;s.onload=function(){acsbJS.init({statementLink:"",feedbackLink:"",footerHtml:"",hideMobile:false,hideTrigger:false,disableBgProcess:false,language:"' . $lang . '",position:"' . $side . '",leadColor:"#146FF8",triggerColor:"#146FF8",triggerRadius:"50%",triggerPositionX:"' . $side . '",triggerPositionY:"bottom",triggerIcon:"people",triggerSize:"medium",triggerOffsetX:20,triggerOffsetY:20,mobile:{triggerSize:"small",triggerPositionX:"' . $side . '",triggerPositionY:"bottom",triggerOffsetX:10,triggerOffsetY:10,triggerRadius:"50%"}});};e.appendChild(s);})();</script>';
 		},
 		'place'  => 'footer',
 		'link'   => 'https://support.accessibe.com/hc/en-us/articles/16531492149650-How-to-install-accessWidget-on-your-website',
-		'note'   => __( 'There is no ID to copy. Add the address of this site to your accessiBe account.', 'opengdpr' ),
+		'note'   => __( 'There is no ID to copy. Add the address of this site to your accessiBe account.', 'liberonda-privacy' ),
 	),
 
 	'addtoany' => array(
 		'group'  => 'tools',
 		'fields' => array(
 			'side' => array(
-				'label'   => __( 'Side of the bar', 'opengdpr' ),
-				'help'    => __( 'The side of the page where the share buttons appear.', 'opengdpr' ),
+				'label'   => __( 'Side of the bar', 'liberonda-privacy' ),
+				'help'    => __( 'The side of the page where the share buttons appear.', 'liberonda-privacy' ),
 				'options' => array(
-					'left'  => __( 'Left', 'opengdpr' ),
-					'right' => __( 'Right', 'opengdpr' ),
+					'left'  => __( 'Left', 'liberonda-privacy' ),
+					'right' => __( 'Right', 'liberonda-privacy' ),
 				),
 				'default' => 'left',
 			),
@@ -559,15 +559,15 @@ return array(
 		},
 		'place'  => 'footer',
 		'link'   => 'https://www.addtoany.com/buttons/customize/floating_share_buttons',
-		'note'   => __( 'There is no ID to copy. The bar appears only on wide screens.', 'opengdpr' ),
+		'note'   => __( 'There is no ID to copy. The bar appears only on wide screens.', 'liberonda-privacy' ),
 	),
 
 	'adobe-fonts' => array(
 		'group'  => 'tools',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Project ID', 'opengdpr' ),
-				'help'    => __( 'In Adobe Fonts open Manage fonts, then Web projects.', 'opengdpr' ),
+				'label'   => __( 'Project ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Adobe Fonts open Manage fonts, then Web projects.', 'liberonda-privacy' ),
 				'example' => 'abc1def',
 				'pattern' => '[a-z0-9]{7}',
 				'find'    => 'use\.typekit\.(?:net|com)/([a-z0-9]{7})\b',
@@ -583,8 +583,8 @@ return array(
 		'group'  => 'tools',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Kit code', 'opengdpr' ),
-				'help'    => __( 'In Font Awesome open Kits and choose your kit. The code is the file name before ".js".', 'opengdpr' ),
+				'label'   => __( 'Kit code', 'liberonda-privacy' ),
+				'help'    => __( 'In Font Awesome open Kits and choose your kit. The code is the file name before ".js".', 'liberonda-privacy' ),
 				'example' => '0123456789',
 				'pattern' => '[0-9a-f]{10}',
 				'find'    => 'kit\.fontawesome\.com/([0-9a-f]{10})\b',
@@ -600,8 +600,8 @@ return array(
 		'group'  => 'tools',
 		'fields' => array(
 			'key' => array(
-				'label'   => __( 'API key', 'opengdpr' ),
-				'help'    => __( 'In Weglot open Settings, then Setup. Use the public key.', 'opengdpr' ),
+				'label'   => __( 'API key', 'liberonda-privacy' ),
+				'help'    => __( 'In Weglot open Settings, then Setup. Use the public key.', 'liberonda-privacy' ),
 				'example' => 'wg_0123456789abcdef0123456789abcdef0',
 				'pattern' => '(?:wg|pk)_[A-Za-z0-9_-]{16,80}',
 				'find'    => '\b((?:wg|pk)_[A-Za-z0-9_-]{16,80})',
@@ -616,8 +616,8 @@ return array(
 		'group'  => 'tools',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Widget ID', 'opengdpr' ),
-				'help'    => __( 'In Elfsight open your widget and choose Add to website. The ID is in the code after "elfsight-app-".', 'opengdpr' ),
+				'label'   => __( 'Widget ID', 'liberonda-privacy' ),
+				'help'    => __( 'In Elfsight open your widget and choose Add to website. The ID is in the code after "elfsight-app-".', 'liberonda-privacy' ),
 				'example' => '1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d',
 				'pattern' => '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
 				'find'    => 'elfsight-app-([0-9a-f-]{36})',
@@ -627,15 +627,15 @@ return array(
 		'code'   => '<script>(()=>{const script=document.createElement("script");script.src="https://elfsightcdn.com/platform.js";script.async=true;const widget=document.createElement("div");widget.className="elfsight-app-{id}";widget.setAttribute("data-elfsight-app-lazy","");const footer=document.querySelector("footer");if(footer){footer.before(widget);document.head.appendChild(script);}else{document.body.append(script,widget);}})();</script>',
 		'place'  => 'footer',
 		'link'   => 'https://help.elfsight.com/article/1611-adding-elfsight-widget-to-wordpress-website-with-wpbakery-page-builder',
-		'note'   => __( 'The widget appears on every page, above the footer. Do not use it for a cookie banner.', 'opengdpr' ),
+		'note'   => __( 'The widget appears on every page, above the footer. Do not use it for a cookie banner.', 'liberonda-privacy' ),
 	),
 
 	'calendly' => array(
 		'group'  => 'tools',
 		'fields' => array(
 			'page' => array(
-				'label'   => __( 'Address of your booking page', 'opengdpr' ),
-				'help'    => __( 'In Calendly choose Copy link next to the event. Leave out "https://".', 'opengdpr' ),
+				'label'   => __( 'Address of your booking page', 'liberonda-privacy' ),
+				'help'    => __( 'In Calendly choose Copy link next to the event. Leave out "https://".', 'liberonda-privacy' ),
 				'example' => 'calendly.com/your-name/30min',
 				'pattern' => 'calendly\.com(?:/[A-Za-z0-9_-]+){1,4}',
 				'find'    => 'https://(calendly\.com(?:/[A-Za-z0-9_-]+){1,4})',
@@ -643,22 +643,22 @@ return array(
 		),
 		// Without "async" the library is there when the button is created.
 		'code'   => static function ( $v ) {
-			$text = wp_json_encode( __( 'Book an appointment', 'opengdpr' ), JSON_HEX_TAG | JSON_HEX_AMP );
+			$text = wp_json_encode( __( 'Book an appointment', 'liberonda-privacy' ), JSON_HEX_TAG | JSON_HEX_AMP );
 			return '<link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">'
 				. '<script src="https://assets.calendly.com/assets/external/widget.js"></script>'
 				. '<script>Calendly.initBadgeWidget({url:"https://' . $v['page'] . '",text:' . $text . ',color:"#0069ff",textColor:"#ffffff"});</script>';
 		},
 		'place'  => 'footer',
 		'link'   => 'https://calendly.com/help/how-to-customize-your-embed',
-		'note'   => __( 'A button to book an appointment appears in the corner of every page.', 'opengdpr' ),
+		'note'   => __( 'A button to book an appointment appears in the corner of every page.', 'liberonda-privacy' ),
 	),
 
 	'trusted-shops' => array(
 		'group'  => 'tools',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Trusted Shops ID', 'opengdpr' ),
-				'help'    => __( 'It starts with X and has 33 characters. You find it in your Trusted Shops account.', 'opengdpr' ),
+				'label'   => __( 'Trusted Shops ID', 'liberonda-privacy' ),
+				'help'    => __( 'It starts with X and has 33 characters. You find it in your Trusted Shops account.', 'liberonda-privacy' ),
 				'example' => 'X0123456789ABCDEF0123456789ABCDEF',
 				'pattern' => 'X[0-9A-F]{32}',
 				'find'    => '\b([Xx][0-9A-Fa-f]{32})\b',
@@ -674,20 +674,20 @@ return array(
 		'group'  => 'tools',
 		'fields' => array(
 			'id' => array(
-				'label'   => __( 'Product ID', 'opengdpr' ),
-				'help'    => __( 'In the Google Publisher Center open Reader Revenue Manager. The ID is in the code after "isPartOfProductId".', 'opengdpr' ),
+				'label'   => __( 'Product ID', 'liberonda-privacy' ),
+				'help'    => __( 'In the Google Publisher Center open Reader Revenue Manager. The ID is in the code after "isPartOfProductId".', 'liberonda-privacy' ),
 				'example' => 'CAow1234567:openaccess',
 				'pattern' => '[A-Za-z0-9_-]{6,40}:[A-Za-z0-9_.-]{2,60}',
 				'find'    => 'isPartOfProductId["\']?\s*:\s*["\']([A-Za-z0-9_-]{6,40}:[A-Za-z0-9_.-]{2,60})["\']',
 			),
 		),
 		'code'   => static function ( $v ) {
-			$lang = strtolower( preg_replace( '/[^A-Za-z].*$/', '', WPOG_Languages::current() ) );
+			$lang = strtolower( preg_replace( '/[^A-Za-z].*$/', '', Liberonda_Privacy_Languages::current() ) );
 			return '<script async type="application/javascript" src="https://news.google.com/swg/js/v1/swg-basic.js"></script>'
 				. '<script>(self.SWG_BASIC=self.SWG_BASIC||[]).push(basicSubscriptions=>{basicSubscriptions.init({type:"NewsArticle",isPartOfType:["Product"],isPartOfProductId:"' . $v['id'] . '",clientOptions:{theme:"light",lang:"' . $lang . '"}});});</script>';
 		},
 		'place'  => 'head',
 		'link'   => 'https://support.google.com/news/publisher-center/answer/13062093',
-		'note'   => __( 'For news sites. It invites readers to subscribe or contribute.', 'opengdpr' ),
+		'note'   => __( 'For news sites. It invites readers to subscribe or contribute.', 'liberonda-privacy' ),
 	),
 );

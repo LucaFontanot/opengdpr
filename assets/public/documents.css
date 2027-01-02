@@ -1,189 +1,189 @@
 /* Legal documents. Fonts, colours and headings come from the theme; tints are
    derived from the current text colour so that dark themes work too. */
-.wpog-doc {
-	--wpog-doc-line: color-mix(in srgb, currentColor 18%, transparent);
-	--wpog-doc-tint: color-mix(in srgb, currentColor 5%, transparent);
-	--wpog-doc-soft: color-mix(in srgb, currentColor 78%, transparent);
+.lbp-doc {
+	--lbp-doc-line: color-mix(in srgb, currentColor 18%, transparent);
+	--lbp-doc-tint: color-mix(in srgb, currentColor 5%, transparent);
+	--lbp-doc-soft: color-mix(in srgb, currentColor 78%, transparent);
 	line-height: 1.65;
 	overflow-wrap: break-word;
 }
-.wpog-doc > *,
-.wpog-doc__section > * {
+.lbp-doc > *,
+.lbp-doc__section > * {
 	max-width: 72ch;
 }
-.wpog-doc h2 {
+.lbp-doc h2 {
 	margin: 2.6em 0 .6em;
 	font-size: clamp(1.3rem, 1.1rem + .8vw, 1.7rem);
 	line-height: 1.25;
 	scroll-margin-top: 6rem;
 }
-.wpog-doc h2:focus:not(:focus-visible) {
+.lbp-doc h2:focus:not(:focus-visible) {
 	outline: none;
 }
-.wpog-doc h3 {
+.lbp-doc h3 {
 	margin: 2em 0 .4em;
 	font-size: 1.12em;
 	line-height: 1.35;
 }
-.wpog-doc h4 {
+.lbp-doc h4 {
 	margin: 0 0 .25em;
 	font-size: 1em;
 	line-height: 1.4;
 }
-.wpog-doc p {
+.lbp-doc p {
 	margin: 0 0 1em;
 }
-.wpog-doc ul,
-.wpog-doc ol {
+.lbp-doc ul,
+.lbp-doc ol {
 	margin: 0 0 1.2em;
 	padding-inline-start: 1.4em;
 }
-.wpog-doc li {
+.lbp-doc li {
 	margin: 0 0 .45em;
 }
-.wpog-doc a {
+.lbp-doc a {
 	text-decoration: underline;
 	text-underline-offset: .15em;
 }
-.wpog-doc :is(a, button, h2, .wpog-doc__scroll):focus-visible {
+.lbp-doc :is(a, button, h2, .lbp-doc__scroll):focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 3px;
 }
 
-.wpog-doc__version,
-.wpog-doc__meta {
-	color: var(--wpog-doc-soft);
+.lbp-doc__version,
+.lbp-doc__meta {
+	color: var(--lbp-doc-soft);
 	font-size: .9em;
 }
 
 /* Contents */
-.wpog-doc__toc {
+.lbp-doc__toc {
 	margin: 1.5em 0 0;
 	padding: 1.1em 1.3em;
-	border: 1px solid var(--wpog-doc-line);
+	border: 1px solid var(--lbp-doc-line);
 	border-radius: 10px;
 }
-.wpog-doc .wpog-doc__toc-title {
+.lbp-doc .lbp-doc__toc-title {
 	margin: 0 0 .5em;
 	font-weight: 600;
 }
-.wpog-doc .wpog-doc__toc ol {
+.lbp-doc .lbp-doc__toc ol {
 	margin: 0;
 	columns: 17em auto;
 	column-gap: 2.5em;
 }
-.wpog-doc .wpog-doc__toc li {
+.lbp-doc .lbp-doc__toc li {
 	margin: 0;
 	padding: .2em 0;
 	break-inside: avoid;
 }
-.wpog-doc .wpog-doc__toc a:not(:hover) {
-	text-decoration-color: var(--wpog-doc-line);
+.lbp-doc .lbp-doc__toc a:not(:hover) {
+	text-decoration-color: var(--lbp-doc-line);
 }
 
 /* Facts */
-.wpog-doc dl {
+.lbp-doc dl {
 	margin: 0 0 1.4em;
 	padding: 0;
-	border-top: 1px solid var(--wpog-doc-line);
+	border-top: 1px solid var(--lbp-doc-line);
 }
-.wpog-doc dl > div {
+.lbp-doc dl > div {
 	display: grid;
 	grid-template-columns: minmax(8em, 11em) 1fr;
 	gap: .2em 1.4em;
 	padding: .6em 0;
-	border-bottom: 1px solid var(--wpog-doc-line);
+	border-bottom: 1px solid var(--lbp-doc-line);
 }
-.wpog-doc dt {
+.lbp-doc dt {
 	margin: 0;
 	font-weight: 600;
 }
-.wpog-doc dd {
+.lbp-doc dd {
 	margin: 0;
 	min-width: 0;
 }
 
 /* Cookie list */
-.wpog-doc .wpog-doc__service {
+.lbp-doc .lbp-doc__service {
 	margin: 0 0 1em;
 	padding: 1.1em 1.3em;
-	border: 1px solid var(--wpog-doc-line);
+	border: 1px solid var(--lbp-doc-line);
 	border-radius: 10px;
 }
-.wpog-doc__service > :last-child {
+.lbp-doc__service > :last-child {
 	margin-bottom: 0;
 }
-.wpog-doc__service p {
+.lbp-doc__service p {
 	margin-bottom: .5em;
 }
-.wpog-doc__scroll {
+.lbp-doc__scroll {
 	margin-top: .8em;
 	overflow-x: auto;
 }
-.wpog-doc table {
+.lbp-doc table {
 	width: 100%;
 	margin: 0;
 	border: 0;
 	border-collapse: collapse;
 	font-size: .92em;
 }
-.wpog-doc :is(th, td) {
+.lbp-doc :is(th, td) {
 	padding: .5em .9em .5em 0;
 	border: 0;
-	border-top: 1px solid var(--wpog-doc-line);
+	border-top: 1px solid var(--lbp-doc-line);
 	background: none;
 	color: inherit;
 	text-align: start;
 	vertical-align: top;
 }
-.wpog-doc td code {
+.lbp-doc td code {
 	padding: 0;
 	background: none;
 	color: inherit;
 	font-size: .95em;
 	overflow-wrap: anywhere;
 }
-.wpog-doc td:last-child {
+.lbp-doc td:last-child {
 	white-space: nowrap;
 }
 
 /* Emphasised right, model form */
-.wpog-doc__callout {
+.lbp-doc__callout {
 	margin: 0 0 1.4em;
 	padding: 1.1em 1.3em;
 	border: 2px solid currentColor;
 	border-radius: 10px;
 }
-.wpog-doc__callout > :last-child {
+.lbp-doc__callout > :last-child {
 	margin-bottom: 0;
 }
-.wpog-doc__form {
+.lbp-doc__form {
 	padding: 1.3em 1.5em;
-	border: 1px solid var(--wpog-doc-line);
+	border: 1px solid var(--lbp-doc-line);
 	border-radius: 10px;
-	background: var(--wpog-doc-tint);
+	background: var(--lbp-doc-tint);
 }
-.wpog-doc__form ul {
+.lbp-doc__form ul {
 	padding: 0;
 	list-style: none;
 }
-.wpog-doc__form li {
+.lbp-doc__form li {
 	margin-bottom: 1em;
 }
-.wpog-doc__form > :last-child {
+.lbp-doc__form > :last-child {
 	margin-bottom: 0;
 }
-.wpog-doc__blank {
+.lbp-doc__blank {
 	display: block;
 	height: 1.9em;
 	border-bottom: 1px solid currentColor;
 }
-.wpog-doc__button {
+.lbp-doc__button {
 	min-height: 44px;
 	cursor: pointer;
 }
 
-.wpog-doc__admin {
+.lbp-doc__admin {
 	max-width: 72ch;
 	margin: 0 0 1.5em;
 	padding: .9em 1.1em;
@@ -193,37 +193,37 @@
 	color: #4a3208;
 	font-size: .95em;
 }
-.wpog-doc__admin a {
+.lbp-doc__admin a {
 	color: inherit;
 	text-decoration: underline;
 }
 
 @media (max-width: 600px) {
-	.wpog-doc dl > div {
+	.lbp-doc dl > div {
 		grid-template-columns: 1fr;
 	}
 }
 
 @media print {
-	.wpog-doc__toc,
-	.wpog-doc__button,
-	.wpog-doc__admin {
+	.lbp-doc__toc,
+	.lbp-doc__button,
+	.lbp-doc__admin {
 		display: none;
 	}
-	.wpog-doc > *,
-	.wpog-doc__section > * {
+	.lbp-doc > *,
+	.lbp-doc__section > * {
 		max-width: none;
 	}
-	.wpog-doc :is(h2, h3, h4) {
+	.lbp-doc :is(h2, h3, h4) {
 		break-after: avoid;
 	}
-	.wpog-doc :is(.wpog-doc__service, .wpog-doc__form, dl > div) {
+	.lbp-doc :is(.lbp-doc__service, .lbp-doc__form, dl > div) {
 		break-inside: avoid;
 	}
 }
 
 /* Versions for single countries */
-.wpog-doc__edition {
+.lbp-doc__edition {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
@@ -234,35 +234,35 @@
 	border-inline-start: 3px solid currentColor;
 	background: color-mix(in srgb, currentColor 5%, transparent);
 }
-.wpog-doc__edition p {
+.lbp-doc__edition p {
 	margin: 0;
 	font-weight: 600;
 }
-.wpog-doc__edition p span,
-.wpog-doc__edition .wpog-doc__offer {
+.lbp-doc__edition p span,
+.lbp-doc__edition .lbp-doc__offer {
 	font-weight: 400;
 }
-.wpog-doc__offer,
-.wpog-doc__edition details[open] {
+.lbp-doc__offer,
+.lbp-doc__edition details[open] {
 	flex-basis: 100%;
 }
-.wpog-doc__edition summary {
+.lbp-doc__edition summary {
 	min-height: 24px;
 	cursor: pointer;
 	text-decoration: underline;
 	text-underline-offset: .15em;
 }
-.wpog-doc__edition ul {
+.lbp-doc__edition ul {
 	columns: 14em;
 	margin: .6em 0 .2em;
 	padding: 0;
 	list-style: none;
 }
-.wpog-doc__edition li {
+.lbp-doc__edition li {
 	margin: 0;
 	padding: .2em 0;
 }
-.wpog-doc__edition :is(a, summary):focus-visible {
+.lbp-doc__edition :is(a, summary):focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 3px;
 }

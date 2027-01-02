@@ -13,7 +13,7 @@ if ( ! defined( 'WP_CLI' ) ) {
 	exit;
 }
 
-class WPOG_Visitor_Texts {
+class Liberonda_Privacy_Visitor_Texts {
 
 	/** Calls that take the two literals, with the position of the Italian one. */
 	const CALLS = array( '->t' => 0, '->p' => 0, '$add' => 1, '$text' => 0, '::pick' => 0, '::each' => 0, '->h' => 0, '$interest' => 0 );
@@ -24,21 +24,21 @@ class WPOG_Visitor_Texts {
 	private $out = array( 'texts' => array(), 'plurals' => array(), 'errors' => array() );
 
 	public function run() {
-		$dir = WPOG_PLUGIN_DIR . 'includes/';
+		$dir = LIBERONDA_PRIVACY_PLUGIN_DIR . 'includes/';
 		foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $file ) {
-			$path = substr( $file->getPathname(), strlen( WPOG_PLUGIN_DIR ) );
+			$path = substr( $file->getPathname(), strlen( LIBERONDA_PRIVACY_PLUGIN_DIR ) );
 			if ( 'php' === $file->getExtension() && 'includes/services/library.php' !== $path ) {
 				$this->file( $path );
 			}
 		}
-		foreach ( WPOG_Language::MONTHS as $it => $month ) {
+		foreach ( Liberonda_Privacy_Language::MONTHS as $it => $month ) {
 			$this->add( 'texts', $it, $month, 'month in a date such as "{day} {month} {year}"' );
 		}
-		foreach ( WPOG_Facts::PAIRS as $pair ) {
+		foreach ( Liberonda_Privacy_Facts::PAIRS as $pair ) {
 			list( $it, $en ) = explode( '|', $pair );
 			$this->add( 'texts', $it, $en, 'country' );
 		}
-		foreach ( WPOG_Texts::catalog() as $key => $t ) {
+		foreach ( Liberonda_Privacy_Texts::catalog() as $key => $t ) {
 			$this->add( 'texts', $t['it'], $t['en'], 'text "' . $key . '": ' . $t['label'] );
 		}
 		foreach ( require $dir . 'services/library.php' as $slug => $s ) {
@@ -59,9 +59,9 @@ class WPOG_Visitor_Texts {
 			uasort( $this->out[ $kind ], $sort );
 			$this->out[ $kind ] = array_values( $this->out[ $kind ] );
 		}
-		$this->out['labels']       = array_values( array_unique( wp_list_pluck( WPOG_Texts::catalog(), 'label' ) ) );
+		$this->out['labels']       = array_values( array_unique( wp_list_pluck( Liberonda_Privacy_Texts::catalog(), 'label' ) ) );
 		$this->out['translations'] = array();
-		foreach ( glob( WPOG_PLUGIN_DIR . 'languages/visitors/*.php' ) as $path ) {
+		foreach ( glob( LIBERONDA_PRIVACY_PLUGIN_DIR . 'languages/visitors/*.php' ) as $path ) {
 			$this->out['translations'][ basename( $path, '.php' ) ] = require $path;
 		}
 		$this->out['translations'] = (object) $this->out['translations'];
@@ -82,7 +82,7 @@ class WPOG_Visitor_Texts {
 
 	private function file( $path ) {
 		$this->path   = $path;
-		$this->tokens = array_values( array_filter( token_get_all( file_get_contents( WPOG_PLUGIN_DIR . $path ) ), function ( $t ) {
+		$this->tokens = array_values( array_filter( token_get_all( file_get_contents( LIBERONDA_PRIVACY_PLUGIN_DIR . $path ) ), function ( $t ) {
 			return ! is_array( $t ) || ! in_array( $t[0], array( T_WHITESPACE, T_COMMENT, T_DOC_COMMENT ), true );
 		} ) );
 		$count = count( $this->tokens );
@@ -262,4 +262,4 @@ class WPOG_Visitor_Texts {
 	}
 }
 
-( new WPOG_Visitor_Texts() )->run();
+( new Liberonda_Privacy_Visitor_Texts() )->run();

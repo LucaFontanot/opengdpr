@@ -1,12 +1,12 @@
 /* Check against robots inside a form. Colours come from the theme. */
-.wpog-captcha { margin: 0 0 1.25rem; min-width: 0; clear: both; }
-.wpog-captcha p { margin: 0 0 .6rem; line-height: 1.5; }
-.wpog-captcha__box:not(:empty) { margin: 0 0 .6rem; max-width: 100%; }
-.wpog-captcha__ask { padding: .9rem 1rem; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: min(var(--wpog-radius, 8px), 12px); }
-.wpog-captcha__ask button {
-	min-height: 44px; margin: 0; padding: .5rem 1.1rem; border: 1px solid var(--wpog-button, #1c2333); border-radius: var(--wpog-button-radius, 8px);
-	background: var(--wpog-button, #1c2333); color: var(--wpog-button-text, #fff); font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer;
+.lbp-captcha { margin: 0 0 1.25rem; min-width: 0; clear: both; }
+.lbp-captcha p { margin: 0 0 .6rem; line-height: 1.5; }
+.lbp-captcha__box:not(:empty) { margin: 0 0 .6rem; max-width: 100%; }
+.lbp-captcha__ask { padding: .9rem 1rem; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: min(var(--lbp-radius, 8px), 12px); }
+.lbp-captcha__ask button {
+	min-height: 44px; margin: 0; padding: .5rem 1.1rem; border: 1px solid var(--lbp-button, #1c2333); border-radius: var(--lbp-button-radius, 8px);
+	background: var(--lbp-button, #1c2333); color: var(--lbp-button-text, #fff); font: inherit; font-weight: 600; line-height: 1.25; cursor: pointer;
 }
-.wpog-captcha__ask button:focus-visible { outline: 3px solid var(--wpog-link, #2348c7); outline-offset: 2px; }
-.wpog-captcha__say:empty { display: none; }
-.wpog-captcha__say.is-error { font-weight: 600; color: #b3261e; }
+.lbp-captcha__ask button:focus-visible { outline: 3px solid var(--lbp-link, #2348c7); outline-offset: 2px; }
+.lbp-captcha__say:empty { display: none; }
+.lbp-captcha__say.is-error { font-weight: 600; color: #b3261e; }

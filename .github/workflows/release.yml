@@ -37,11 +37,11 @@ jobs:
       # The very file that was checked, not a new build.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: opengdpr
+          name: liberonda-privacy
           path: dist
       - name: Create the release
         run: |
           node tools/version.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" dist/opengdpr.zip --verify-tag --title "OpenGDPR ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" dist/liberonda-privacy.zip --verify-tag --title "Liberonda Privacy ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}

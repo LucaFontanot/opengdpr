@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 wp() { docker compose exec -T cli wp "$@"; }
 
-wp plugin activate woocommerce opengdpr >/dev/null
+wp plugin activate woocommerce liberonda-privacy >/dev/null
 wp rewrite structure '/%postname%/' >/dev/null
 
 # Italian interface.
@@ -57,13 +57,13 @@ $terms   = $page( 'condizioni-di-vendita', 'Condizioni di vendita', '<!-- wp:par
 update_option( 'wp_page_for_privacy_policy', $privacy );
 update_option( 'woocommerce_terms_page_id', $terms );
 
-$general = WPOG_Settings::get( 'general' );
-WPOG_Settings::update( 'general', array_filter( array(
+$general = Liberonda_Privacy_Settings::get( 'general' );
+Liberonda_Privacy_Settings::update( 'general', array_filter( array(
 	'privacy_page_id' => $general['privacy_page_id'] ? 0 : $privacy,
 	'terms_page_id'   => $general['terms_page_id'] ? 0 : $terms,
 ) ) );
-if ( ! WPOG_Settings::get( 'profile', 'company' ) ) {
-	WPOG_Settings::update( 'profile', array(
+if ( ! Liberonda_Privacy_Settings::get( 'profile', 'company' ) ) {
+	Liberonda_Privacy_Settings::update( 'profile', array(
 		'company'         => 'Bottega Demo S.r.l.',
 		'address'         => 'Via Roma 1',
 		'postcode'        => '34121',
@@ -118,8 +118,8 @@ if ( ! get_user_by( 'login', 'cliente' ) ) {
 	wc_create_new_customer( 'cliente@example.test', 'cliente', 'cliente' );
 }
 
-if ( ! WPOG_Consents::all() && class_exists( 'WPOG_Presets' ) ) {
-	WPOG_Consents::save_all( array_map( array( 'WPOG_Presets', 'get' ), array( 'terms_shop', 'digital_content_waiver', 'privacy_shop', 'marketing_shop', 'privacy_register' ) ) );
+if ( ! Liberonda_Privacy_Consents::all() && class_exists( 'Liberonda_Privacy_Presets' ) ) {
+	Liberonda_Privacy_Consents::save_all( array_map( array( 'Liberonda_Privacy_Presets', 'get' ), array( 'terms_shop', 'digital_content_waiver', 'privacy_shop', 'marketing_shop', 'privacy_register' ) ) );
 }
 echo "Block checkout: page $block, classic checkout: page $classic\n";
 PHP
@@ -159,7 +159,7 @@ $page( 'cf7', function () use ( $code ) {
 	$one = $form->save();
 	$tag = WPCF7_ContactForm::get_template( array( 'title' => 'Contatti con posizione scelta' ) );
 	$tag->set_properties( array(
-		'form'                => "[wpog_consents]\n\n<label>Email [email* your-email]</label>\n\n[submit \"Invia\"]",
+		'form'                => "[liberonda_privacy_consents]\n\n<label>Email [email* your-email]</label>\n\n[submit \"Invia\"]",
 		'additional_settings' => 'skip_mail: on',
 	) );
 	$two = $tag->save();
@@ -241,7 +241,7 @@ $page( 'mailpoet', function () use ( $code, $wpdb ) {
 } );
 
 $page( 'newsletter', $code( '[newsletter_form]' ) );
-$page( 'modulo-html', '<!-- wp:html --><form method="post" action="/?wpog_demo=1"><p><label>Email <input type="email" name="email" required></label></p>[wpog_consents form="preventivo"]<p><button type="submit">Invia</button></p></form><!-- /wp:html -->' );
+$page( 'modulo-html', '<!-- wp:html --><form method="post" action="/?liberonda_privacy_demo=1"><p><label>Email <input type="email" name="email" required></label></p>[liberonda_privacy_consents form="preventivo"]<p><button type="submit">Invia</button></p></form><!-- /wp:html -->' );
 
 if ( function_exists( 'FluentCrmApi' ) && ! count( FluentCrmApi( 'lists' )->all() ) ) {
 	FluentCrmApi( 'lists' )->importBulk( array( array( 'title' => 'Novità', 'slug' => 'novita' ) ) );
@@ -254,7 +254,7 @@ PHP
 
 # Many plugins finish their installation, or open a welcome page, the first time
 # an administrator arrives. Go on until the dashboard opens by itself.
-site="http://localhost:${WPOG_PORT:-8093}"
+site="http://localhost:${LIBERONDA_PRIVACY_PORT:-8093}"
 jar="$(mktemp)"
 trap 'rm -f "$jar"' EXIT
 curl -sS -o /dev/null -c "$jar" -b 'wordpress_test_cookie=WP%20Cookie%20check' -d 'log=admin&pwd=admin&testcookie=1' "$site/wp-login.php"

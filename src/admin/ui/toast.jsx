@@ -14,9 +14,9 @@ export function Toasts() {
 		};
 	}, [] );
 	return (
-		<div className="og-toasts" role="status" aria-live="polite">
+		<div className="lbp-ui-toasts" role="status" aria-live="polite">
 			{ items.map( ( i ) => (
-				<div key={ i.id } className={ `og-toast og-toast--${ i.kind }` }>
+				<div key={ i.id } className={ `lbp-ui-toast lbp-ui-toast--${ i.kind }` }>
 					<Icon name={ i.kind === 'error' ? 'alert' : 'check' } />
 					{ i.text }
 				</div>

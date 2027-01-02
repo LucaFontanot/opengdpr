@@ -9,7 +9,7 @@ const holdFocus = () => {
 	return () => setTimeout( () => from.isConnected && from.focus(), 50 );
 };
 
-export const pageUrl = ( page ) => `${ window.wpogAdmin.adminUrl }?page=${ page }`;
+export const pageUrl = ( page ) => `${ window.liberondaPrivacyAdmin.adminUrl }?page=${ page }`;
 
 /* The site in a frame, scaled to the space it has */
 
@@ -29,12 +29,12 @@ export function SitePreview( { url, design, texts, view, phone, title, ratio = 0
 		return () => watch.disconnect();
 	}, [] );
 
-	const tell = () => frame.current && frame.current.contentWindow && frame.current.contentWindow.postMessage( { type: 'wpog:design', design, texts, view }, window.location.origin );
+	const tell = () => frame.current && frame.current.contentWindow && frame.current.contentWindow.postMessage( { type: 'liberonda_privacy:design', design, texts, view }, window.location.origin );
 	useEffect( () => {
 		tell();
 	}, [ design, texts, view ] );
 	useEffect( () => {
-		const on = ( e ) => e.source === frame.current?.contentWindow && e.data && e.data.type === 'wpog:ready' && tell();
+		const on = ( e ) => e.source === frame.current?.contentWindow && e.data && e.data.type === 'liberonda_privacy:ready' && tell();
 		window.addEventListener( 'message', on );
 		return () => window.removeEventListener( 'message', on );
 	} );
@@ -42,11 +42,11 @@ export function SitePreview( { url, design, texts, view, phone, title, ratio = 0
 	const inner = phone ? 390 : 1280;
 	const scale = width / inner;
 	const height = phone ? 560 : width * ratio;
-	const src = url || local( window.wpogAdmin.siteUrl ) + '?wpog_preview=1';
+	const src = url || local( window.liberondaPrivacyAdmin.siteUrl ) + '?liberonda_privacy_preview=1';
 	return (
-		<div className={ `og-s-site${ phone ? ' og-s-site--phone' : '' }` }>
-			<div className="og-s-site__bar">{ address !== undefined ? <span>{ address }</span> : <span>{ new URL( window.wpogAdmin.siteUrl ).host }</span> }</div>
-			<div className="og-s-site__glass" ref={ box } style={ { height } }>
+		<div className={ `lbp-ui-s-site${ phone ? ' lbp-ui-s-site--phone' : '' }` }>
+			<div className="lbp-ui-s-site__bar">{ address !== undefined ? <span>{ address }</span> : <span>{ new URL( window.liberondaPrivacyAdmin.siteUrl ).host }</span> }</div>
+			<div className="lbp-ui-s-site__glass" ref={ box } style={ { height } }>
 				<iframe
 					key={ src }
 					ref={ ( el ) => {
@@ -98,7 +98,7 @@ function useScan( onDone ) {
 				const report = new Promise( ( done ) => {
 					const on = ( e ) => {
 						// Recognised by its frame: a redirected page reports another address.
-						if ( windows.current[ lane ] && e.source === windows.current[ lane ].contentWindow && e.data && e.data.type === 'wpog-scan' && e.data.token === token ) {
+						if ( windows.current[ lane ] && e.source === windows.current[ lane ].contentWindow && e.data && e.data.type === 'lbp-scan' && e.data.token === token ) {
 							window.removeEventListener( 'message', on );
 							done( e.data.items );
 						}
@@ -148,7 +148,7 @@ export const countryName = ( code ) => {
 		return code;
 	}
 };
-const countries = () => [ { value: '', label: __( 'Choose a country', 'opengdpr' ) } ].concat(
+const countries = () => [ { value: '', label: __( 'Choose a country', 'liberonda-privacy' ) } ].concat(
 	COUNTRIES.map( ( c ) => ( { value: c, label: countryName( c ) } ) ).sort( ( a, b ) => a.label.localeCompare( b.label ) )
 );
 
@@ -168,7 +168,7 @@ export function toProfile( { situations, ...answers } ) {
 }
 
 export function Question( { q, value, onChange, error, found } ) {
-	const note = found && <p className="og-s-q__found"><Mark>{ sprintf( __( 'Found in: %s', 'opengdpr' ), q.source ) }</Mark></p>;
+	const note = found && <p className="lbp-ui-s-q__found"><Mark>{ sprintf( __( 'Found in: %s', 'liberonda-privacy' ), q.source ) }</Mark></p>;
 	const props = { label: q.label, help: q.help, error, value, onChange, optional: ! q.required };
 	const input = () => {
 		switch ( q.type ) {
@@ -176,9 +176,9 @@ export function Question( { q, value, onChange, error, found } ) {
 				return <Choice label={ q.label } help={ q.help } value={ value } onChange={ onChange } options={ q.options } />;
 			case 'choices':
 				return (
-					<fieldset className="og-s-q__list">
+					<fieldset className="lbp-ui-s-q__list">
 						<legend>{ q.label }</legend>
-						{ q.help && <p className="og-field__help">{ q.help }</p> }
+						{ q.help && <p className="lbp-ui-field__help">{ q.help }</p> }
 						<div>
 							{ q.options.map( ( o ) => (
 								<Check key={ o.value } label={ o.label } checked={ ( value || [] ).includes( o.value ) } onChange={ ( on ) => onChange( on ? [ ...( value || [] ), o.value ] : value.filter( ( v ) => v !== o.value ) ) } />
@@ -201,9 +201,9 @@ export function Question( { q, value, onChange, error, found } ) {
 		}
 	};
 	return (
-		<div className={ `og-s-q og-s-q--${ q.type }${ error ? ' is-wrong' : '' }` } data-key={ q.key }>
+		<div className={ `lbp-ui-s-q lbp-ui-s-q--${ q.type }${ error ? ' is-wrong' : '' }` } data-key={ q.key }>
 			{ input() }
-			{ error && ( q.type === 'choice' || q.type === 'choices' ) && <p className="og-s-q__error">{ error }</p> }
+			{ error && ( q.type === 'choice' || q.type === 'choices' ) && <p className="lbp-ui-s-q__error">{ error }</p> }
 			{ note }
 		</div>
 	);
@@ -213,27 +213,27 @@ export function Question( { q, value, onChange, error, found } ) {
 
 export function Setup() {
 	const state = useLoad( '/setup' );
-	return <div className="og-page og-s-setup"><Loaded state={ state }>{ ( data ) => <Guide data={ data } setData={ state.setData } /> }</Loaded></div>;
+	return <div className="lbp-ui-page lbp-ui-s-setup"><Loaded state={ state }>{ ( data ) => <Guide data={ data } setData={ state.setData } /> }</Loaded></div>;
 }
 
 // A first setup shows only the steps with something to ask; a later one shows them all.
 const STEPS = () => ( {
-	business: __( 'Who you are', 'opengdpr' ),
-	data: __( 'Your site', 'opengdpr' ),
-	marketing: __( 'News and offers', 'opengdpr' ),
-	shop: __( 'Your shop', 'opengdpr' ),
+	business: __( 'Who you are', 'liberonda-privacy' ),
+	data: __( 'Your site', 'liberonda-privacy' ),
+	marketing: __( 'News and offers', 'liberonda-privacy' ),
+	shop: __( 'Your shop', 'liberonda-privacy' ),
 } );
 
 function Guide( { data, setData } ) {
 	// Fixed at the start: a step must not disappear because its answers were saved.
 	const [ questions ] = useState( () => [ ...data.confirm.map( ( q ) => ( { ...q, known: true } ) ), ...data.questions ].filter( ( q ) => q.step !== 'pages' ) );
 	const [ steps ] = useState( () => [
-		{ id: 'read', title: __( 'Your site today', 'opengdpr' ) },
+		{ id: 'read', title: __( 'Your site today', 'liberonda-privacy' ) },
 		...Object.entries( STEPS() ).filter( ( [ id ] ) => data.steps.some( ( s ) => s.id === id ) || ( data.progress.status === 'done' && questions.some( ( q ) => q.step === id ) ) ).map( ( [ id, title ] ) => ( { id, title } ) ),
-		{ id: 'look', title: __( 'The banner', 'opengdpr' ) },
-		{ id: 'finish', title: __( 'Put in place', 'opengdpr' ) },
+		{ id: 'look', title: __( 'The banner', 'liberonda-privacy' ) },
+		{ id: 'finish', title: __( 'Put in place', 'liberonda-privacy' ) },
 	] );
-	const [ at, setAt ] = useState( () => Math.max( 0, steps.findIndex( ( s ) => s.id === window.wpogAdmin.setup.step ) ) );
+	const [ at, setAt ] = useState( () => Math.max( 0, steps.findIndex( ( s ) => s.id === window.liberondaPrivacyAdmin.setup.step ) ) );
 	const [ answers, setAnswers ] = useState( () => Object.fromEntries( questions.map( ( q ) => [ q.key, q.value ] ) ) );
 	const [ touched, setTouched ] = useState( {} );
 	const [ saving, setSaving ] = useState( false );
@@ -280,7 +280,7 @@ function Guide( { data, setData } ) {
 	}
 	return (
 		<Fragment>
-			<nav className="og-s-steps" aria-label={ __( 'Setup steps', 'opengdpr' ) }>
+			<nav className="lbp-ui-s-steps" aria-label={ __( 'Setup steps', 'liberonda-privacy' ) }>
 				<ol>
 					{ steps.map( ( s, i ) => (
 						<li key={ s.id } className={ i < at ? 'is-done' : i === at ? 'is-now' : '' }>
@@ -288,12 +288,12 @@ function Guide( { data, setData } ) {
 						</li>
 					) ) }
 				</ol>
-				<p>{ sprintf( __( 'Step %1$d of %2$d', 'opengdpr' ), at + 1, steps.length ) }</p>
+				<p>{ sprintf( __( 'Step %1$d of %2$d', 'liberonda-privacy' ), at + 1, steps.length ) }</p>
 			</nav>
-			<div className="og-s-step" ref={ top } tabIndex={ -1 } role="group" aria-label={ step.title }>
+			<div className="lbp-ui-s-step" ref={ top } tabIndex={ -1 } role="group" aria-label={ step.title }>
 				{ ( step.id === 'read' || scan.state === 'running' ) && (
 					// Kept alive off screen: its frames must finish reading.
-					<div key="read" className={ step.id === 'read' ? '' : 'og-s-away' } inert={ step.id === 'read' ? undefined : '' }><Reading data={ data } scan={ scan } nav={ nav } /></div>
+					<div key="read" className={ step.id === 'read' ? '' : 'lbp-ui-s-away' } inert={ step.id === 'read' ? undefined : '' }><Reading data={ data } scan={ scan } nav={ nav } /></div>
 				) }
 				{ step.id === 'look' && <Look preset={ preset } setPreset={ setPreset } done={ data.progress.status === 'done' } nav={ nav } /> }
 				{ step.id === 'finish' && <Finish data={ data } nav={ nav } scan={ scan } onApplied={ ( r ) => {
@@ -307,9 +307,9 @@ function Guide( { data, setData } ) {
 }
 
 const Buttons = ( { nav, label, onNext, extra, disabled } ) => (
-	<div className="og-s-step__go">
-		<Button kind="primary" onClick={ onNext } busy={ nav.saving } disabled={ disabled }>{ label || __( 'Continue', 'opengdpr' ) }</Button>
-		{ nav.back && <Button kind="ghost" onClick={ nav.back } disabled={ nav.saving }>{ __( 'Back', 'opengdpr' ) }</Button> }
+	<div className="lbp-ui-s-step__go">
+		<Button kind="primary" onClick={ onNext } busy={ nav.saving } disabled={ disabled }>{ label || __( 'Continue', 'liberonda-privacy' ) }</Button>
+		{ nav.back && <Button kind="ghost" onClick={ nav.back } disabled={ nav.saving }>{ __( 'Back', 'liberonda-privacy' ) }</Button> }
 		{ extra }
 	</div>
 );
@@ -325,10 +325,10 @@ const join = ( list ) => {
 };
 
 const CATEGORY = () => ( {
-	necessary: __( 'needed by the site, always on', 'opengdpr' ),
-	functional: __( 'will wait for consent', 'opengdpr' ),
-	analytics: __( 'statistics, will wait for consent', 'opengdpr' ),
-	marketing: __( 'marketing, will wait for consent', 'opengdpr' ),
+	necessary: __( 'needed by the site, always on', 'liberonda-privacy' ),
+	functional: __( 'will wait for consent', 'liberonda-privacy' ),
+	analytics: __( 'statistics, will wait for consent', 'liberonda-privacy' ),
+	marketing: __( 'marketing, will wait for consent', 'liberonda-privacy' ),
 } );
 
 // Turn "Text with %s" into text and highlighted facts.
@@ -341,24 +341,24 @@ function findings( { profile: p, detected: d } ) {
 	const out = [];
 	const group = ( name ) => d.integrations.filter( ( i ) => i.group === name && i.key !== 'custom' );
 	const where = [ p.address, [ p.postcode, p.city ].filter( Boolean ).join( ' ' ) ].filter( Boolean ).join( ', ' );
-	out.push( { icon: 'user', body: <Fact text={ __( 'The site belongs to %s', 'opengdpr' ) }>{ p.company + ( where ? `, ${ where }` : '' ) }</Fact> } );
+	out.push( { icon: 'user', body: <Fact text={ __( 'The site belongs to %s', 'liberonda-privacy' ) }>{ p.company + ( where ? `, ${ where }` : '' ) }</Fact> } );
 	if ( d.woocommerce ) {
 		const pays = d.woocommerce.gateways;
-		out.push( { icon: 'cart', body: <Fact text={ __( 'You sell with %s', 'opengdpr' ) }>WooCommerce</Fact>, note: pays.length ? sprintf( __( 'Customers pay by: %s.', 'opengdpr' ), join( pays ) ) : __( 'No payment method is active yet.', 'opengdpr' ) } );
+		out.push( { icon: 'cart', body: <Fact text={ __( 'You sell with %s', 'liberonda-privacy' ) }>WooCommerce</Fact>, note: pays.length ? sprintf( __( 'Customers pay by: %s.', 'liberonda-privacy' ), join( pays ) ) : __( 'No payment method is active yet.', 'liberonda-privacy' ) } );
 	}
 	const forms = group( 'forms' );
 	const count = forms.reduce( ( n, i ) => n + i.forms.length, 0 );
 	if ( forms.length ) {
-		out.push( { icon: 'form', body: <Fact text={ __( 'People write to you through %s', 'opengdpr' ) }>{ count ? sprintf( _n( '%d form', '%d forms', count, 'opengdpr' ), count ) : __( 'your forms', 'opengdpr' ) }</Fact>, note: join( forms.map( ( i ) => i.name ) ) } );
+		out.push( { icon: 'form', body: <Fact text={ __( 'People write to you through %s', 'liberonda-privacy' ) }>{ count ? sprintf( _n( '%d form', '%d forms', count, 'liberonda-privacy' ), count ) : __( 'your forms', 'liberonda-privacy' ) }</Fact>, note: join( forms.map( ( i ) => i.name ) ) } );
 	}
 	const news = group( 'newsletter' );
 	if ( news.length ) {
-		out.push( { icon: 'mail', body: <Fact plain text={ __( 'You collect subscribers with %s', 'opengdpr' ) }>{ join( news.map( ( i ) => i.name ) ) }</Fact> } );
+		out.push( { icon: 'mail', body: <Fact plain text={ __( 'You collect subscribers with %s', 'liberonda-privacy' ) }>{ join( news.map( ( i ) => i.name ) ) }</Fact> } );
 	}
 	const pages = Object.values( d.pages );
 	out.push( pages.length
-		? { icon: 'doc', body: <Fact plain text={ __( 'These pages already exist: %s', 'opengdpr' ) }>{ join( pages.map( ( x ) => x.title ) ) }</Fact>, note: __( 'You decide later whether to keep them.', 'opengdpr' ) }
-		: { icon: 'doc', body: __( 'There are no legal pages yet. We will write them.', 'opengdpr' ) } );
+		? { icon: 'doc', body: <Fact plain text={ __( 'These pages already exist: %s', 'liberonda-privacy' ) }>{ join( pages.map( ( x ) => x.title ) ) }</Fact>, note: __( 'You decide later whether to keep them.', 'liberonda-privacy' ) }
+		: { icon: 'doc', body: __( 'There are no legal pages yet. We will write them.', 'liberonda-privacy' ) } );
 	return out;
 }
 
@@ -380,11 +380,11 @@ function Reading( { data, scan, nav } ) {
 	const optional = services.filter( ( s ) => s.category !== 'necessary' );
 	const first = scan.now[ 0 ];
 	return (
-		<div className="og-s-read">
-			<div className="og-s-read__text">
-				<h1>{ running ? __( 'We are reading your site', 'opengdpr' ) : fresh ? __( 'Your site today', 'opengdpr' ) : __( 'This is what we found', 'opengdpr' ) }</h1>
-				<p className="og-s-step__intro">{ __( 'Then we only ask what cannot be seen from here. What is highlighted was filled in for you, and you can correct it.', 'opengdpr' ) }</p>
-				<ul className="og-s-found">
+		<div className="lbp-ui-s-read">
+			<div className="lbp-ui-s-read__text">
+				<h1>{ running ? __( 'We are reading your site', 'liberonda-privacy' ) : fresh ? __( 'Your site today', 'liberonda-privacy' ) : __( 'This is what we found', 'liberonda-privacy' ) }</h1>
+				<p className="lbp-ui-s-step__intro">{ __( 'Then we only ask what cannot be seen from here. What is highlighted was filled in for you, and you can correct it.', 'liberonda-privacy' ) }</p>
+				<ul className="lbp-ui-s-found">
 					{ known.slice( 0, shown ).map( ( f, i ) => (
 						<li key={ i }>
 							<Icon name={ f.icon } />
@@ -396,36 +396,36 @@ function Reading( { data, scan, nav } ) {
 							<Icon name="cookie" />
 							<div>
 								{ optional.length
-									? <Fact text={ __( 'Visitors must agree before these can run: %s', 'opengdpr' ) }>{ sprintf( _n( '%d service', '%d services', optional.length, 'opengdpr' ), optional.length ) }</Fact>
-									: running ? __( 'These tools are at work on your pages', 'opengdpr' ) : __( 'Nothing on your site needs permission to run. Visitors will see no banner until you add something that does.', 'opengdpr' ) }
+									? <Fact text={ __( 'Visitors must agree before these can run: %s', 'liberonda-privacy' ) }>{ sprintf( _n( '%d service', '%d services', optional.length, 'liberonda-privacy' ), optional.length ) }</Fact>
+									: running ? __( 'These tools are at work on your pages', 'liberonda-privacy' ) : __( 'Nothing on your site needs permission to run. Visitors will see no banner until you add something that does.', 'liberonda-privacy' ) }
 								<ServiceList services={ services } />
 							</div>
 						</li>
 					) }
 				</ul>
-				{ scan.state === 'failed' && <Notice tone="warn" action={ <Button small onClick={ scan.start }>{ __( 'Try again', 'opengdpr' ) }</Button> }>{ __( 'We could not open all your pages. You can go on: the page “Cookies & services” can read them later.', 'opengdpr' ) } { errorText( scan.error ) }</Notice> }
-				{ fresh && <p className="og-s-read__how">{ __( 'We open your main pages in this browser as for a visitor who accepts everything, so the outside services on them run and can set cookies in it. Your server also downloads a public list of cookies from GitHub.', 'opengdpr' ) }</p> }
+				{ scan.state === 'failed' && <Notice tone="warn" action={ <Button small onClick={ scan.start }>{ __( 'Try again', 'liberonda-privacy' ) }</Button> }>{ __( 'We could not open all your pages. You can go on: the page “Cookies & services” can read them later.', 'liberonda-privacy' ) } { errorText( scan.error ) }</Notice> }
+				{ fresh && <p className="lbp-ui-s-read__how">{ __( 'We open your main pages in this browser as for a visitor who accepts everything, so the outside services on them run and can set cookies in it. Your server also downloads a public list of cookies from GitHub.', 'liberonda-privacy' ) }</p> }
 				<Buttons
 					nav={ nav }
 					onNext={ fresh ? scan.start : () => nav.next() }
-					label={ running ? __( 'Go on while we read', 'opengdpr' ) : fresh ? __( 'Read my site', 'opengdpr' ) : __( 'Continue', 'opengdpr' ) }
+					label={ running ? __( 'Go on while we read', 'liberonda-privacy' ) : fresh ? __( 'Read my site', 'liberonda-privacy' ) : __( 'Continue', 'liberonda-privacy' ) }
 					extra={ fresh
-						? <Button kind="ghost" onClick={ () => nav.next() } disabled={ nav.saving }>{ __( 'Continue', 'opengdpr' ) }</Button>
-						: over && <Button kind="ghost" icon="refresh" onClick={ scan.start }>{ __( 'Read the site again', 'opengdpr' ) }</Button> }
+						? <Button kind="ghost" onClick={ () => nav.next() } disabled={ nav.saving }>{ __( 'Continue', 'liberonda-privacy' ) }</Button>
+						: over && <Button kind="ghost" icon="refresh" onClick={ scan.start }>{ __( 'Read the site again', 'liberonda-privacy' ) }</Button> }
 				/>
 			</div>
-			<div className={ `og-s-read__view${ running ? ' is-reading' : '' }` }>
-				<SitePreview onFrame={ ( el ) => ( scan.windows.current[ 0 ] = el ) } url={ first && first.frame } address={ first && decodeURI( new URL( first.url ).pathname ) } title={ __( 'The page being read', 'opengdpr' ) } />
-				<div className="og-s-away" aria-hidden="true">
+			<div className={ `lbp-ui-s-read__view${ running ? ' is-reading' : '' }` }>
+				<SitePreview onFrame={ ( el ) => ( scan.windows.current[ 0 ] = el ) } url={ first && first.frame } address={ first && decodeURI( new URL( first.url ).pathname ) } title={ __( 'The page being read', 'liberonda-privacy' ) } />
+				<div className="lbp-ui-s-away" aria-hidden="true">
 					{ scan.now.slice( 1 ).filter( Boolean ).map( ( p, i ) => <iframe key={ p.url } ref={ ( el ) => ( scan.windows.current[ i + 1 ] = el ) } src={ p.frame } title="" tabIndex={ -1 } width="1280" height="800" /> ) }
 				</div>
 				<p role="status">
 					{ running && ( scan.urls.length
-						? sprintf( __( '%1$d of %2$d pages read', 'opengdpr' ), scan.read, scan.urls.length )
-						: __( 'Choosing the pages to read', 'opengdpr' ) ) }
-					{ scan.state === 'done' && sprintf( _n( '%d page read', '%d pages read', scan.urls.length, 'opengdpr' ), scan.urls.length ) }
+						? sprintf( __( '%1$d of %2$d pages read', 'liberonda-privacy' ), scan.read, scan.urls.length )
+						: __( 'Choosing the pages to read', 'liberonda-privacy' ) ) }
+					{ scan.state === 'done' && sprintf( _n( '%d page read', '%d pages read', scan.urls.length, 'liberonda-privacy' ), scan.urls.length ) }
 				</p>
-				{ running && <progress max={ scan.urls.length || 1 } value={ scan.read } aria-label={ __( 'Pages read', 'opengdpr' ) } /> }
+				{ running && <progress max={ scan.urls.length || 1 } value={ scan.read } aria-label={ __( 'Pages read', 'liberonda-privacy' ) } /> }
 			</div>
 		</div>
 	);
@@ -434,7 +434,7 @@ function Reading( { data, scan, nav } ) {
 const knownServices = ( { detected: { services: s } } ) => [ ...s.active, ...s.suggested ].filter( ( x, i, all ) => all.findIndex( ( y ) => y.slug === x.slug ) === i );
 
 const ServiceList = ( { services } ) => (
-	<ul className="og-s-found__services">
+	<ul className="lbp-ui-s-found__services">
 		{ [ ...services.filter( ( s ) => s.category !== 'necessary' ), ...services.filter( ( s ) => s.category === 'necessary' ) ].map( ( s ) => <li key={ s.slug }><strong>{ s.name }</strong> <span>{ CATEGORY()[ s.category ] }</span></li> ) }
 	</ul>
 );
@@ -442,10 +442,10 @@ const ServiceList = ( { services } ) => (
 /* One group of questions, beside the text it produces */
 
 const TITLES = () => ( {
-	business: [ __( 'Who is responsible for this site?', 'opengdpr' ), __( 'The law wants visitors to know whom they are dealing with.', 'opengdpr' ) ],
-	data: [ __( 'How is your site used?', 'opengdpr' ), __( 'Your privacy policy must describe what really happens, so we ask what cannot be seen from outside.', 'opengdpr' ) ],
-	marketing: [ __( 'Do you write to your customers?', 'opengdpr' ), __( 'Advertising by email has its own rules. We set up the right box for you.', 'opengdpr' ) ],
-	shop: [ __( 'How do you sell?', 'opengdpr' ), __( 'Your terms of sale and the return rules are written from these answers.', 'opengdpr' ) ],
+	business: [ __( 'Who is responsible for this site?', 'liberonda-privacy' ), __( 'The law wants visitors to know whom they are dealing with.', 'liberonda-privacy' ) ],
+	data: [ __( 'How is your site used?', 'liberonda-privacy' ), __( 'Your privacy policy must describe what really happens, so we ask what cannot be seen from outside.', 'liberonda-privacy' ) ],
+	marketing: [ __( 'Do you write to your customers?', 'liberonda-privacy' ), __( 'Advertising by email has its own rules. We set up the right box for you.', 'liberonda-privacy' ) ],
+	shop: [ __( 'How do you sell?', 'liberonda-privacy' ), __( 'Your terms of sale and the return rules are written from these answers.', 'liberonda-privacy' ) ],
 } );
 
 function Ask( { step, questions, answers, answer, touched, nav } ) {
@@ -463,9 +463,9 @@ function Ask( { step, questions, answers, answer, touched, nav } ) {
 		const wrong = {};
 		visible.forEach( ( q ) => {
 			if ( q.required && isEmpty( answers[ q.key ] ) ) {
-				wrong[ q.key ] = __( 'This is needed for your documents.', 'opengdpr' );
+				wrong[ q.key ] = __( 'This is needed for your documents.', 'liberonda-privacy' );
 			} else if ( q.type === 'email' && answers[ q.key ] && ! /^\S+@\S+\.\S+$/.test( answers[ q.key ] ) ) {
-				wrong[ q.key ] = __( 'Write a complete email address, such as info@example.com.', 'opengdpr' );
+				wrong[ q.key ] = __( 'Write a complete email address, such as info@example.com.', 'liberonda-privacy' );
 			}
 		} );
 		setErrors( wrong );
@@ -496,28 +496,28 @@ function Ask( { step, questions, answers, answer, touched, nav } ) {
 		/>
 	);
 	return (
-		<form className="og-s-ask" onSubmit={ submit } noValidate ref={ box }>
-			<div className="og-s-ask__form">
+		<form className="lbp-ui-s-ask" onSubmit={ submit } noValidate ref={ box }>
+			<div className="lbp-ui-s-ask__form">
 				<h1>{ title }</h1>
-				<p className="og-s-step__intro">{ intro }</p>
+				<p className="lbp-ui-s-step__intro">{ intro }</p>
 				{ known.length > 0 && (
-					<div className="og-s-known">
-						<p>{ open ? __( 'What we already know', 'opengdpr' ) : known.filter( ( q ) => ! isEmpty( answers[ q.key ] ) ).map( ( q, i ) => (
+					<div className="lbp-ui-s-known">
+						<p>{ open ? __( 'What we already know', 'liberonda-privacy' ) : known.filter( ( q ) => ! isEmpty( answers[ q.key ] ) ).map( ( q, i ) => (
 							<Fragment key={ q.key }>
 								{ i > 0 && ( q.step === 'business' ? ', ' : <br /> ) }
 								{ q.step !== 'business' && q.label + ' ' }
 								{ q.source && ! touched[ q.key ] ? <Mark>{ display( q, answers[ q.key ] ) }</Mark> : <strong>{ display( q, answers[ q.key ] ) }</strong> }
 							</Fragment>
 						) ) }</p>
-						<button type="button" className="og-link" aria-expanded={ open } onClick={ () => setOpen( ! open ) }>{ open ? __( 'Close', 'opengdpr' ) : __( 'Correct', 'opengdpr' ) }</button>
+						<button type="button" className="lbp-ui-link" aria-expanded={ open } onClick={ () => setOpen( ! open ) }>{ open ? __( 'Close', 'liberonda-privacy' ) : __( 'Correct', 'liberonda-privacy' ) }</button>
 					</div>
 				) }
-				{ open && <div className="og-s-ask__fields">{ known.map( field ) }</div> }
-				<div className="og-s-ask__fields">{ asked.map( field ) }</div>
-				<div className="og-s-step__go">
-					<Button kind="primary" type="submit" busy={ nav.saving }>{ __( 'Save and continue', 'opengdpr' ) }</Button>
-					<Button kind="ghost" onClick={ nav.back } disabled={ nav.saving }>{ __( 'Back', 'opengdpr' ) }</Button>
-					<button type="button" className="og-link" onClick={ () => nav.next( save ) }>{ __( 'Answer the rest later', 'opengdpr' ) }</button>
+				{ open && <div className="lbp-ui-s-ask__fields">{ known.map( field ) }</div> }
+				<div className="lbp-ui-s-ask__fields">{ asked.map( field ) }</div>
+				<div className="lbp-ui-s-step__go">
+					<Button kind="primary" type="submit" busy={ nav.saving }>{ __( 'Save and continue', 'liberonda-privacy' ) }</Button>
+					<Button kind="ghost" onClick={ nav.back } disabled={ nav.saving }>{ __( 'Back', 'liberonda-privacy' ) }</Button>
+					<button type="button" className="lbp-ui-link" onClick={ () => nav.next( save ) }>{ __( 'Answer the rest later', 'liberonda-privacy' ) }</button>
 				</div>
 			</div>
 			<Paper step={ step.id } a={ answers } touched={ touched } questions={ questions } />
@@ -533,7 +533,7 @@ function display( q, value ) {
 		return join( q.options.filter( ( o ) => [].concat( value ).includes( o.value ) ).map( ( o ) => o.label ) );
 	}
 	if ( q.type === 'switch' ) {
-		return value ? __( 'Yes', 'opengdpr' ) : __( 'No', 'opengdpr' );
+		return value ? __( 'Yes', 'liberonda-privacy' ) : __( 'No', 'liberonda-privacy' );
 	}
 	return String( value );
 }
@@ -544,7 +544,7 @@ function Paper( { step, a, touched, questions } ) {
 	const options = Object.fromEntries( questions.map( ( q ) => [ q.key, q.options ] ) );
 	const V = ( { k, empty, children } ) => {
 		if ( isEmpty( a[ k ] ) ) {
-			return <span className="og-s-paper__blank">{ empty }</span>;
+			return <span className="lbp-ui-s-paper__blank">{ empty }</span>;
 		}
 		const text = children || a[ k ];
 		return source[ k ] && ! touched[ k ] ? <Mark>{ text }</Mark> : <strong>{ text }</strong>;
@@ -555,50 +555,50 @@ function Paper( { step, a, touched, questions } ) {
 	const sheets = {
 		business: () => (
 			<Fragment>
-				<h2>{ __( 'Who is responsible for your data', 'opengdpr' ) }</h2>
+				<h2>{ __( 'Who is responsible for your data', 'liberonda-privacy' ) }</h2>
 				<p>
-					<V k="company" empty={ __( 'Official name', 'opengdpr' ) } /><br />
-					<V k="address" empty={ __( 'Street and number', 'opengdpr' ) } /><br />
-					<V k="postcode" empty={ __( 'Postcode', 'opengdpr' ) } /> <V k="city" empty={ __( 'City', 'opengdpr' ) } />{ a.country && <Fragment>, <V k="country">{ countryName( a.country ) }</V></Fragment> }
+					<V k="company" empty={ __( 'Official name', 'liberonda-privacy' ) } /><br />
+					<V k="address" empty={ __( 'Street and number', 'liberonda-privacy' ) } /><br />
+					<V k="postcode" empty={ __( 'Postcode', 'liberonda-privacy' ) } /> <V k="city" empty={ __( 'City', 'liberonda-privacy' ) } />{ a.country && <Fragment>, <V k="country">{ countryName( a.country ) }</V></Fragment> }
 				</p>
-				{ a.entity !== 'person' && <p>{ __( 'VAT number', 'opengdpr' ) }: <V k="vat" empty="…" /></p> }
-				<p>{ __( 'Write to', 'opengdpr' ) } <V k="email" empty={ __( 'email address', 'opengdpr' ) } />{ ! isEmpty( a.phone ) && <Fragment><br />{ __( 'Phone', 'opengdpr' ) } <V k="phone" /></Fragment> }</p>
+				{ a.entity !== 'person' && <p>{ __( 'VAT number', 'liberonda-privacy' ) }: <V k="vat" empty="…" /></p> }
+				<p>{ __( 'Write to', 'liberonda-privacy' ) } <V k="email" empty={ __( 'email address', 'liberonda-privacy' ) } />{ ! isEmpty( a.phone ) && <Fragment><br />{ __( 'Phone', 'liberonda-privacy' ) } <V k="phone" /></Fragment> }</p>
 			</Fragment>
 		),
 		data: () => (
 			<Fragment>
-				<h2>{ __( 'Where your data is kept', 'opengdpr' ) }</h2>
-				<p>{ __( 'The site is hosted by', 'opengdpr' ) } <V k="hosting_name" empty={ __( 'hosting company', 'opengdpr' ) } />, { __( 'on servers in', 'opengdpr' ) } <V k="hosting_country" empty={ __( 'country', 'opengdpr' ) }>{ a.hosting_country && countryName( a.hosting_country ) }</V>.</p>
-				{ ! isEmpty( a.activities ) && <Fragment><h2>{ __( 'We also use your data for', 'opengdpr' ) }</h2><p><strong>{ named( 'activities' ) }</strong></p></Fragment> }
-				{ ! isEmpty( a.situations ) && <p>{ sprintf( _n( 'One special case gets its own paragraph.', '%d special cases get their own paragraphs.', a.situations.length, 'opengdpr' ), a.situations.length ) }</p> }
+				<h2>{ __( 'Where your data is kept', 'liberonda-privacy' ) }</h2>
+				<p>{ __( 'The site is hosted by', 'liberonda-privacy' ) } <V k="hosting_name" empty={ __( 'hosting company', 'liberonda-privacy' ) } />, { __( 'on servers in', 'liberonda-privacy' ) } <V k="hosting_country" empty={ __( 'country', 'liberonda-privacy' ) }>{ a.hosting_country && countryName( a.hosting_country ) }</V>.</p>
+				{ ! isEmpty( a.activities ) && <Fragment><h2>{ __( 'We also use your data for', 'liberonda-privacy' ) }</h2><p><strong>{ named( 'activities' ) }</strong></p></Fragment> }
+				{ ! isEmpty( a.situations ) && <p>{ sprintf( _n( 'One special case gets its own paragraph.', '%d special cases get their own paragraphs.', a.situations.length, 'liberonda-privacy' ), a.situations.length ) }</p> }
 			</Fragment>
 		),
 		marketing: () => (
 			<Fragment>
-				<h2>{ news ? __( 'The box people will see', 'opengdpr' ) : __( 'No newsletter box', 'opengdpr' ) }</h2>
+				<h2>{ news ? __( 'The box people will see', 'liberonda-privacy' ) : __( 'No newsletter box', 'liberonda-privacy' ) }</h2>
 				{ news
-					? <p className="og-s-paper__box"><i aria-hidden="true" />{ __( 'I would like to receive news and offers by email. I can withdraw my consent at any time.', 'opengdpr' ) }{ a.newsletter_tracking === 'individual' && ' ' + __( 'The emails show whether and when I open them.', 'opengdpr' ) }</p>
-					: <p>{ __( 'Your forms will only say what happens to the message people send you.', 'opengdpr' ) }</p> }
-				{ news && <p>{ __( 'It is never ticked in advance and nobody has to tick it.', 'opengdpr' ) }</p> }
-				{ !! a.soft_optin && <p className="og-s-paper__box"><i aria-hidden="true" />{ __( 'I do not want emails about similar products.', 'opengdpr' ) }</p> }
+					? <p className="lbp-ui-s-paper__box"><i aria-hidden="true" />{ __( 'I would like to receive news and offers by email. I can withdraw my consent at any time.', 'liberonda-privacy' ) }{ a.newsletter_tracking === 'individual' && ' ' + __( 'The emails show whether and when I open them.', 'liberonda-privacy' ) }</p>
+					: <p>{ __( 'Your forms will only say what happens to the message people send you.', 'liberonda-privacy' ) }</p> }
+				{ news && <p>{ __( 'It is never ticked in advance and nobody has to tick it.', 'liberonda-privacy' ) }</p> }
+				{ !! a.soft_optin && <p className="lbp-ui-s-paper__box"><i aria-hidden="true" />{ __( 'I do not want emails about similar products.', 'liberonda-privacy' ) }</p> }
 			</Fragment>
 		),
 		shop: () => (
 			<Fragment>
-				<h2>{ __( 'Delivery and returns', 'opengdpr' ) }</h2>
-				{ ! isEmpty( a.sells ) && <p>{ __( 'We sell', 'opengdpr' ) } <V k="sells">{ named( 'sells' ) }</V>.</p> }
-				{ goods && <p>{ __( 'Orders arrive within', 'opengdpr' ) } <strong>{ sprintf( _n( '%d working day', '%d working days', a.delivery_days, 'opengdpr' ), a.delivery_days ) }</strong>.</p> }
+				<h2>{ __( 'Delivery and returns', 'liberonda-privacy' ) }</h2>
+				{ ! isEmpty( a.sells ) && <p>{ __( 'We sell', 'liberonda-privacy' ) } <V k="sells">{ named( 'sells' ) }</V>.</p> }
+				{ goods && <p>{ __( 'Orders arrive within', 'liberonda-privacy' ) } <strong>{ sprintf( _n( '%d working day', '%d working days', a.delivery_days, 'liberonda-privacy' ), a.delivery_days ) }</strong>.</p> }
 				{ a.sells_to !== 'business'
-					? goods && <p>{ __( 'You can change your mind within', 'opengdpr' ) } <strong>{ sprintf( _n( '%d day', '%d days', a.returns_days, 'opengdpr' ), a.returns_days ) }</strong>. { a.returns_paid_by === 'seller' ? __( 'We pay for the return.', 'opengdpr' ) : __( 'You pay for the return.', 'opengdpr' ) }</p>
-					: <p>{ __( 'Business customers have no legal right to change their mind, so your terms will not promise it.', 'opengdpr' ) }</p> }
-				{ ! isEmpty( a.withdrawal_exceptions ) && <p>{ __( 'These cannot be returned:', 'opengdpr' ) } <strong>{ named( 'withdrawal_exceptions' ) }</strong>.</p> }
+					? goods && <p>{ __( 'You can change your mind within', 'liberonda-privacy' ) } <strong>{ sprintf( _n( '%d day', '%d days', a.returns_days, 'liberonda-privacy' ), a.returns_days ) }</strong>. { a.returns_paid_by === 'seller' ? __( 'We pay for the return.', 'liberonda-privacy' ) : __( 'You pay for the return.', 'liberonda-privacy' ) }</p>
+					: <p>{ __( 'Business customers have no legal right to change their mind, so your terms will not promise it.', 'liberonda-privacy' ) }</p> }
+				{ ! isEmpty( a.withdrawal_exceptions ) && <p>{ __( 'These cannot be returned:', 'liberonda-privacy' ) } <strong>{ named( 'withdrawal_exceptions' ) }</strong>.</p> }
 			</Fragment>
 		),
 	};
 	return sheets[ step ] ? (
-		<aside className="og-s-paper" aria-label={ __( 'How it will read on your site', 'opengdpr' ) }>
+		<aside className="lbp-ui-s-paper" aria-label={ __( 'How it will read on your site', 'liberonda-privacy' ) }>
 			<div>{ sheets[ step ]() }</div>
-			<p className="og-s-paper__note">{ __( 'How it will read on your site, in short', 'opengdpr' ) }</p>
+			<p className="lbp-ui-s-paper__note">{ __( 'How it will read on your site, in short', 'liberonda-privacy' ) }</p>
 		</aside>
 	) : null;
 }
@@ -641,27 +641,27 @@ function Styles( { saved, preset, setPreset, done, nav } ) {
 	const [ phone, setPhone ] = useState( window.innerWidth < 600 );
 	const [ view, setView ] = useState( 'banner' );
 	const list = useMemo( () => {
-		const presets = window.wpogAdmin.presets;
+		const presets = window.liberondaPrivacyAdmin.presets;
 		// A look the owner drew by hand must not be lost by walking through the setup.
 		const own = done && ! presets.some( ( p ) => same( saved, p.design ) );
-		return own ? [ { id: 'own', name: __( 'As it is now', 'opengdpr' ), description: __( 'The design you already have. Nothing changes.', 'opengdpr' ), design: saved }, ...presets ] : presets;
+		return own ? [ { id: 'own', name: __( 'As it is now', 'liberonda-privacy' ), description: __( 'The design you already have. Nothing changes.', 'liberonda-privacy' ), design: saved }, ...presets ] : presets;
 	}, [] );
 	const current = list.find( ( p ) => p.id === preset ) || list.find( ( p ) => same( saved, p.design ) ) || list[ 0 ];
 	const save = () => ( current.id === 'own' ? null : post( '/settings/design', current.design ) );
 	return (
-		<div className="og-s-look">
-			<div className="og-s-look__side">
-				<h1>{ __( 'How should the banner look?', 'opengdpr' ) }</h1>
-				<p className="og-s-step__intro">{ __( 'Pick a starting point. Colours, texts and position can all be changed later.', 'opengdpr' ) }</p>
-				<Choice tiles label={ __( 'Style', 'opengdpr' ) } value={ current.id } onChange={ setPreset } options={ list.map( ( p ) => ( { value: p.id, label: p.name, art: <Sketch design={ p.design } />, title: p.description } ) ) } />
-				<p className="og-s-look__about">{ current.description }</p>
-				<Buttons nav={ nav } onNext={ () => nav.next( save ) } label={ __( 'Use this style', 'opengdpr' ) } />
+		<div className="lbp-ui-s-look">
+			<div className="lbp-ui-s-look__side">
+				<h1>{ __( 'How should the banner look?', 'liberonda-privacy' ) }</h1>
+				<p className="lbp-ui-s-step__intro">{ __( 'Pick a starting point. Colours, texts and position can all be changed later.', 'liberonda-privacy' ) }</p>
+				<Choice tiles label={ __( 'Style', 'liberonda-privacy' ) } value={ current.id } onChange={ setPreset } options={ list.map( ( p ) => ( { value: p.id, label: p.name, art: <Sketch design={ p.design } />, title: p.description } ) ) } />
+				<p className="lbp-ui-s-look__about">{ current.description }</p>
+				<Buttons nav={ nav } onNext={ () => nav.next( save ) } label={ __( 'Use this style', 'liberonda-privacy' ) } />
 			</div>
-			<div className="og-s-look__view">
-				<SitePreview design={ current.design } view={ view } phone={ phone } title={ __( 'Preview of the banner on your site', 'opengdpr' ) } />
-				<div className="og-row">
-					<Choice label={ __( 'What to show', 'opengdpr' ) } value={ view } onChange={ setView } options={ [ { value: 'banner', label: __( 'First visit', 'opengdpr' ) }, { value: 'preferences', label: __( 'Detailed choices', 'opengdpr' ) } ] } />
-					<Choice label={ __( 'Screen', 'opengdpr' ) } value={ phone } onChange={ setPhone } options={ [ { value: false, icon: 'desktop', title: __( 'Computer', 'opengdpr' ), label: __( 'Computer', 'opengdpr' ) }, { value: true, icon: 'phone', title: __( 'Phone', 'opengdpr' ), label: __( 'Phone', 'opengdpr' ) } ] } />
+			<div className="lbp-ui-s-look__view">
+				<SitePreview design={ current.design } view={ view } phone={ phone } title={ __( 'Preview of the banner on your site', 'liberonda-privacy' ) } />
+				<div className="lbp-ui-row">
+					<Choice label={ __( 'What to show', 'liberonda-privacy' ) } value={ view } onChange={ setView } options={ [ { value: 'banner', label: __( 'First visit', 'liberonda-privacy' ) }, { value: 'preferences', label: __( 'Detailed choices', 'liberonda-privacy' ) } ] } />
+					<Choice label={ __( 'Screen', 'liberonda-privacy' ) } value={ phone } onChange={ setPhone } options={ [ { value: false, icon: 'desktop', title: __( 'Computer', 'liberonda-privacy' ), label: __( 'Computer', 'liberonda-privacy' ) }, { value: true, icon: 'phone', title: __( 'Phone', 'liberonda-privacy' ), label: __( 'Phone', 'liberonda-privacy' ) } ] } />
 				</div>
 			</div>
 		</div>
@@ -671,10 +671,10 @@ function Styles( { saved, preset, setPreset, done, nav } ) {
 /* Last screen: say it, then do it */
 
 const DOCS = () => ( {
-	privacy: __( 'Privacy policy', 'opengdpr' ),
-	cookie: __( 'Cookie policy', 'opengdpr' ),
-	terms: __( 'Terms and conditions of sale', 'opengdpr' ),
-	withdrawal: __( 'Right of withdrawal', 'opengdpr' ),
+	privacy: __( 'Privacy policy', 'liberonda-privacy' ),
+	cookie: __( 'Cookie policy', 'liberonda-privacy' ),
+	terms: __( 'Terms and conditions of sale', 'liberonda-privacy' ),
+	withdrawal: __( 'Right of withdrawal', 'liberonda-privacy' ),
 } );
 
 function Finish( { data, nav, scan, onApplied } ) {
@@ -709,18 +709,18 @@ function Finish( { data, nav, scan, onApplied } ) {
 	};
 
 	return (
-		<div className="og-s-finish">
-			<h1>{ __( 'This is what we are about to do', 'opengdpr' ) }</h1>
-			<p className="og-s-step__intro">{ __( 'Look through the list, then put it in place. You can change every point later.', 'opengdpr' ) }</p>
+		<div className="lbp-ui-s-finish">
+			<h1>{ __( 'This is what we are about to do', 'liberonda-privacy' ) }</h1>
+			<p className="lbp-ui-s-step__intro">{ __( 'Look through the list, then put it in place. You can change every point later.', 'liberonda-privacy' ) }</p>
 			<Loaded state={ docs }>
 				{ ( { types, missing_labels: labels } ) => {
 					const wanted = Object.entries( types ).filter( ( [ , d ] ) => d.applies );
 					const missing = [ ...new Set( wanted.flatMap( ( [ , d ] ) => d.missing ) ) ];
 					return (
 						<Fragment>
-							<ol className="og-s-plan">
+							<ol className="lbp-ui-s-plan">
 								<li>
-									<h2>{ __( 'Publish your legal documents', 'opengdpr' ) }</h2>
+									<h2>{ __( 'Publish your legal documents', 'liberonda-privacy' ) }</h2>
 									<ul>
 										{ wanted.map( ( [ type, d ] ) => {
 											const page = pages[ type ];
@@ -729,45 +729,45 @@ function Finish( { data, nav, scan, onApplied } ) {
 													<strong>{ d.title }</strong>
 													{ page && page.own_text ? (
 														<Fragment>
-															<p>{ sprintf( __( 'You already have the page “%s” with your own text.', 'opengdpr' ), page.title ) }</p>
-															<Choice label={ __( 'What to do with it', 'opengdpr' ) } value={ texts[ type ] || 'keep' } onChange={ ( v ) => setTexts( setIn( texts, [ type ], v ) ) } options={ [
-																{ value: 'keep', label: __( 'Keep my text', 'opengdpr' ) },
-																{ value: 'replace', label: __( 'Replace it', 'opengdpr' ) },
-																{ value: 'create', label: __( 'Make a new page', 'opengdpr' ) },
+															<p>{ sprintf( __( 'You already have the page “%s” with your own text.', 'liberonda-privacy' ), page.title ) }</p>
+															<Choice label={ __( 'What to do with it', 'liberonda-privacy' ) } value={ texts[ type ] || 'keep' } onChange={ ( v ) => setTexts( setIn( texts, [ type ], v ) ) } options={ [
+																{ value: 'keep', label: __( 'Keep my text', 'liberonda-privacy' ) },
+																{ value: 'replace', label: __( 'Replace it', 'liberonda-privacy' ) },
+																{ value: 'create', label: __( 'Make a new page', 'liberonda-privacy' ) },
 															] } />
-															{ texts[ type ] === 'replace' && <small>{ __( 'Your old text stays in the page history.', 'opengdpr' ) }</small> }
+															{ texts[ type ] === 'replace' && <small>{ __( 'Your old text stays in the page history.', 'liberonda-privacy' ) }</small> }
 														</Fragment>
-													) : <p>{ page && page.generated ? __( 'The page is updated with your answers.', 'opengdpr' ) : page ? sprintf( __( 'Goes on your page “%s”, which has no text of its own yet.', 'opengdpr' ), page.title ) : __( 'A new page is created.', 'opengdpr' ) }</p> }
+													) : <p>{ page && page.generated ? __( 'The page is updated with your answers.', 'liberonda-privacy' ) : page ? sprintf( __( 'Goes on your page “%s”, which has no text of its own yet.', 'liberonda-privacy' ), page.title ) : __( 'A new page is created.', 'liberonda-privacy' ) }</p> }
 												</li>
 											);
 										} ) }
 									</ul>
-									{ missing.length > 0 && <Notice tone="warn">{ sprintf( __( 'Still missing: %s. The documents are published anyway and we remind you in the overview.', 'opengdpr' ), join( missing.map( ( k ) => labels[ k ] || k ) ) ) }</Notice> }
+									{ missing.length > 0 && <Notice tone="warn">{ sprintf( __( 'Still missing: %s. The documents are published anyway and we remind you in the overview.', 'liberonda-privacy' ), join( missing.map( ( k ) => labels[ k ] || k ) ) ) }</Notice> }
 								</li>
 								<li>
-									<h2>{ __( 'Ask visitors before using cookies', 'opengdpr' ) }</h2>
-									<Switch label={ __( 'Show the banner on the site', 'opengdpr' ) } checked={ banner } onChange={ setBanner } />
-									{ waiting && <p>{ __( 'We are still reading your pages. Wait a moment to see every service.', 'opengdpr' ) }</p> }
-									{ ! waiting && asked.length > 0 && <p className="og-s-plan__names">{ sprintf( _n( '%d service stays off until the visitor agrees:', '%d services stay off until the visitor agrees:', asked.length, 'opengdpr' ), asked.length ) } <strong>{ join( asked.map( ( s ) => s.name ) ) }</strong>.</p> }
+									<h2>{ __( 'Ask visitors before using cookies', 'liberonda-privacy' ) }</h2>
+									<Switch label={ __( 'Show the banner on the site', 'liberonda-privacy' ) } checked={ banner } onChange={ setBanner } />
+									{ waiting && <p>{ __( 'We are still reading your pages. Wait a moment to see every service.', 'liberonda-privacy' ) }</p> }
+									{ ! waiting && asked.length > 0 && <p className="lbp-ui-s-plan__names">{ sprintf( _n( '%d service stays off until the visitor agrees:', '%d services stay off until the visitor agrees:', asked.length, 'liberonda-privacy' ), asked.length ) } <strong>{ join( asked.map( ( s ) => s.name ) ) }</strong>.</p> }
 									{ suggested.length > 0 && (
-										<div className="og-s-plan__checks">
+										<div className="lbp-ui-s-plan__checks">
 											{ suggested.map( ( s ) => <Check key={ s.slug } checked={ ! off.includes( s.slug ) } onChange={ ( on ) => setOff( on ? off.filter( ( x ) => x !== s.slug ) : [ ...off, s.slug ] ) } label={ <Fragment><strong>{ s.name }</strong> { CATEGORY()[ s.category ] }</Fragment> } /> ) }
 										</div>
 									) }
 								</li>
 								{ data.plan.length > 0 && (
 									<li>
-										<h2>{ __( 'Add the right boxes and notices to your forms', 'opengdpr' ) }</h2>
-										<Switch label={ __( 'Add them for me', 'opengdpr' ) } checked={ boxes } onChange={ setBoxes } />
-										{ !! boxes && <ul className="og-s-plan__boxes">{ data.plan.map( ( i ) => <li key={ i.id }><strong>{ i.title }</strong><p>{ join( [ ...new Set( i.locations.map( place ) ) ] ) }</p></li> ) }</ul> }
+										<h2>{ __( 'Add the right boxes and notices to your forms', 'liberonda-privacy' ) }</h2>
+										<Switch label={ __( 'Add them for me', 'liberonda-privacy' ) } checked={ boxes } onChange={ setBoxes } />
+										{ !! boxes && <ul className="lbp-ui-s-plan__boxes">{ data.plan.map( ( i ) => <li key={ i.id }><strong>{ i.title }</strong><p>{ join( [ ...new Set( i.locations.map( place ) ) ] ) }</p></li> ) }</ul> }
 									</li>
 								) }
 							</ol>
-							<div className="og-s-agree">
+							<div className="lbp-ui-s-agree">
 								<Responsibility />
-								<Check checked={ agreed } onChange={ setAgreed } label={ __( 'I have understood: it is up to me to check the documents and how the site works.', 'opengdpr' ) } />
+								<Check checked={ agreed } onChange={ setAgreed } label={ __( 'I have understood: it is up to me to check the documents and how the site works.', 'liberonda-privacy' ) } />
 							</div>
-							<Buttons nav={ { ...nav, saving: busy } } onNext={ apply } disabled={ waiting || ! agreed } label={ __( 'Put everything in place', 'opengdpr' ) } />
+							<Buttons nav={ { ...nav, saving: busy } } onNext={ apply } disabled={ waiting || ! agreed } label={ __( 'Put everything in place', 'liberonda-privacy' ) } />
 						</Fragment>
 					);
 				} }
@@ -783,43 +783,43 @@ function Result( { result } ) {
 	const names = Object.fromEntries( setup.plan.map( ( i ) => [ i.id, i.title ] ) );
 	const heading = useRef();
 	useEffect( () => heading.current.focus(), [] );
-	const copy = ( text ) => navigator.clipboard.writeText( text ).then( () => toast( __( 'Copied', 'opengdpr' ) ), () => toast( __( 'Select the text and copy it by hand.', 'opengdpr' ), 'error' ) );
+	const copy = ( text ) => navigator.clipboard.writeText( text ).then( () => toast( __( 'Copied', 'liberonda-privacy' ) ), () => toast( __( 'Select the text and copy it by hand.', 'liberonda-privacy' ), 'error' ) );
 	return (
-		<div className="og-s-result">
-			<div className="og-s-result__lead">
-				<h1 ref={ heading } tabIndex={ -1 }>{ failed.length ? __( 'Almost everything is in place', 'opengdpr' ) : __( 'Your site is set up', 'opengdpr' ) }</h1>
-				<ul className="og-s-result__done">
+		<div className="lbp-ui-s-result">
+			<div className="lbp-ui-s-result__lead">
+				<h1 ref={ heading } tabIndex={ -1 }>{ failed.length ? __( 'Almost everything is in place', 'liberonda-privacy' ) : __( 'Your site is set up', 'liberonda-privacy' ) }</h1>
+				<ul className="lbp-ui-s-result__done">
 					{ documents.map( ( [ type, d ] ) => (
 						<li key={ type } className={ d.error ? 'is-fail' : '' }>
 							<Icon name={ d.error ? 'alert' : 'check' } />
 							<div>
 								{ d.error ? <strong>{ DOCS()[ type ] }</strong> : <a href={ d.url } target="_blank" rel="noreferrer">{ DOCS()[ type ] }</a> }
-								<span>{ d.error && <Fragment>{ d.error } <a href={ pageUrl( 'wpog-documents' ) + '#' + type }>{ __( 'Try again from the documents page', 'opengdpr' ) }</a></Fragment> }{ ! d.error && ( d.kept ? __( 'your own text, unchanged', 'opengdpr' ) : d.unchanged ? __( 'already up to date', 'opengdpr' ) : __( 'published', 'opengdpr' ) ) }</span>
+								<span>{ d.error && <Fragment>{ d.error } <a href={ pageUrl( 'liberonda-privacy-documents' ) + '#' + type }>{ __( 'Try again from the documents page', 'liberonda-privacy' ) }</a></Fragment> }{ ! d.error && ( d.kept ? __( 'your own text, unchanged', 'liberonda-privacy' ) : d.unchanged ? __( 'already up to date', 'liberonda-privacy' ) : __( 'published', 'liberonda-privacy' ) ) }</span>
 							</div>
 						</li>
 					) ) }
-					{ result.services.length > 0 && <li><Icon name="check" /><div><a href={ pageUrl( 'wpog-services' ) }>{ __( 'Cookies & services', 'opengdpr' ) }</a><span>{ sprintf( _n( '%d service added', '%d services added', result.services.length, 'opengdpr' ), result.services.length ) }</span></div></li> }
-					{ result.items.length > 0 && <li><Icon name="check" /><div><a href={ pageUrl( 'wpog-consents' ) }>{ __( 'Consent boxes', 'opengdpr' ) }</a><span>{ join( result.items.map( ( id ) => names[ id ] || id ) ) }</span></div></li> }
+					{ result.services.length > 0 && <li><Icon name="check" /><div><a href={ pageUrl( 'liberonda-privacy-services' ) }>{ __( 'Cookies & services', 'liberonda-privacy' ) }</a><span>{ sprintf( _n( '%d service added', '%d services added', result.services.length, 'liberonda-privacy' ), result.services.length ) }</span></div></li> }
+					{ result.items.length > 0 && <li><Icon name="check" /><div><a href={ pageUrl( 'liberonda-privacy-consents' ) }>{ __( 'Consent boxes', 'liberonda-privacy' ) }</a><span>{ join( result.items.map( ( id ) => names[ id ] || id ) ) }</span></div></li> }
 				</ul>
-				<div className="og-s-step__go">
-					<Button kind="primary" href={ pageUrl( 'wpog' ) }>{ __( 'Go to the overview', 'opengdpr' ) }</Button>
-					<Button icon="external" href={ window.wpogAdmin.siteUrl } target="_blank" rel="noreferrer">{ __( 'Open the site', 'opengdpr' ) }</Button>
+				<div className="lbp-ui-s-step__go">
+					<Button kind="primary" href={ pageUrl( 'liberonda-privacy' ) }>{ __( 'Go to the overview', 'liberonda-privacy' ) }</Button>
+					<Button icon="external" href={ window.liberondaPrivacyAdmin.siteUrl } target="_blank" rel="noreferrer">{ __( 'Open the site', 'liberonda-privacy' ) }</Button>
 				</div>
 				{ next.length > 0 && (
-					<section className="og-s-result__next">
-						<h2>{ __( 'One thing only you can do', 'opengdpr' ) }</h2>
+					<section className="lbp-ui-s-result__next">
+						<h2>{ __( 'One thing only you can do', 'liberonda-privacy' ) }</h2>
 						{ next.map( ( n ) => (
 							<div key={ n.id }>
 								<h3>{ n.title }</h3>
 								<p>{ n.text }</p>
-								{ n.shortcode && <p><code>{ n.shortcode }</code> <Button small kind="ghost" icon="copy" onClick={ () => copy( n.shortcode ) }>{ __( 'Copy', 'opengdpr' ) }</Button></p> }
-								<Button small href={ n.url }>{ n.id === 'footer' ? __( 'Open the menus', 'opengdpr' ) : __( 'Do it now', 'opengdpr' ) }</Button>
+								{ n.shortcode && <p><code>{ n.shortcode }</code> <Button small kind="ghost" icon="copy" onClick={ () => copy( n.shortcode ) }>{ __( 'Copy', 'liberonda-privacy' ) }</Button></p> }
+								<Button small href={ n.url }>{ n.id === 'footer' ? __( 'Open the menus', 'liberonda-privacy' ) : __( 'Do it now', 'liberonda-privacy' ) }</Button>
 							</div>
 						) ) }
 					</section>
 				) }
 			</div>
-			<SitePreview view="banner" title={ __( 'Your site with the banner', 'opengdpr' ) } />
+			<SitePreview view="banner" title={ __( 'Your site with the banner', 'liberonda-privacy' ) } />
 		</div>
 	);
 }

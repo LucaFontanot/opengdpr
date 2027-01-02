@@ -1,7 +1,7 @@
-/* Editor side of the wpog/document block. The content is rendered by the server. */
+/* Editor side of the liberonda-privacy/document block. The content is rendered by the server. */
 ( function ( wp, data ) {
 	const el = wp.element.createElement;
-	wp.blocks.registerBlockType( 'wpog/document', {
+	wp.blocks.registerBlockType( 'liberonda-privacy/document', {
 		apiVersion: 3,
 		title: data.title,
 		category: 'widgets',
@@ -44,7 +44,7 @@
 				el(
 					'div',
 					wp.blockEditor.useBlockProps(),
-					el( 'div', { inert: '' }, el( wp.serverSideRender, { block: 'wpog/document', attributes: { type: props.attributes.type, country: props.attributes.country } } ) )
+					el( 'div', { inert: '' }, el( wp.serverSideRender, { block: 'liberonda-privacy/document', attributes: { type: props.attributes.type, country: props.attributes.country } } ) )
 				)
 			);
 		},
@@ -52,4 +52,4 @@
 			return null;
 		},
 	} );
-} )( window.wp, window.WPOG_DOCUMENT_BLOCK );
+} )( window.wp, window.liberondaPrivacyDocumentBlock );

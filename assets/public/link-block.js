@@ -1,9 +1,9 @@
-/* Editor side of the wpog/link block. The link is rendered by the server. */
+/* Editor side of the liberonda-privacy/link block. The link is rendered by the server. */
 ( function ( wp, data ) {
 	const el = wp.element.createElement;
 	const { SelectControl, TextControl, PanelBody } = wp.components;
 	const fit = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
-	wp.blocks.registerBlockType( 'wpog/link', {
+	wp.blocks.registerBlockType( 'liberonda-privacy/link', {
 		apiVersion: 3,
 		title: data.title,
 		category: 'widgets',
@@ -23,9 +23,9 @@
 					el( SelectControl, { label: data.type, value: a.type, options: [ { value: 'link', label: data.link }, { value: 'button', label: data.button } ], onChange: set( 'type' ), ...fit } ),
 					el( TextControl, { label: data.label, value: a.label, onChange: set( 'label' ), ...fit } )
 				) ),
-				el( 'div', wp.blockEditor.useBlockProps(), el( 'div', { inert: '' }, el( wp.serverSideRender, { block: 'wpog/link', attributes: a, EmptyResponsePlaceholder: () => el( 'p', null, data.empty ) } ) ) )
+				el( 'div', wp.blockEditor.useBlockProps(), el( 'div', { inert: '' }, el( wp.serverSideRender, { block: 'liberonda-privacy/link', attributes: a, EmptyResponsePlaceholder: () => el( 'p', null, data.empty ) } ) ) )
 			);
 		},
 		save: () => null,
 	} );
-} )( window.wp, window.WPOG_LINK_BLOCK );
+} )( window.wp, window.liberondaPrivacyLinkBlock );

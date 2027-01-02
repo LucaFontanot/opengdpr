@@ -6,19 +6,19 @@
 ( function ( W, D ) {
 	'use strict';
 
-	var FOUND = '#wpog-found';
+	var FOUND = '#lbp-found';
 
 	/* The version for the country of the visitor */
 
 	function box( root ) {
 		// Authors can write this attribute, so it is only the name of data printed by the server.
-		var all = W.WPOG_EDITIONS || {};
-		var key = root.getAttribute( 'data-wpog-editions' );
+		var all = W.liberondaPrivacyEditions || {};
+		var key = root.getAttribute( 'data-lbp-editions' );
 		if ( ! Object.prototype.hasOwnProperty.call( all, key ) ) {
 			return;
 		}
 		var set = all[ key ];
-		var asked = new URLSearchParams( location.search ).has( 'wpog_country' );
+		var asked = new URLSearchParams( location.search ).has( 'liberonda_privacy_country' );
 		if ( asked && FOUND === location.hash ) {
 			// This script came here by itself a moment ago: say so.
 			history.replaceState( history.state, '', location.pathname + location.search );
@@ -49,7 +49,7 @@
 			}
 			var p = D.createElement( 'p' );
 			var a = D.createElement( 'a' );
-			p.className = 'wpog-doc__offer';
+			p.className = 'lbp-doc__offer';
 			p.textContent = set.list[ code ].offer + ' ';
 			a.href = url;
 			a.textContent = set.read;
@@ -97,7 +97,7 @@
 
 	function follow( e ) {
 		var a = e.target.closest && e.target.closest( 'a[href]' );
-		var links = W.WPOG_EDITION_LINKS;
+		var links = W.liberondaPrivacyEditionLinks;
 		if ( ! a || ! links ) {
 			return;
 		}
@@ -113,14 +113,14 @@
 			} );
 			// Without a country yet, the page itself finds the version.
 			if ( places[ 1 ] ) {
-				to.searchParams.set( 'wpog_country', code ? code.toLowerCase() : 'any' );
+				to.searchParams.set( 'liberonda_privacy_country', code ? code.toLowerCase() : 'any' );
 				a.href = to.href;
 			}
 		} );
 	}
 
-	D.querySelectorAll( '[data-wpog-editions]' ).forEach( box );
-	if ( W.WPOG_EDITION_LINKS ) {
+	D.querySelectorAll( '[data-lbp-editions]' ).forEach( box );
+	if ( W.liberondaPrivacyEditionLinks ) {
 		[ 'pointerdown', 'focusin', 'click' ].forEach( function ( type ) {
 			D.addEventListener( type, follow, true );
 		} );

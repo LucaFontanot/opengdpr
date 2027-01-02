@@ -5,7 +5,7 @@
 ( function () {
 	'use strict';
 
-	if ( window.WPOG_CAPTCHA ) {
+	if ( window.liberondaPrivacyCaptcha ) {
 		return;
 	}
 	const D = document;
@@ -25,8 +25,8 @@
 				const late = setTimeout( () => s.onerror(), 15000 );
 				s.src = src;
 				s.async = true;
-				if ( window.WPOG_GATE && window.WPOG_GATE.nonce ) {
-					s.nonce = window.WPOG_GATE.nonce;
+				if ( window.liberondaPrivacyGate && window.liberondaPrivacyGate.nonce ) {
+					s.nonce = window.liberondaPrivacyGate.nonce;
 				}
 				s.onload = () => {
 					clearTimeout( late );
@@ -89,15 +89,15 @@
 
 	function setUp( root ) {
 		const form = root.closest( 'form' );
-		if ( ! form || root.wpogReady ) {
+		if ( ! form || root.liberondaPrivacyReady ) {
 			return;
 		}
-		root.wpogReady = true;
-		const c = JSON.parse( root.getAttribute( 'data-wpog-captcha' ) );
+		root.liberondaPrivacyReady = true;
+		const c = JSON.parse( root.getAttribute( 'data-lbp-captcha' ) );
 		const input = root.querySelector( 'input' );
-		const box = root.querySelector( '.wpog-captcha__box' );
-		const ask = root.querySelector( '.wpog-captcha__ask' );
-		const line = root.querySelector( '.wpog-captcha__say' );
+		const box = root.querySelector( '.lbp-captcha__box' );
+		const ask = root.querySelector( '.lbp-captcha__ask' );
+		const line = root.querySelector( '.lbp-captcha__say' );
 		const score = 'recaptcha' === c.provider && 'score' === c.mode;
 		let widget = null; // Promise of the drawn widget.
 		let broken = false; // Let the server find out whether the service works.
@@ -110,7 +110,7 @@
 			}
 			line.classList.toggle( 'is-error', !! error );
 		};
-		const allowed = () => ! c.consent || agreed || ( !! window.WPOG && window.WPOG.allowed( c.provider ) );
+		const allowed = () => ! c.consent || agreed || ( !! window.liberondaPrivacy && window.liberondaPrivacy.allowed( c.provider ) );
 		const send = () => {
 			const by = sender;
 			sender = null;
@@ -157,8 +157,8 @@
 		if ( ask ) {
 			ask.querySelector( 'button' ).addEventListener( 'click', () => {
 				agreed = true;
-				if ( window.WPOG ) {
-					window.WPOG.set( {}, 'custom', { [ c.provider ]: true } );
+				if ( window.liberondaPrivacy ) {
+					window.liberondaPrivacy.set( {}, 'custom', { [ c.provider ]: true } );
 				}
 				refresh();
 				say( '' );
@@ -166,7 +166,7 @@
 				root.tabIndex = -1;
 				root.focus( { preventScroll: true } );
 			} );
-			D.addEventListener( 'wpog:consent', () => {
+			D.addEventListener( 'liberonda_privacy:consent', () => {
 				agreed = false;
 				refresh();
 			} );
@@ -221,9 +221,9 @@
 		} );
 	}
 
-	window.WPOG_CAPTCHA = { draw };
+	window.liberondaPrivacyCaptcha = { draw };
 
-	const run = () => D.querySelectorAll( '[data-wpog-captcha]' ).forEach( setUp );
+	const run = () => D.querySelectorAll( '[data-lbp-captcha]' ).forEach( setUp );
 	if ( 'loading' === D.readyState ) {
 		D.addEventListener( 'DOMContentLoaded', run );
 	} else {

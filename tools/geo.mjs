@@ -9,7 +9,7 @@
 // countries becomes "unknown" (0), which means the strictest rules.
 //
 // File, big endian:
-//   "WPOGGEO1", 4 bytes length of the head, head as JSON
+//   "LBPGEO01", 4 bytes length of the head, head as JSON
 //     { date, source, codes, v4: { prefix, low, prefixes, entries }, v6: … }
 //   for v4 and v6 four columns (columns compress better than rows):
 //     prefixes: first bytes of the unit, "prefix" bytes each, sorted
@@ -206,7 +206,7 @@ const pack = ( name, P, L ) => {
 const v4 = pack( 'v4', 2, 1 );
 const v6 = pack( 'v6', 4, V6 / 8 - 4 );
 const head = Buffer.from( JSON.stringify( { date, source: SOURCE, codes, v4: v4.info, v6: v6.info } ) );
-const body = Buffer.concat( [ Buffer.from( 'WPOGGEO1' ), bytes( head.length, 4 ), head, v4.data, v6.data ] );
+const body = Buffer.concat( [ Buffer.from( 'LBPGEO01' ), bytes( head.length, 4 ), head, v4.data, v6.data ] );
 console.log( kind, { ...stats, unnamed: [ ...stats.unnamed ].slice( 0, 8 ), codes: codes.length - 1, bytes: body.length + 4 } );
 return { data: Buffer.concat( [ body, bytes( crc32( body ), 4 ) ] ), codes, find: ( ip ) => {
 	const { unit } = place( ip, false );

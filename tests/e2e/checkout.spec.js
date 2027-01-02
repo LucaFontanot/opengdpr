@@ -1,27 +1,27 @@
 /**
  * Real purchases with both checkouts. Needs tests/env/setup.sh and seed.sh.
- * WPOG_SHOTS=<folder> saves screenshots. For a second site set WPOG_URL and
+ * LIBERONDA_PRIVACY_SHOTS=<folder> saves screenshots. For a second site set LIBERONDA_PRIVACY_URL and
  * COMPOSE_PROJECT_NAME.
  */
 const { test, expect } = require( '@playwright/test' );
 const { execFileSync } = require( 'child_process' );
 const path = require( 'path' );
 
-const URL = process.env.WPOG_URL || 'http://localhost:8093';
-const MAIL = process.env.WPOG_MAIL || 'http://localhost:8095';
+const URL = process.env.LIBERONDA_PRIVACY_URL || 'http://localhost:8093';
+const MAIL = process.env.LIBERONDA_PRIVACY_MAIL || 'http://localhost:8095';
 const COMPOSE = path.join( __dirname, '../env/docker-compose.yml' );
 const php = ( code ) => {
 	const out = execFileSync( 'docker', [ 'compose', '-f', COMPOSE, 'exec', '-T', 'cli', 'wp', 'eval', `echo '@@' . wp_json_encode( ( function () { ${ code } } )() );` ], { stdio: [ 'ignore', 'pipe', 'ignore' ] } );
 	return JSON.parse( out.toString().split( '@@' ).pop() );
 };
-const shot = ( page, name ) => process.env.WPOG_SHOTS && page.screenshot( { path: path.join( process.env.WPOG_SHOTS, name + '.png' ), fullPage: true } );
+const shot = ( page, name ) => process.env.LIBERONDA_PRIVACY_SHOTS && page.screenshot( { path: path.join( process.env.LIBERONDA_PRIVACY_SHOTS, name + '.png' ), fullPage: true } );
 const mail = ( name ) => `${ name }.${ Date.now() }@example.test`;
 const orderId = ( page ) => Number( page.url().match( /order-received\/(\d+)/ )[ 1 ] );
-const records = ( id ) => php( `return array_column( WPOG_Records::for_order( ${ id } ), null, 'item' );` );
-const byEmail = ( email ) => php( `return array_column( WPOG_Records::for_subject( '${ email }' ), 'action', 'item' );` );
+const records = ( id ) => php( `return array_column( Liberonda_Privacy_Records::for_order( ${ id } ), null, 'item' );` );
+const byEmail = ( email ) => php( `return array_column( Liberonda_Privacy_Records::for_subject( '${ email }' ), 'action', 'item' );` );
 
 // Shows the test items only to this browser, so the site's own list stays as it is.
-const HELPER = 'wpog-e2e-checkout.php';
+const HELPER = 'lbp-e2e-checkout.php';
 let ids;
 
 test.use( { locale: 'it-IT', viewport: { width: 1280, height: 1000 } } );
@@ -30,30 +30,30 @@ test.beforeAll( () => {
 	ids = php( `
 		$items = array();
 		foreach ( array( 'terms_shop', 'digital_content_waiver', 'age_shop', 'privacy_shop', 'marketing_shop', 'privacy_register' ) as $id ) {
-			$items[ $id ] = WPOG_Presets::get( $id );
+			$items[ $id ] = Liberonda_Privacy_Presets::get( $id );
 		}
 		// Different per country, to see the list follow the address.
 		$items['age_shop']['conditions']['countries'] = array( 'FR' );
 		$items['privacy_shop']['link_mode'] = 'modal';
-		$items['minors'] = array_merge( WPOG_Presets::get( 'minors' ), array( 'locations' => array( 'woocommerce_register' ) ) );
+		$items['minors'] = array_merge( Liberonda_Privacy_Presets::get( 'minors' ), array( 'locations' => array( 'woocommerce_register' ) ) );
 		$items['marketing_register'] = array_merge( $items['marketing_shop'], array( 'id' => 'marketing_register', 'locations' => array( 'woocommerce_register' ) ) );
 		wp_mkdir_p( WPMU_PLUGIN_DIR );
 		file_put_contents( WPMU_PLUGIN_DIR . '/${ HELPER }', '<?php
-			function wpog_e2e_checkout() {
-				foreach ( array( "wpog_consents", "wpog_consents_history" ) as $name ) {
+			function liberonda_privacy_e2e_checkout() {
+				foreach ( array( "liberonda_privacy_consents", "liberonda_privacy_consents_history" ) as $name ) {
 					add_filter( "pre_option_$name", function () use ( $name ) { return get_option( "e2e_$name", array() ); } );
 					add_filter( "pre_update_option_$name", function ( $new, $old ) use ( $name ) { update_option( "e2e_$name", $new, false ); return $old; }, 10, 2 );
 				}
 			}
-			if ( isset( $_COOKIE["wpog_e2e_checkout"] ) ) { wpog_e2e_checkout(); }' );
+			if ( isset( $_COOKIE["liberonda_privacy_e2e_checkout"] ) ) { liberonda_privacy_e2e_checkout(); }' );
 		require WPMU_PLUGIN_DIR . '/${ HELPER }';
-		wpog_e2e_checkout();
-		WPOG_Consents::save_all( $items );
+		liberonda_privacy_e2e_checkout();
+		Liberonda_Privacy_Consents::save_all( $items );
 		return array(
 			'cup'     => wc_get_product_id_by_sku( 'demo-tazza' ),
 			'pdf'     => wc_get_product_id_by_sku( 'demo-ricettario' ),
-			'terms'   => WPOG_Settings::page_url( 'terms' ),
-			'privacy' => WPOG_Settings::page_url( 'privacy' ),
+			'terms'   => Liberonda_Privacy_Settings::page_url( 'terms' ),
+			'privacy' => Liberonda_Privacy_Settings::page_url( 'privacy' ),
 			'block'   => get_permalink( get_option( 'woocommerce_checkout_page_id' ) ),
 			'classic' => get_permalink( get_page_by_path( 'cassa-classica' ) ),
 			'account' => wc_get_page_permalink( 'myaccount' ),
@@ -61,25 +61,25 @@ test.beforeAll( () => {
 } );
 
 test.afterAll( () => {
-	php( `delete_option( 'e2e_wpog_consents' ); delete_option( 'e2e_wpog_consents_history' ); return unlink( WPMU_PLUGIN_DIR . '/${ HELPER }' );` );
+	php( `delete_option( 'e2e_liberonda_privacy_consents' ); delete_option( 'e2e_liberonda_privacy_consents_history' ); return unlink( WPMU_PLUGIN_DIR . '/${ HELPER }' );` );
 } );
 
 test.beforeEach( async ( { context, page } ) => {
-	await context.addCookies( [ { name: 'wpog_e2e_checkout', value: '1', url: URL } ] );
+	await context.addCookies( [ { name: 'liberonda_privacy_e2e_checkout', value: '1', url: URL } ] );
 	await page.addLocatorHandler( page.getByRole( 'button', { name: 'Rifiuta tutti' } ), ( button ) => button.click() );
 } );
 
 /** The owner edits texts: { id: Italian text }. With forget, earlier texts are gone too. */
 const edit = ( texts, forget = false ) => php( `
-	wpog_e2e_checkout();
-	$items = WPOG_Consents::all();
+	liberonda_privacy_e2e_checkout();
+	$items = Liberonda_Privacy_Consents::all();
 	foreach ( $items as &$item ) {
 		$new = json_decode( base64_decode( '${ Buffer.from( JSON.stringify( texts ) ).toString( 'base64' ) }' ), true );
 		if ( isset( $new[ $item['id'] ] ) ) { $item['label']['it_IT'] = $new[ $item['id'] ]; }
 	}
 	unset( $item );
-	WPOG_Consents::save_all( $items );
-	if ( ${ forget } ) { update_option( 'wpog_consents_history', array( 'none' => array() ) ); }
+	Liberonda_Privacy_Consents::save_all( $items );
+	if ( ${ forget } ) { update_option( 'liberonda_privacy_consents_history', array( 'none' => array() ) ); }
 	return true;` );
 const TERMS = 'Ho letto e accetto le [condizioni generali di vendita](terms).';
 const CHANGED = 'Il testo di una casella che hai spuntato è cambiato.';
@@ -139,7 +139,7 @@ test( 'block checkout, guest', async ( { page } ) => {
 	page.on( 'pageerror', ( e ) => problems.push( e.message ) );
 	await add( page, ids.cup );
 	await page.goto( ids.block );
-	const list = page.locator( '.wpog-checkout-consents' );
+	const list = page.locator( '.lbp-checkout-consents' );
 	await expect( list ).toBeVisible();
 
 	// Only the words of the link are a link, with nothing left over from its address.
@@ -149,17 +149,17 @@ test( 'block checkout, guest', async ( { page } ) => {
 	await expect( list ).not.toContainText( 'http' );
 	await expect( page.locator( '.wc-block-checkout__terms' ) ).toHaveCount( 0 );
 	await expect( list.locator( ':checked' ) ).toHaveCount( 0 );
-	await expect( page.locator( '#wpog-consent-digital_content_waiver' ) ).toHaveCount( 0 );
+	await expect( page.locator( '#lbp-consent-digital_content_waiver' ) ).toHaveCount( 0 );
 
 	const [ tab ] = await Promise.all( [ page.waitForEvent( 'popup' ), terms.click() ] );
 	expect( tab.url() ).toBe( ids.terms );
 	await tab.close();
-	await expect( page.locator( '#wpog-consent-terms_shop' ) ).not.toBeChecked();
+	await expect( page.locator( '#lbp-consent-terms_shop' ) ).not.toBeChecked();
 
 	await list.getByRole( 'link', { name: 'informativa privacy', exact: true } ).click();
-	const doc = page.locator( 'dialog.wpog-doc' );
-	await expect( doc.locator( '.wpog-doc__body' ) ).toContainText( 'informativa privacy' );
-	await doc.locator( '.wpog-doc__close' ).click();
+	const doc = page.locator( 'dialog.lbp-doc' );
+	await expect( doc.locator( '.lbp-doc__body' ) ).toContainText( 'informativa privacy' );
+	await doc.locator( '.lbp-doc__close' ).click();
 	await expect( doc ).toHaveCount( 0 );
 
 	const email = mail( 'blocco' );
@@ -168,7 +168,7 @@ test( 'block checkout, guest', async ( { page } ) => {
 	const error = list.getByText( 'Per completare l’ordine accetta le condizioni generali di vendita.' );
 	await expect( error ).toBeVisible();
 	await shot( page, 'block-error' );
-	await page.locator( '#wpog-consent-terms_shop' ).check();
+	await page.locator( '#lbp-consent-terms_shop' ).check();
 	await expect( error ).toHaveCount( 0 );
 	await shot( page, 'block-ready' );
 	await place( page );
@@ -184,31 +184,31 @@ test( 'block checkout, guest', async ( { page } ) => {
 test( 'block checkout follows the address, creates an account, digital product', async ( { page } ) => {
 	await add( page, ids.pdf );
 	await page.goto( ids.block );
-	await expect( page.locator( '#wpog-consent-digital_content_waiver' ) ).toBeVisible();
-	await expect( page.locator( '#wpog-consent-age_shop' ) ).toHaveCount( 0 );
-	await page.locator( '#wpog-consent-terms_shop' ).check();
+	await expect( page.locator( '#lbp-consent-digital_content_waiver' ) ).toBeVisible();
+	await expect( page.locator( '#lbp-consent-age_shop' ) ).toHaveCount( 0 );
+	await page.locator( '#lbp-consent-terms_shop' ).check();
 
 	const email = mail( 'conto' );
 	await fillBlock( page, email, 'billing' );
 	await choose( page, '#billing-country', 'FR', 'Francia' );
-	await expect( page.locator( '#wpog-consent-age_shop' ) ).toBeVisible();
-	await expect( page.locator( '#wpog-consent-terms_shop' ) ).toBeChecked();
+	await expect( page.locator( '#lbp-consent-age_shop' ) ).toBeVisible();
+	await expect( page.locator( '#lbp-consent-terms_shop' ) ).toBeChecked();
 	await choose( page, '#billing-country', 'IT', 'Italia' );
-	await expect( page.locator( '#wpog-consent-age_shop' ) ).toHaveCount( 0 );
+	await expect( page.locator( '#lbp-consent-age_shop' ) ).toHaveCount( 0 );
 	await choose( page, '#billing-state', 'TS', 'Trieste' );
 	await fillBlock( page, email, 'billing' );
 
-	await expect( page.locator( '#wpog-consent-minors' ) ).toHaveCount( 0 );
+	await expect( page.locator( '#lbp-consent-minors' ) ).toHaveCount( 0 );
 	await page.getByLabel( /Crea un account|Create an account/ ).check();
-	await expect( page.locator( '#wpog-consent-minors' ) ).toBeVisible();
+	await expect( page.locator( '#lbp-consent-minors' ) ).toBeVisible();
 	// Old versions send a link by e-mail instead of asking for a password.
 	const password = page.locator( '.wc-block-components-address-form__password input, #create-password, input[type="password"]' ).first();
 	if ( await password.count() ) {
 		await password.fill( 'Una-frase-lunga-2026!' );
 	}
-	await page.locator( '#wpog-consent-minors' ).check();
-	await page.locator( '#wpog-consent-digital_content_waiver' ).check();
-	await page.locator( '#wpog-consent-marketing_shop' ).check();
+	await page.locator( '#lbp-consent-minors' ).check();
+	await page.locator( '#lbp-consent-digital_content_waiver' ).check();
+	await page.locator( '#lbp-consent-marketing_shop' ).check();
 	await shot( page, 'block-account' );
 	await place( page );
 	await received( page );
@@ -221,11 +221,11 @@ test( 'block checkout, customer', async ( { page } ) => {
 	await login( page );
 	await add( page, ids.cup );
 	await page.goto( ids.block );
-	await expect( page.locator( '#wpog-consent-terms_shop' ) ).toBeVisible();
+	await expect( page.locator( '#lbp-consent-terms_shop' ) ).toBeVisible();
 	if ( await page.locator( '#shipping-first_name' ).isVisible() ) {
 		await fillBlock( page );
 	}
-	await page.locator( '#wpog-consent-terms_shop' ).check();
+	await page.locator( '#lbp-consent-terms_shop' ).check();
 	await place( page );
 	await received( page );
 	expect( records( orderId( page ) ).terms_shop.action ).toBe( 'given' );
@@ -244,10 +244,10 @@ test( 'an order sent without the boxes is refused', async ( { page } ) => {
 		const body = await r.json();
 		return { status: r.status, code: body.code, message: body.message };
 	}, extensions );
-	expect( await send() ).toEqual( { status: 400, code: 'wpog_consent_required', message: 'Prima di pagare serve la tua conferma: vai alla pagina di pagamento e spunta le caselle obbligatorie.' } );
-	expect( ( await send( { other: { x: 1 } } ) ).code ).toBe( 'wpog_consent_required' );
-	const seen = php( `wpog_e2e_checkout(); switch_to_locale( 'it_IT' ); return array( 'terms_shop' => WPOG_Consents::token( WPOG_Consents::get( 'terms_shop' ) ) );` );
-	const answer = ( ticked, texts ) => send( { 'opengdpr': { consents: { terms_shop: ticked }, ...( texts ? { seen: texts } : {} ) } } );
+	expect( await send() ).toEqual( { status: 400, code: 'liberonda_privacy_consent_required', message: 'Prima di pagare serve la tua conferma: vai alla pagina di pagamento e spunta le caselle obbligatorie.' } );
+	expect( ( await send( { other: { x: 1 } } ) ).code ).toBe( 'liberonda_privacy_consent_required' );
+	const seen = php( `liberonda_privacy_e2e_checkout(); switch_to_locale( 'it_IT' ); return array( 'terms_shop' => Liberonda_Privacy_Consents::token( Liberonda_Privacy_Consents::get( 'terms_shop' ) ) );` );
+	const answer = ( ticked, texts ) => send( { 'liberonda-privacy': { consents: { terms_shop: ticked }, ...( texts ? { seen: texts } : {} ) } } );
 	expect( ( await answer( false, seen ) ).message ).toContain( 'Per completare l’ordine' );
 	expect( ( await answer( true ) ).message ).toContain( CHANGED );
 	expect( ( await answer( true, { terms_shop: '1.it_IT.0123456789abcdef' } ) ).message ).toContain( CHANGED );
@@ -257,11 +257,11 @@ test( 'an order sent without the boxes is refused', async ( { page } ) => {
 test( 'classic checkout, guest', async ( { page } ) => {
 	await add( page, ids.cup );
 	await page.goto( ids.classic );
-	const list = page.locator( '#payment .wpog-consents' );
+	const list = page.locator( '#payment .lbp-consents' );
 	await expect( list ).toHaveCount( 1 );
 	await expect( list.getByRole( 'link', { name: 'condizioni generali di vendita', exact: true } ) ).toHaveAttribute( 'href', ids.terms );
 	await expect( page.locator( '#terms, .woocommerce-privacy-policy-text' ) ).toHaveCount( 0 );
-	await expect( page.locator( '.wpog-create-account' ) ).toBeHidden();
+	await expect( page.locator( '.lbp-create-account' ) ).toBeHidden();
 
 	await page.waitForLoadState( 'networkidle' );
 	const email = mail( 'classico' );
@@ -274,18 +274,18 @@ test( 'classic checkout, guest', async ( { page } ) => {
 	await shot( page, 'classic-error' );
 
 	// The tick survives WooCommerce redrawing the payment area.
-	await page.locator( '#wpog-consent-terms_shop' ).check();
-	await page.locator( '#wpog-consent-marketing_shop' ).check();
+	await page.locator( '#lbp-consent-terms_shop' ).check();
+	await page.locator( '#lbp-consent-marketing_shop' ).check();
 	const country = ( code ) => Promise.all( [
 		page.waitForResponse( ( r ) => r.url().includes( 'update_order_review' ) ),
 		page.locator( '#billing_country' ).selectOption( code, { force: true } ),
 	] );
 	await country( 'FR' );
-	await expect( page.locator( '#wpog-consent-age_shop' ) ).toBeVisible();
-	await expect( page.locator( '#wpog-consent-terms_shop' ) ).toBeChecked();
+	await expect( page.locator( '#lbp-consent-age_shop' ) ).toBeVisible();
+	await expect( page.locator( '#lbp-consent-terms_shop' ) ).toBeChecked();
 	await country( 'IT' );
-	await expect( page.locator( '#wpog-consent-age_shop' ) ).toHaveCount( 0 );
-	await expect( page.locator( '#wpog-consent-marketing_shop' ) ).toBeChecked();
+	await expect( page.locator( '#lbp-consent-age_shop' ) ).toHaveCount( 0 );
+	await expect( page.locator( '#lbp-consent-marketing_shop' ) ).toBeChecked();
 	await page.locator( '#billing_state' ).selectOption( 'TS', { force: true } );
 	await fillClassic( page, email );
 	await page.waitForLoadState( 'networkidle' );
@@ -308,12 +308,12 @@ test( 'classic checkout creates an account', async ( { page } ) => {
 	await page.locator( '#account_password' ).blur();
 	await page.waitForTimeout( 500 );
 	await page.waitForLoadState( 'networkidle' );
-	await page.locator( '#wpog-consent-terms_shop' ).check();
-	await page.locator( '#wpog-consent-digital_content_waiver' ).check();
+	await page.locator( '#lbp-consent-terms_shop' ).check();
+	await page.locator( '#lbp-consent-digital_content_waiver' ).check();
 	await page.locator( '#place_order' ).click();
 	await expect( page.locator( '.woocommerce-NoticeGroup-checkout' ) ).toContainText( 'Se hai meno di 14 anni' );
 	await shot( page, 'classic-account' );
-	await page.locator( '#wpog-consent-minors' ).check();
+	await page.locator( '#lbp-consent-minors' ).check();
 	await page.locator( '#place_order' ).click();
 	await received( page );
 	expect( byEmail( email ) ).toEqual( { terms_shop: 'given', digital_content_waiver: 'given', privacy_shop: 'shown', marketing_shop: 'refused', privacy_register: 'shown', minors: 'given', marketing_register: 'refused' } );
@@ -323,11 +323,11 @@ test( 'classic checkout, customer', async ( { page } ) => {
 	await login( page );
 	await add( page, ids.cup );
 	await page.goto( ids.classic );
-	await expect( page.locator( '.wpog-create-account' ) ).toHaveCount( 0 );
+	await expect( page.locator( '.lbp-create-account' ) ).toHaveCount( 0 );
 	await page.waitForLoadState( 'networkidle' );
 	await fillClassic( page, 'cliente@example.test' );
 	await page.waitForLoadState( 'networkidle' );
-	await page.locator( '#wpog-consent-terms_shop' ).check();
+	await page.locator( '#lbp-consent-terms_shop' ).check();
 	await page.locator( '#place_order' ).click();
 	await received( page );
 	const row = records( orderId( page ) ).terms_shop;
@@ -339,8 +339,8 @@ test( 'block checkout, texts change while the page is open', async ( { page } ) 
 	const fill = async () => {
 		await add( page, ids.cup );
 		await page.goto( ids.block );
-		await page.locator( '#wpog-consent-terms_shop' ).check();
-		await page.locator( '#wpog-consent-marketing_shop' ).check();
+		await page.locator( '#lbp-consent-terms_shop' ).check();
+		await page.locator( '#lbp-consent-marketing_shop' ).check();
 	};
 	try {
 		await fill();
@@ -358,10 +358,10 @@ test( 'block checkout, texts change while the page is open', async ( { page } ) 
 		edit( { terms_shop: 'Accetto il [terzo testo](terms).' }, true );
 		await place( page );
 		await expect( page.locator( '.wc-block-components-notice-banner.is-error' ).first() ).toContainText( CHANGED );
-		const box = page.locator( '#wpog-consent-terms_shop' );
+		const box = page.locator( '#lbp-consent-terms_shop' );
 		await expect( box ).not.toBeChecked();
-		await expect( page.locator( '#wpog-consent-marketing_shop' ) ).toBeChecked();
-		await expect( page.locator( '.wpog-checkout-consents' ) ).toContainText( 'Accetto il terzo testo.' );
+		await expect( page.locator( '#lbp-consent-marketing_shop' ) ).toBeChecked();
+		await expect( page.locator( '.lbp-checkout-consents' ) ).toContainText( 'Accetto il terzo testo.' );
 		await shot( page, 'block-changed' );
 		await box.check();
 		await place( page );
@@ -381,8 +381,8 @@ test( 'classic checkout, texts change while the page is open', async ( { page } 
 		await page.waitForLoadState( 'networkidle' );
 		await fillClassic( page, mail( 'cambio' ) );
 		await page.waitForLoadState( 'networkidle' );
-		await page.locator( '#wpog-consent-terms_shop' ).check();
-		await page.locator( '#wpog-consent-marketing_shop' ).check();
+		await page.locator( '#lbp-consent-terms_shop' ).check();
+		await page.locator( '#lbp-consent-marketing_shop' ).check();
 	};
 	try {
 		await fill();
@@ -398,10 +398,10 @@ test( 'classic checkout, texts change while the page is open', async ( { page } 
 		await expect( page.locator( '.woocommerce-NoticeGroup-checkout' ) ).toContainText( CHANGED );
 		await expect( page.locator( '#payment' ) ).toContainText( 'Accetto il terzo testo.' );
 		await page.waitForLoadState( 'networkidle' );
-		await expect( page.locator( '#wpog-consent-terms_shop' ) ).not.toBeChecked();
-		await expect( page.locator( '#wpog-consent-marketing_shop' ) ).toBeChecked();
+		await expect( page.locator( '#lbp-consent-terms_shop' ) ).not.toBeChecked();
+		await expect( page.locator( '#lbp-consent-marketing_shop' ) ).toBeChecked();
 		await shot( page, 'classic-changed' );
-		await page.locator( '#wpog-consent-terms_shop' ).check();
+		await page.locator( '#lbp-consent-terms_shop' ).check();
 		await page.locator( '#place_order' ).click();
 		await received( page );
 		expect( records( orderId( page ) ).terms_shop.text ).toContain( 'Accetto il terzo testo' );
@@ -413,28 +413,28 @@ test( 'classic checkout, texts change while the page is open', async ( { page } 
 test( 'a page from a cache catches up when it is reloaded', async ( { page } ) => {
 	await page.goto( ids.account );
 	// As on a form that makes the box mandatory although the item itself is optional.
-	const old = ( await page.content() ).replace( /(<div class="wpog-consent" data-wpog-item="marketing_register">.*?)aria-errormessage/s, '$1required aria-errormessage' );
+	const old = ( await page.content() ).replace( /(<div class="lbp-consent" data-lbp-item="marketing_register">.*?)aria-errormessage/s, '$1required aria-errormessage' );
 	try {
 		edit( { marketing_register: 'Voglio le novità.', minors: 'Ho già compiuto 14 anni, lo confermo.' }, true );
 		await page.route( ids.account, ( route ) => route.fulfill( { body: old, contentType: 'text/html' } ) );
 		await page.goto( ids.account );
-		const label = page.locator( 'form.register [data-wpog-item="minors"] .wpog-consent__label' );
+		const label = page.locator( 'form.register [data-lbp-item="minors"] .lbp-consent__label' );
 		await expect( label ).toContainText( 'Dichiaro' );
 		await page.reload();
 		await expect( label ).toContainText( 'Ho già compiuto 14 anni, lo confermo. *' );
-		await expect( page.locator( 'form.register [data-wpog-item="marketing_register"]' ) ).toContainText( 'Voglio le novità.' );
-		await expect( page.locator( '#wpog-consent-marketing_register' ) ).toHaveAttribute( 'required', '' );
+		await expect( page.locator( 'form.register [data-lbp-item="marketing_register"]' ) ).toContainText( 'Voglio le novità.' );
+		await expect( page.locator( '#lbp-consent-marketing_register' ) ).toHaveAttribute( 'required', '' );
 		await page.unroute( ids.account );
 		const email = mail( 'cache' );
 		await page.locator( '#reg_email' ).fill( email );
 		await page.locator( '#reg_password' ).fill( 'Una-frase-lunga-2026!' );
 		await page.locator( '#reg_password' ).blur();
 		await page.waitForTimeout( 500 );
-		await page.locator( '#wpog-consent-minors' ).check();
-		await page.locator( '#wpog-consent-marketing_register' ).check();
+		await page.locator( '#lbp-consent-minors' ).check();
+		await page.locator( '#lbp-consent-marketing_register' ).check();
 		await page.locator( 'form.register button[name="register"]' ).click();
 		await expect( page.locator( '.woocommerce-MyAccount-navigation' ) ).toBeVisible();
-		expect( php( `return WPOG_Records::state( '${ email }' )['minors']['text'];` ) ).toContain( 'Ho già compiuto' );
+		expect( php( `return Liberonda_Privacy_Records::state( '${ email }' )['minors']['text'];` ) ).toContain( 'Ho già compiuto' );
 	} finally {
 		edit( { minors: 'Dichiaro di avere almeno {min_age} anni.' } );
 	}
@@ -458,7 +458,7 @@ test( 'registration in My account', async ( { page } ) => {
 	await form.locator( '#reg_password' ).fill( 'Una-frase-lunga-2026!' );
 	await form.locator( '#reg_password' ).blur();
 	await page.waitForTimeout( 500 );
-	await form.locator( '#wpog-consent-minors' ).check();
+	await form.locator( '#lbp-consent-minors' ).check();
 	await form.locator( 'button[name="register"]' ).click();
 	await expect( page.locator( '.woocommerce-MyAccount-navigation' ) ).toBeVisible();
 	expect( byEmail( email ) ).toEqual( { privacy_register: 'shown', minors: 'given', marketing_register: 'refused' } );
@@ -478,7 +478,7 @@ test( 'paying an existing order', async ( { page } ) => {
 	await page.locator( '#place_order' ).click();
 	await expect( page.locator( '.woocommerce-error, .is-error' ).first() ).toContainText( 'Per completare l’ordine' );
 	expect( records( order.id ) ).toEqual( [] );
-	await page.locator( '#wpog-consent-terms_shop' ).check();
+	await page.locator( '#lbp-consent-terms_shop' ).check();
 	await shot( page, 'pay-order' );
 	await page.locator( 'label[for="payment_method_cod"]' ).click();
 	await page.locator( '#place_order' ).click();
@@ -496,7 +496,7 @@ test( 'order screen and block editor', async ( { page } ) => {
 		$o = wc_get_orders( array( 'limit' => 1, 'billing_email' => '', 'created_via' => 'checkout' ) )[0];
 		return array( 'edit' => $o->get_edit_order_url(), 'page' => (int) get_option( 'woocommerce_checkout_page_id' ) );` );
 	await page.goto( where.edit );
-	const panel = page.locator( '#wpog-consents' );
+	const panel = page.locator( '#lbp-consents' );
 	await expect( panel ).toContainText( ids.terms );
 	await panel.scrollIntoViewIfNeeded();
 	await shot( page, 'order-admin' );
@@ -511,10 +511,10 @@ test( 'order screen and block editor', async ( { page } ) => {
 	// Older versions of WordPress show this page without a frame.
 	const frame = page.locator( 'iframe[name="editor-canvas"]' );
 	const canvas = await frame.count() ? frame.contentFrame() : page;
-	const block = canvas.locator( '[data-type="opengdpr/checkout-consents"]' );
+	const block = canvas.locator( '[data-type="liberonda-privacy/checkout-consents"]' );
 	await expect( block ).toContainText( 'Ho letto e accetto', { timeout: 30000 } );
-	const order = await canvas.locator( '[data-type="opengdpr/checkout-consents"], [data-type="woocommerce/checkout-actions-block"]' ).evaluateAll( ( e ) => e.map( ( x ) => x.dataset.type ) );
-	expect( order ).toEqual( [ 'opengdpr/checkout-consents', 'woocommerce/checkout-actions-block' ] );
+	const order = await canvas.locator( '[data-type="liberonda-privacy/checkout-consents"], [data-type="woocommerce/checkout-actions-block"]' ).evaluateAll( ( e ) => e.map( ( x ) => x.dataset.type ) );
+	expect( order ).toEqual( [ 'liberonda-privacy/checkout-consents', 'woocommerce/checkout-actions-block' ] );
 	await expect( canvas.locator( '.wc-block-checkout__terms' ) ).toBeHidden();
 	await page.keyboard.press( 'Escape' );
 	await block.scrollIntoViewIfNeeded();
@@ -523,29 +523,29 @@ test( 'order screen and block editor', async ( { page } ) => {
 
 test.describe( 'documents of the order', () => {
 	// Pages and settings only for this browser, versions with a mark of their own.
-	const PAGES = 'wpog-e2e-documents.php';
+	const PAGES = 'lbp-e2e-documents.php';
 	const mark = `e2e-documents-${ Date.now() }`;
 	const sent = [];
 	const publish = ( type ) => php( `
-		wpog_e2e_documents();
+		liberonda_privacy_e2e_documents();
 		wp_set_current_user( 1 );
-		$done = WPOG_Documents::publish( '${ type }', array( 'reason' => '${ mark }' ) );
+		$done = Liberonda_Privacy_Documents::publish( '${ type }', array( 'reason' => '${ mark }' ) );
 		update_option( 'e2e_pages', array_unique( array_merge( get_option( 'e2e_pages', array() ), array( $done['page_id'] ) ) ), false );
-		return array_intersect_key( WPOG_Documents::latest( '${ type }', 'it_IT', true ), array( 'version' => 1, 'hash' => 1, 'html' => 1 ) );` );
+		return array_intersect_key( Liberonda_Privacy_Documents::latest( '${ type }', 'it_IT', true ), array( 'version' => 1, 'hash' => 1, 'html' => 1 ) );` );
 
 	test.beforeAll( () => {
 		php( `
 			file_put_contents( WPMU_PLUGIN_DIR . '/${ PAGES }', '<?php
-				function wpog_e2e_documents() {
-					foreach ( array( "wpog_general", "wpog_profile", "woocommerce_terms_page_id" ) as $name ) {
+				function liberonda_privacy_e2e_documents() {
+					foreach ( array( "liberonda_privacy_general", "liberonda_privacy_profile", "woocommerce_terms_page_id" ) as $name ) {
 						add_filter( "pre_option_$name", function ( $v ) use ( $name ) { return get_option( "e2e_$name", $v ); } );
 						add_filter( "pre_update_option_$name", function ( $new, $old ) use ( $name ) { update_option( "e2e_$name", $new, false ); return $old; }, 10, 2 );
 					}
 				}
-				if ( isset( $_COOKIE["wpog_e2e_documents"] ) ) { wpog_e2e_documents(); }' );
+				if ( isset( $_COOKIE["liberonda_privacy_e2e_documents"] ) ) { liberonda_privacy_e2e_documents(); }' );
 			require WPMU_PLUGIN_DIR . '/${ PAGES }';
-			wpog_e2e_documents();
-			WPOG_Settings::update( 'general', array( 'terms_page_id' => 0, 'withdrawal_page_id' => 0 ) );
+			liberonda_privacy_e2e_documents();
+			Liberonda_Privacy_Settings::update( 'general', array( 'terms_page_id' => 0, 'withdrawal_page_id' => 0 ) );
 			update_option( 'woocommerce_terms_page_id', 0 );
 			return true;` );
 	} );
@@ -554,12 +554,12 @@ test.describe( 'documents of the order', () => {
 		php( `
 			global $wpdb;
 			foreach ( get_option( 'e2e_pages', array() ) as $id ) { wp_delete_post( $id, true ); }
-			$wpdb->delete( WPOG_Documents::table(), array( 'reason' => '${ mark }' ) );
+			$wpdb->delete( Liberonda_Privacy_Documents::table(), array( 'reason' => '${ mark }' ) );
 			foreach ( wc_get_orders( array( 'billing_email' => array( '${ sent.join( "','" ) }' ), 'limit' => -1 ) ) as $o ) {
-				$wpdb->delete( WPOG_Records::table(), array( 'object_id' => $o->get_id(), 'source' => 'woocommerce_checkout' ) );
+				$wpdb->delete( Liberonda_Privacy_Records::table(), array( 'object_id' => $o->get_id(), 'source' => 'woocommerce_checkout' ) );
 				$o->delete( true );
 			}
-			foreach ( array( 'pages', 'wpog_general', 'wpog_profile', 'woocommerce_terms_page_id' ) as $name ) { delete_option( "e2e_$name" ); }
+			foreach ( array( 'pages', 'liberonda_privacy_general', 'liberonda_privacy_profile', 'woocommerce_terms_page_id' ) as $name ) { delete_option( "e2e_$name" ); }
 			return unlink( WPMU_PLUGIN_DIR . '/${ PAGES }' );` );
 		for ( const email of sent ) {
 			await fetch( `${ MAIL }/api/v1/search?query=${ encodeURIComponent( `to:"${ email }"` ) }`, { method: 'DELETE' } );
@@ -584,7 +584,7 @@ test.describe( 'documents of the order', () => {
 
 	for ( const kind of [ 'classic', 'block' ] ) {
 		test( `${ kind } checkout: the accepted version arrives with the first message`, async ( { page, context } ) => {
-			await context.addCookies( [ { name: 'wpog_e2e_documents', value: '1', url: URL } ] );
+			await context.addCookies( [ { name: 'liberonda_privacy_e2e_documents', value: '1', url: URL } ] );
 			const terms = publish( 'terms' );
 			const rights = publish( 'withdrawal' );
 			const email = mail( `allegati-${ kind }` );
@@ -595,12 +595,12 @@ test.describe( 'documents of the order', () => {
 				await page.waitForLoadState( 'networkidle' );
 				await fillClassic( page, email );
 				await page.waitForLoadState( 'networkidle' );
-				await page.locator( '#wpog-consent-terms_shop' ).check();
+				await page.locator( '#lbp-consent-terms_shop' ).check();
 				await page.locator( '#place_order' ).click();
 			} else {
-				await expect( page.locator( '#wpog-consent-terms_shop' ) ).toBeVisible();
+				await expect( page.locator( '#lbp-consent-terms_shop' ) ).toBeVisible();
 				await fillBlock( page, email );
-				await page.locator( '#wpog-consent-terms_shop' ).check();
+				await page.locator( '#lbp-consent-terms_shop' ).check();
 				await place( page );
 			}
 			await received( page );
@@ -615,7 +615,7 @@ test.describe( 'documents of the order', () => {
 			};
 			const [ first ] = await inbox( email, 1 );
 			holds( first );
-			if ( process.env.WPOG_SHOTS ) {
+			if ( process.env.LIBERONDA_PRIVACY_SHOTS ) {
 				const view = await context.newPage();
 				await view.setContent( first.files[ names[ 0 ] ] );
 				await shot( view, `file-${ kind }` );
@@ -625,14 +625,14 @@ test.describe( 'documents of the order', () => {
 			}
 
 			// The owner publishes new terms, completes the order and sends it again.
-			php( `wpog_e2e_documents(); $p = WPOG_Settings::get( 'profile' ); WPOG_Settings::update( 'profile', array( 'phone' => '+39 040 ${ kind === 'classic' ? '111' : '222' }' ) ); return true;` );
+			php( `liberonda_privacy_e2e_documents(); $p = Liberonda_Privacy_Settings::get( 'profile' ); Liberonda_Privacy_Settings::update( 'profile', array( 'phone' => '+39 040 ${ kind === 'classic' ? '111' : '222' }' ) ); return true;` );
 			const later = publish( 'terms' );
 			expect( later.hash ).not.toBe( terms.hash );
-			php( `wpog_e2e_documents(); wc_get_order( ${ id } )->update_status( 'completed' ); return true;` );
+			php( `liberonda_privacy_e2e_documents(); wc_get_order( ${ id } )->update_status( 'completed' ); return true;` );
 			expect( ( await inbox( email, 2 ) )[ 1 ].files ).toEqual( {} );
-			php( `wpog_e2e_documents(); WC()->mailer()->customer_invoice( wc_get_order( ${ id } ) ); return true;` );
+			php( `liberonda_privacy_e2e_documents(); WC()->mailer()->customer_invoice( wc_get_order( ${ id } ) ); return true;` );
 			holds( ( await inbox( email, 3 ) )[ 2 ] );
-			expect( php( `return count( glob( get_temp_dir() . 'wpog-order-*' ) );` ) ).toBe( 0 );
+			expect( php( `return count( glob( get_temp_dir() . 'lbp-order-*' ) );` ) ).toBe( 0 );
 		} );
 	}
 } );

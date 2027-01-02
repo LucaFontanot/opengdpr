@@ -9,27 +9,27 @@ const cx = ( ...names ) => names.filter( Boolean ).join( ' ' );
 /* Structure */
 
 export const Page = ( { title, intro, actions, children, wide } ) => (
-	<div className={ cx( 'og-page', wide && 'og-page--wide' ) }>
-		<div className="og-page__head">
+	<div className={ cx( 'lbp-ui-page', wide && 'lbp-ui-page--wide' ) }>
+		<div className="lbp-ui-page__head">
 			<div>
 				<h1>{ title }</h1>
 				{ intro && <p>{ intro }</p> }
 			</div>
-			{ actions && <div className="og-page__actions">{ actions }</div> }
+			{ actions && <div className="lbp-ui-page__actions">{ actions }</div> }
 		</div>
 		{ children }
 	</div>
 );
 
 export const Section = ( { title, intro, actions, children, className } ) => (
-	<section className={ cx( 'og-section', className ) }>
+	<section className={ cx( 'lbp-ui-section', className ) }>
 		{ ( title || actions ) && (
-			<div className="og-section__head">
+			<div className="lbp-ui-section__head">
 				<div>
 					{ title && <h2>{ title }</h2> }
 					{ intro && <p>{ intro }</p> }
 				</div>
-				{ actions && <div className="og-section__actions">{ actions }</div> }
+				{ actions && <div className="lbp-ui-section__actions">{ actions }</div> }
 			</div>
 		) }
 		{ children }
@@ -37,7 +37,7 @@ export const Section = ( { title, intro, actions, children, className } ) => (
 );
 
 // The marker: something the plugin filled in and the owner should glance at.
-export const Mark = ( { children, title } ) => <mark className="og-mark" title={ title || __( 'Filled in for you. Check that it is right.', 'opengdpr' ) }>{ children }</mark>;
+export const Mark = ( { children, title } ) => <mark className="lbp-ui-mark" title={ title || __( 'Filled in for you. Check that it is right.', 'liberonda-privacy' ) }>{ children }</mark>;
 
 export function Tabs( { tabs, value, onChange, label } ) {
 	const refs = useRef( {} );
@@ -65,12 +65,12 @@ export function Tabs( { tabs, value, onChange, label } ) {
 		refs.current[ next.id ].focus();
 	};
 	return (
-		<div className="og-tabs" role="tablist" aria-label={ label } onKeyDown={ onKeyDown }>
+		<div className="lbp-ui-tabs" role="tablist" aria-label={ label } onKeyDown={ onKeyDown }>
 			{ tabs.map( ( t ) => (
 				<button key={ t.id } type="button" role="tab" ref={ ( el ) => ( refs.current[ t.id ] = el ) } aria-selected={ t.id === value } tabIndex={ t.id === value ? 0 : -1 } onClick={ () => onChange( t.id ) }>
 					{ t.icon && <Icon name={ t.icon } size={ 18 } /> }
 					{ t.label }
-					{ t.count > 0 && <span className="og-count">{ t.count }</span> }
+					{ t.count > 0 && <span className="lbp-ui-count">{ t.count }</span> }
 				</button>
 			) ) }
 		</div>
@@ -92,10 +92,10 @@ export function useTab( first ) {
 /* Actions */
 
 export function Button( { kind = 'secondary', icon, busy, disabled, href, children, small, className, ...rest } ) {
-	const cls = cx( 'og-btn', `og-btn--${ kind }`, small && 'og-btn--small', ! children && 'og-btn--icon', className );
+	const cls = cx( 'lbp-ui-btn', `lbp-ui-btn--${ kind }`, small && 'lbp-ui-btn--small', ! children && 'lbp-ui-btn--icon', className );
 	const inner = (
 		<Fragment>
-			{ busy ? <span className="og-spin" aria-hidden="true" /> : icon && <Icon name={ icon } size={ small ? 16 : 18 } /> }
+			{ busy ? <span className="lbp-ui-spin" aria-hidden="true" /> : icon && <Icon name={ icon } size={ small ? 16 : 18 } /> }
 			{ children }
 		</Fragment>
 	);
@@ -107,10 +107,10 @@ export function SaveBar( { dirty, saving, onSave, onDiscard } ) {
 		return null;
 	}
 	return (
-		<div className="og-savebar" role="region" aria-label={ __( 'Unsaved changes', 'opengdpr' ) }>
-			<span>{ __( 'You have unsaved changes', 'opengdpr' ) }</span>
-			<Button kind="ghost" onClick={ onDiscard } disabled={ saving }>{ __( 'Discard', 'opengdpr' ) }</Button>
-			<Button kind="primary" onClick={ onSave } busy={ saving }>{ __( 'Save changes', 'opengdpr' ) }</Button>
+		<div className="lbp-ui-savebar" role="region" aria-label={ __( 'Unsaved changes', 'liberonda-privacy' ) }>
+			<span>{ __( 'You have unsaved changes', 'liberonda-privacy' ) }</span>
+			<Button kind="ghost" onClick={ onDiscard } disabled={ saving }>{ __( 'Discard', 'liberonda-privacy' ) }</Button>
+			<Button kind="primary" onClick={ onSave } busy={ saving }>{ __( 'Save changes', 'liberonda-privacy' ) }</Button>
 		</div>
 	);
 }
@@ -121,29 +121,29 @@ export function Field( { label, help, error, children, inline, optional } ) {
 	const id = useId();
 	const describedBy = help || error ? id + '-d' : undefined;
 	return (
-		<div className={ cx( 'og-field', inline && 'og-field--inline', error && 'og-field--error' ) }>
+		<div className={ cx( 'lbp-ui-field', inline && 'lbp-ui-field--inline', error && 'lbp-ui-field--error' ) }>
 			<label htmlFor={ id }>
 				{ label }
-				{ optional && <span className="og-field__opt">{ __( 'optional', 'opengdpr' ) }</span> }
+				{ optional && <span className="lbp-ui-field__opt">{ __( 'optional', 'liberonda-privacy' ) }</span> }
 			</label>
 			{ children( { id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined } ) }
-			{ ( error || help ) && <p id={ id + '-d' } className="og-field__help">{ error || help }</p> }
+			{ ( error || help ) && <p id={ id + '-d' } className="lbp-ui-field__help">{ error || help }</p> }
 		</div>
 	);
 }
 
 export const Text = ( { label, help, error, value, onChange, optional, inline, ...rest } ) => (
-	<Field { ...{ label, help, error, optional, inline } }>{ ( p ) => <input className="og-input" type="text" value={ value ?? '' } onChange={ ( e ) => onChange( e.target.value ) } { ...p } { ...rest } /> }</Field>
+	<Field { ...{ label, help, error, optional, inline } }>{ ( p ) => <input className="lbp-ui-input" type="text" value={ value ?? '' } onChange={ ( e ) => onChange( e.target.value ) } { ...p } { ...rest } /> }</Field>
 );
 
 export const Area = ( { label, help, error, value, onChange, optional, rows = 3, ...rest } ) => (
-	<Field { ...{ label, help, error, optional } }>{ ( p ) => <textarea className="og-input" rows={ rows } value={ value ?? '' } onChange={ ( e ) => onChange( e.target.value ) } { ...p } { ...rest } /> }</Field>
+	<Field { ...{ label, help, error, optional } }>{ ( p ) => <textarea className="lbp-ui-input" rows={ rows } value={ value ?? '' } onChange={ ( e ) => onChange( e.target.value ) } { ...p } { ...rest } /> }</Field>
 );
 
 export const Select = ( { label, help, value, onChange, options, inline, ...rest } ) => (
 	<Field { ...{ label, help, inline } }>
 		{ ( p ) => (
-			<select className="og-input og-select" value={ value ?? '' } onChange={ ( e ) => onChange( e.target.value ) } { ...p } { ...rest }>
+			<select className="lbp-ui-input lbp-ui-select" value={ value ?? '' } onChange={ ( e ) => onChange( e.target.value ) } { ...p } { ...rest }>
 				{ options.map( ( o ) => <option key={ o.value } value={ o.value }>{ o.label }</option> ) }
 			</select>
 		) }
@@ -153,7 +153,7 @@ export const Select = ( { label, help, value, onChange, options, inline, ...rest
 export function Switch( { label, help, checked, onChange, disabled } ) {
 	const id = useId();
 	return (
-		<div className="og-switch">
+		<div className="lbp-ui-switch">
 			<input type="checkbox" role="switch" id={ id } checked={ !! checked } disabled={ disabled } onChange={ ( e ) => onChange( e.target.checked ? 1 : 0 ) } aria-describedby={ help ? id + '-d' : undefined } />
 			<div>
 				<label htmlFor={ id }>{ label }</label>
@@ -165,7 +165,7 @@ export function Switch( { label, help, checked, onChange, disabled } ) {
 
 export function Check( { label, checked, onChange, disabled } ) {
 	return (
-		<label className="og-check">
+		<label className="lbp-ui-check">
 			<input type="checkbox" checked={ !! checked } disabled={ disabled } onChange={ ( e ) => onChange( e.target.checked ) } />
 			<span>{ label }</span>
 		</label>
@@ -176,7 +176,7 @@ export function Check( { label, checked, onChange, disabled } ) {
 export function Choice( { label, value, onChange, options, tiles, help } ) {
 	const name = useId();
 	return (
-		<fieldset className={ cx( 'og-choice', tiles && 'og-choice--tiles' ) }>
+		<fieldset className={ cx( 'lbp-ui-choice', tiles && 'lbp-ui-choice--tiles' ) }>
 			<legend>{ label }</legend>
 			<div>
 				{ options.map( ( o ) => (
@@ -189,7 +189,7 @@ export function Choice( { label, value, onChange, options, tiles, help } ) {
 					</label>
 				) ) }
 			</div>
-			{ help && <p className="og-field__help">{ help }</p> }
+			{ help && <p className="lbp-ui-field__help">{ help }</p> }
 		</fieldset>
 	);
 }
@@ -198,7 +198,7 @@ export function Range( { label, value, onChange, min, max, unit = 'px', zero } )
 	return (
 		<Field label={ label } inline>
 			{ ( p ) => (
-				<span className="og-range">
+				<span className="lbp-ui-range">
 					<input type="range" min={ min } max={ max } value={ value } onChange={ ( e ) => onChange( Number( e.target.value ) ) } style={ { '--p': ( ( value - min ) / ( max - min ) ) * 100 + '%' } } { ...p } />
 					<output>{ zero && ! value ? zero : value + unit }</output>
 				</span>
@@ -215,15 +215,15 @@ export function Color( { label, value, onChange, alpha, warning } ) {
 	useEffect( () => setTyped( solid ), [ solid ] );
 	const emit = ( hex, pct ) => onChange( hex + ( pct < 100 ? Math.round( pct * 2.55 ).toString( 16 ).padStart( 2, '0' ) : '' ) );
 	return (
-		<div className={ cx( 'og-color', warning && 'og-color--warn' ) }>
+		<div className={ cx( 'lbp-ui-color', warning && 'lbp-ui-color--warn' ) }>
 			<label>
-				<span className="og-color__chip" style={ { '--c': value } }><input type="color" value={ solid } onChange={ ( e ) => emit( e.target.value, a ) } /></span>
+				<span className="lbp-ui-color__chip" style={ { '--c': value } }><input type="color" value={ solid } onChange={ ( e ) => emit( e.target.value, a ) } /></span>
 				<span>{ label }</span>
 			</label>
 			<input
-				className="og-input og-color__hex"
+				className="lbp-ui-input lbp-ui-color__hex"
 				value={ typed }
-				aria-label={ sprintf( __( '%s, colour code', 'opengdpr' ), label ) }
+				aria-label={ sprintf( __( '%s, colour code', 'liberonda-privacy' ), label ) }
 				onChange={ ( e ) => {
 					setTyped( e.target.value );
 					if ( /^#[0-9a-f]{6}$/i.test( e.target.value ) ) {
@@ -232,8 +232,8 @@ export function Color( { label, value, onChange, alpha, warning } ) {
 				} }
 				onBlur={ () => setTyped( solid ) }
 			/>
-			{ alpha && <input type="range" min="0" max="100" value={ a } style={ { '--p': a + '%' } } onChange={ ( e ) => emit( solid, Number( e.target.value ) ) } aria-label={ sprintf( __( '%s, opacity', 'opengdpr' ), label ) } /> }
-			{ warning && <p className="og-field__help">{ warning }</p> }
+			{ alpha && <input type="range" min="0" max="100" value={ a } style={ { '--p': a + '%' } } onChange={ ( e ) => emit( solid, Number( e.target.value ) ) } aria-label={ sprintf( __( '%s, opacity', 'liberonda-privacy' ), label ) } /> }
+			{ warning && <p className="lbp-ui-field__help">{ warning }</p> }
 		</div>
 	);
 }
@@ -288,13 +288,13 @@ export function Sortable( { items, getKey, onChange, render, label } ) {
 		}
 	};
 	return (
-		<ul className="og-sortable" ref={ list } aria-label={ label }>
+		<ul className="lbp-ui-sortable" ref={ list } aria-label={ label }>
 			{ items.map( ( item, i ) => (
 				<li key={ getKey ? getKey( item ) : item } className={ cx( drag === i && 'is-dragging' ) }>
 					<button
 						type="button"
-						className="og-grip"
-						aria-label={ sprintf( __( 'Move, position %1$d of %2$d. Use the arrow keys.', 'opengdpr' ), i + 1, items.length ) }
+						className="lbp-ui-grip"
+						aria-label={ sprintf( __( 'Move, position %1$d of %2$d. Use the arrow keys.', 'liberonda-privacy' ), i + 1, items.length ) }
 						onPointerDown={ ( e ) => start( e, i ) }
 						onPointerMove={ over }
 						onPointerUp={ () => setDrag( null ) }
@@ -309,7 +309,7 @@ export function Sortable( { items, getKey, onChange, render, label } ) {
 					>
 						<Icon name="drag" size={ 18 } />
 					</button>
-					<div className="og-sortable__body">{ render( item, i ) }</div>
+					<div className="lbp-ui-sortable__body">{ render( item, i ) }</div>
 				</li>
 			) ) }
 		</ul>
@@ -328,7 +328,7 @@ export function Modal( { title, onClose, children, footer, size } ) {
 	return createPortal(
 		<dialog
 			ref={ ref }
-			className={ cx( 'og-app og-modal', size && `og-modal--${ size }` ) }
+			className={ cx( 'lbp-ui-app lbp-ui-modal', size && `lbp-ui-modal--${ size }` ) }
 			aria-label={ title }
 			onCancel={ ( e ) => {
 				e.preventDefault();
@@ -336,12 +336,12 @@ export function Modal( { title, onClose, children, footer, size } ) {
 			} }
 			onMouseDown={ ( e ) => e.target === ref.current && onClose() }
 		>
-			<div className="og-modal__in">
+			<div className="lbp-ui-modal__in">
 				<header>
 					<h2>{ title }</h2>
-					<Button kind="ghost" icon="close" onClick={ onClose } aria-label={ __( 'Close', 'opengdpr' ) } />
+					<Button kind="ghost" icon="close" onClick={ onClose } aria-label={ __( 'Close', 'liberonda-privacy' ) } />
 				</header>
-				<div className="og-modal__body">{ children }</div>
+				<div className="lbp-ui-modal__body">{ children }</div>
 				{ footer && <footer>{ footer }</footer> }
 			</div>
 		</dialog>,
@@ -356,7 +356,7 @@ export const Confirm = ( { title, children, action, onConfirm, onClose, busy } )
 		size="small"
 		footer={
 			<Fragment>
-				<Button onClick={ onClose }>{ __( 'Cancel', 'opengdpr' ) }</Button>
+				<Button onClick={ onClose }>{ __( 'Cancel', 'liberonda-privacy' ) }</Button>
 				<Button kind="danger" busy={ busy } onClick={ onConfirm }>{ action }</Button>
 			</Fragment>
 		}
@@ -367,10 +367,10 @@ export const Confirm = ( { title, children, action, onConfirm, onClose, busy } )
 
 /* Information */
 
-export const Badge = ( { tone = 'neutral', children } ) => <span className={ `og-badge og-badge--${ tone }` }>{ children }</span>;
+export const Badge = ( { tone = 'neutral', children } ) => <span className={ `lbp-ui-badge lbp-ui-badge--${ tone }` }>{ children }</span>;
 
 export const Notice = ( { tone = 'info', children, action } ) => (
-	<div className={ `og-notice og-notice--${ tone }` }>
+	<div className={ `lbp-ui-notice lbp-ui-notice--${ tone }` }>
 		<Icon name={ { ok: 'check', warn: 'alert', fail: 'alert' }[ tone ] || 'info' } />
 		<div>{ children }</div>
 		{ action }
@@ -379,14 +379,14 @@ export const Notice = ( { tone = 'info', children, action } ) => (
 
 // Shown wherever the plugin says that something is in order or writes a legal text.
 export const Responsibility = () => (
-	<div className="og-responsibility">
+	<div className="lbp-ui-responsibility">
 		<Icon name="info" />
-		<p><strong>{ __( 'You are responsible for your site.', 'opengdpr' ) }</strong> { __( 'Data protection is a serious matter. This plugin helps you, but it can make mistakes and does not give legal advice. Check the documents it writes and that everything works on your site, with the help of a lawyer when needed. The authors of the plugin are not liable for errors or for the use you make of it.', 'opengdpr' ) }</p>
+		<p><strong>{ __( 'You are responsible for your site.', 'liberonda-privacy' ) }</strong> { __( 'Data protection is a serious matter. This plugin helps you, but it can make mistakes and does not give legal advice. Check the documents it writes and that everything works on your site, with the help of a lawyer when needed. The authors of the plugin are not liable for errors or for the use you make of it.', 'liberonda-privacy' ) }</p>
 	</div>
 );
 
 export const Empty = ( { icon = 'doc', title, children, action } ) => (
-	<div className="og-empty">
+	<div className="lbp-ui-empty">
 		<Icon name={ icon } size={ 40 } />
 		<h2>{ title }</h2>
 		{ children && <p>{ children }</p> }
@@ -395,8 +395,8 @@ export const Empty = ( { icon = 'doc', title, children, action } ) => (
 );
 
 export const Loading = ( { lines = 4 } ) => (
-	<div className="og-loading" role="status">
-		<span className="screen-reader-text">{ __( 'Loading', 'opengdpr' ) }</span>
+	<div className="lbp-ui-loading" role="status">
+		<span className="screen-reader-text">{ __( 'Loading', 'liberonda-privacy' ) }</span>
 		{ Array.from( { length: lines }, ( _, i ) => <i key={ i } style={ { width: 90 - i * 13 + '%' } } /> ) }
 	</div>
 );
@@ -407,7 +407,7 @@ export function Loaded( { state, children, lines } ) {
 		return children( state.data );
 	}
 	if ( state.error ) {
-		return <Notice tone="fail" action={ <Button small onClick={ state.reload }>{ __( 'Try again', 'opengdpr' ) }</Button> }>{ state.error.message }</Notice>;
+		return <Notice tone="fail" action={ <Button small onClick={ state.reload }>{ __( 'Try again', 'liberonda-privacy' ) }</Button> }>{ state.error.message }</Notice>;
 	}
 	return <Loading lines={ lines } />;
 }
@@ -417,7 +417,7 @@ export function Table( { columns, rows, getKey, onRow, empty } ) {
 		return empty || null;
 	}
 	return (
-		<div className="og-table">
+		<div className="lbp-ui-table">
 			<table>
 				<thead><tr>{ columns.map( ( c ) => <th key={ c.key } style={ c.width ? { width: c.width } : null }>{ c.label }</th> ) }</tr></thead>
 				<tbody>
@@ -438,10 +438,10 @@ export function Pager( { page, total, perPage, onChange } ) {
 		return null;
 	}
 	return (
-		<nav className="og-pager" aria-label={ __( 'Pages', 'opengdpr' ) }>
-			<Button small icon="left" disabled={ page <= 1 } onClick={ () => onChange( page - 1 ) } aria-label={ __( 'Previous page', 'opengdpr' ) } />
-			<span>{ sprintf( __( 'Page %1$d of %2$d', 'opengdpr' ), page, pages ) }</span>
-			<Button small icon="right" disabled={ page >= pages } onClick={ () => onChange( page + 1 ) } aria-label={ __( 'Next page', 'opengdpr' ) } />
+		<nav className="lbp-ui-pager" aria-label={ __( 'Pages', 'liberonda-privacy' ) }>
+			<Button small icon="left" disabled={ page <= 1 } onClick={ () => onChange( page - 1 ) } aria-label={ __( 'Previous page', 'liberonda-privacy' ) } />
+			<span>{ sprintf( __( 'Page %1$d of %2$d', 'liberonda-privacy' ), page, pages ) }</span>
+			<Button small icon="right" disabled={ page >= pages } onClick={ () => onChange( page + 1 ) } aria-label={ __( 'Next page', 'liberonda-privacy' ) } />
 		</nav>
 	);
 }
@@ -458,15 +458,15 @@ export const localeName = ( locale ) => {
 };
 
 export const LocaleSwitch = ( { locales, value, onChange } ) =>
-	locales.length > 1 ? <Choice label={ __( 'Language', 'opengdpr' ) } value={ value } onChange={ onChange } options={ locales.map( ( l ) => ( { value: l, label: localeName( l ) } ) ) } /> : null;
+	locales.length > 1 ? <Choice label={ __( 'Language', 'liberonda-privacy' ) } value={ value } onChange={ onChange } options={ locales.map( ( l ) => ( { value: l, label: localeName( l ) } ) ) } /> : null;
 
 // Text area for labels in the [text](target) format, with a button for each link and for each { field: value } the site fills in.
 export function LabelInput( { label, help, value = '', onChange, rows = 3, links = true, fields = [] } ) {
 	const ref = useRef();
 	const targets = [
-		[ 'privacy', __( 'privacy policy', 'opengdpr' ) ],
-		[ 'cookie', __( 'cookie policy', 'opengdpr' ) ],
-		[ 'terms', __( 'terms and conditions', 'opengdpr' ) ],
+		[ 'privacy', __( 'privacy policy', 'liberonda-privacy' ) ],
+		[ 'cookie', __( 'cookie policy', 'liberonda-privacy' ) ],
+		[ 'terms', __( 'terms and conditions', 'liberonda-privacy' ) ],
 	];
 	// Put a text where the cursor is and select a part of it.
 	const put = ( make, from, to ) => {
@@ -481,18 +481,18 @@ export function LabelInput( { label, help, value = '', onChange, rows = 3, links
 	const insert = ( target, name ) => put( ( chosen ) => `[${ chosen || name }](${ target })`, () => 1, ( text ) => text.indexOf( ']' ) );
 	const fill = ( name ) => put( () => `{${ name }}`, ( text ) => text.length, ( text ) => text.length );
 	return (
-		<div className="og-label">
-			<Field label={ label } help={ help }>{ ( p ) => <textarea ref={ ref } className="og-input" rows={ rows } value={ value } onChange={ ( e ) => onChange( e.target.value ) } { ...p } /> }</Field>
+		<div className="lbp-ui-label">
+			<Field label={ label } help={ help }>{ ( p ) => <textarea ref={ ref } className="lbp-ui-input" rows={ rows } value={ value } onChange={ ( e ) => onChange( e.target.value ) } { ...p } /> }</Field>
 			{ links && (
-				<div className="og-label__links">
-					<span>{ __( 'Insert a link to the', 'opengdpr' ) }</span>
+				<div className="lbp-ui-label__links">
+					<span>{ __( 'Insert a link to the', 'liberonda-privacy' ) }</span>
 					{ targets.map( ( [ t, name ] ) => <button key={ t } type="button" onClick={ () => insert( t, name ) }><Icon name="link" size={ 15 } />{ name }</button> ) }
 				</div>
 			) }
 			{ fields.length > 0 && (
-				<div className="og-label__links">
-					<span>{ __( 'Filled in by the site:', 'opengdpr' ) }</span>
-					{ fields.map( ( [ name, sample ] ) => <button key={ name } type="button" title={ sample } onClick={ () => fill( name ) }><code>{ `{${ name }}` }</code>{ sample && <span className="og-label__sample">{ sample }</span> }</button> ) }
+				<div className="lbp-ui-label__links">
+					<span>{ __( 'Filled in by the site:', 'liberonda-privacy' ) }</span>
+					{ fields.map( ( [ name, sample ] ) => <button key={ name } type="button" title={ sample } onClick={ () => fill( name ) }><code>{ `{${ name }}` }</code>{ sample && <span className="lbp-ui-label__sample">{ sample }</span> }</button> ) }
 				</div>
 			) }
 		</div>
@@ -504,7 +504,7 @@ export const LabelView = ( { value = '' } ) => (
 	<Fragment>
 		{ value.split( /(\[[^\]\[]+\]\([^()\s]+\))/ ).map( ( part, i ) => {
 			const m = part.match( /^\[([^\]]+)\]\(([^)]+)\)$/ );
-			return m ? <span key={ i } className="og-fakelink">{ m[ 1 ] }</span> : part;
+			return m ? <span key={ i } className="lbp-ui-fakelink">{ m[ 1 ] }</span> : part;
 		} ) }
 	</Fragment>
 );

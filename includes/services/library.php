@@ -71,9 +71,9 @@ return ( static function () {
 
 	/* ───────── This site ───────── */
 
-	$add( 'opengdpr', 'OpenGDPR', '', array( '', '' ), 'necessary', '',
+	$add( 'liberonda-privacy', 'Liberonda Privacy', '', array( '', '' ), 'necessary', '',
 		'Ricorda le scelte sui cookie.', 'Remembers the cookie choices.',
-		array(), array( WPOG_Consent::cookie_name() => '6 months', 'local:' . str_replace( 'consent', 'unsent', WPOG_Consent::cookie_name() ) => '7 days' ),
+		array(), array( Liberonda_Privacy_Consent::cookie_name() => '6 months', 'local:' . str_replace( 'consent', 'unsent', Liberonda_Privacy_Consent::cookie_name() ) => '7 days' ),
 		array( 'first_party' => true, 'auto' => true, 'verified' => true ) );
 
 	$add( 'wordpress', 'WordPress', '', array( '', '' ), 'necessary', '',
@@ -135,7 +135,7 @@ return ( static function () {
 
 	$add( 'wp-consent-api', 'WP Consent API', '', array( '', '' ), 'necessary', '',
 		'Comunica la scelta sui cookie agli altri plugin del sito.', 'Passes the cookie choice on to the other plugins of the site.',
-		array(), array( 'wp_consent_*' => WPOG_Consent::duration() . ' days' ),
+		array(), array( 'wp_consent_*' => Liberonda_Privacy_Consent::duration() . ' days' ),
 		array( 'first_party' => true, 'auto' => true, 'plugins' => array( 'wp-consent-api/wp-consent-api.php' ), 'verified' => true ) );
 
 	$add( 'elementor', 'Elementor', '', array( '', '' ), 'necessary', '',

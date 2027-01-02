@@ -8,7 +8,7 @@ import { readFrame } from '../frame';
 const SEVERITY = { fail: 0, warn: 1, info: 2 };
 
 export function Overview() {
-	const { status } = window.wpogAdmin.setup;
+	const { status } = window.liberondaPrivacyAdmin.setup;
 	return status === 'done' ? <Dashboard /> : <Invitation started={ status === 'started' } />;
 }
 
@@ -18,14 +18,14 @@ function Invitation( { started } ) {
 	const checks = useLoad( '/checks' );
 	const missing = ( checks.data ? checks.data.items : [] ).filter( ( i ) => i.status === 'fail' );
 	return (
-		<div className="og-page og-o-invite">
-			<div className="og-o-invite__lead">
-				<h1>{ started ? __( 'Your setup is waiting for you', 'opengdpr' ) : __( 'Let us read your site and prepare the rest', 'opengdpr' ) }</h1>
-				<p>{ __( 'The plugin looks at your pages, your shop and your forms. You confirm a few facts, choose how the cookie banner looks, and it writes your legal documents. It takes about five minutes.', 'opengdpr' ) }</p>
-				<Button kind="primary" icon="scan" href={ pageUrl( 'wpog-setup' ) }>{ started ? __( 'Continue the setup', 'opengdpr' ) : __( 'Start the setup', 'opengdpr' ) }</Button>
+		<div className="lbp-ui-page lbp-ui-o-invite">
+			<div className="lbp-ui-o-invite__lead">
+				<h1>{ started ? __( 'Your setup is waiting for you', 'liberonda-privacy' ) : __( 'Let us read your site and prepare the rest', 'liberonda-privacy' ) }</h1>
+				<p>{ __( 'The plugin looks at your pages, your shop and your forms. You confirm a few facts, choose how the cookie banner looks, and it writes your legal documents. It takes about five minutes.', 'liberonda-privacy' ) }</p>
+				<Button kind="primary" icon="scan" href={ pageUrl( 'liberonda-privacy-setup' ) }>{ started ? __( 'Continue the setup', 'liberonda-privacy' ) : __( 'Start the setup', 'liberonda-privacy' ) }</Button>
 			</div>
-			<section className="og-o-invite__missing">
-				<h2>{ __( 'What visitors do not find today', 'opengdpr' ) }</h2>
+			<section className="lbp-ui-o-invite__missing">
+				<h2>{ __( 'What visitors do not find today', 'liberonda-privacy' ) }</h2>
 				<Loaded state={ checks }>
 					{ () => missing.length ? (
 						<ul>
@@ -36,7 +36,7 @@ function Invitation( { started } ) {
 								</li>
 							) ) }
 						</ul>
-					) : <p>{ __( 'Nothing essential is missing. The setup will still check that everything is right.', 'opengdpr' ) }</p> }
+					) : <p>{ __( 'Nothing essential is missing. The setup will still check that everything is right.', 'liberonda-privacy' ) }</p> }
 				</Loaded>
 			</section>
 		</div>
@@ -50,12 +50,12 @@ function headline( items ) {
 	const fail = count( 'fail' );
 	const warn = count( 'warn' );
 	if ( fail ) {
-		return sprintf( _n( '%d thing needs fixing', '%d things need fixing', fail, 'opengdpr' ), fail );
+		return sprintf( _n( '%d thing needs fixing', '%d things need fixing', fail, 'liberonda-privacy' ), fail );
 	}
 	if ( warn ) {
-		return sprintf( _n( 'The essentials are in place, %d thing can be better', 'The essentials are in place, %d things can be better', warn, 'opengdpr' ), warn );
+		return sprintf( _n( 'The essentials are in place, %d thing can be better', 'The essentials are in place, %d things can be better', warn, 'liberonda-privacy' ), warn );
 	}
-	return __( 'Everything is in order', 'opengdpr' );
+	return __( 'Everything is in order', 'liberonda-privacy' );
 }
 
 function Dashboard() {
@@ -63,24 +63,24 @@ function Dashboard() {
 	const items = checks.data ? checks.data.items : null;
 	const [ phone, setPhone ] = useState( window.innerWidth < 600 );
 	return (
-		<div className="og-page">
-			<header className="og-o-state">
-				<div className="og-o-state__view">
-					<SitePreview phone={ phone } view="banner" title={ __( 'Your site as a new visitor sees it', 'opengdpr' ) } />
-					<div className="og-o-state__tools">
-						<span>{ __( 'As a new visitor sees it', 'opengdpr' ) }</span>
-						<Button small kind="ghost" icon={ phone ? 'desktop' : 'phone' } onClick={ () => setPhone( ! phone ) }>{ phone ? __( 'On a computer', 'opengdpr' ) : __( 'On a phone', 'opengdpr' ) }</Button>
-						<Button small kind="ghost" icon="palette" href={ pageUrl( 'wpog-design' ) }>{ __( 'Change the look', 'opengdpr' ) }</Button>
+		<div className="lbp-ui-page">
+			<header className="lbp-ui-o-state">
+				<div className="lbp-ui-o-state__view">
+					<SitePreview phone={ phone } view="banner" title={ __( 'Your site as a new visitor sees it', 'liberonda-privacy' ) } />
+					<div className="lbp-ui-o-state__tools">
+						<span>{ __( 'As a new visitor sees it', 'liberonda-privacy' ) }</span>
+						<Button small kind="ghost" icon={ phone ? 'desktop' : 'phone' } onClick={ () => setPhone( ! phone ) }>{ phone ? __( 'On a computer', 'liberonda-privacy' ) : __( 'On a phone', 'liberonda-privacy' ) }</Button>
+						<Button small kind="ghost" icon="palette" href={ pageUrl( 'liberonda-privacy-design' ) }>{ __( 'Change the look', 'liberonda-privacy' ) }</Button>
 					</div>
 				</div>
-				<div className="og-o-state__text">
-					{ items ? <h1>{ headline( items ) }</h1> : <h1>{ __( 'Checking your site', 'opengdpr' ) }</h1> }
+				<div className="lbp-ui-o-state__text">
+					{ items ? <h1>{ headline( items ) }</h1> : <h1>{ __( 'Checking your site', 'liberonda-privacy' ) }</h1> }
 					<Loaded state={ checks } lines={ 3 }>{ ( d ) => <Areas items={ d.items } /> }</Loaded>
 				</div>
 			</header>
 			{ items && <ToDo items={ items } reload={ checks.reload } setChecks={ checks.setData } /> }
-			{ window.wpogAdmin.blocking && <FirstVisit onDone={ checks.reload } /> }
-			<div className="og-o-pair">
+			{ window.liberondaPrivacyAdmin.blocking && <FirstVisit onDone={ checks.reload } /> }
+			<div className="lbp-ui-o-pair">
 				<Choices />
 				<OpenRequests />
 			</div>
@@ -100,7 +100,7 @@ function Areas( { items } ) {
 		a.checks.push( i );
 	} );
 	return (
-		<ul className="og-o-areas">
+		<ul className="lbp-ui-o-areas">
 			{ areas.map( ( a ) => {
 				const open = a.checks.filter( ( c ) => c.status === 'fail' || c.status === 'warn' );
 				const worst = open.some( ( c ) => c.status === 'fail' ) ? 'fail' : open.length ? 'warn' : 'ok';
@@ -109,8 +109,8 @@ function Areas( { items } ) {
 						<Icon name={ worst === 'ok' ? 'check' : 'alert' } />
 						<span>{ AREAS()[ a.name ] || a.name }</span>
 						{ open.length
-							? <a href={ `#check-${ open[ 0 ].id }` }>{ sprintf( _n( '%d to do', '%d to do', open.length, 'opengdpr' ), open.length ) }</a>
-							: <span className="og-muted">{ __( 'in order', 'opengdpr' ) }</span> }
+							? <a href={ `#check-${ open[ 0 ].id }` }>{ sprintf( _n( '%d to do', '%d to do', open.length, 'liberonda-privacy' ), open.length ) }</a>
+							: <span className="lbp-ui-muted">{ __( 'in order', 'liberonda-privacy' ) }</span> }
 					</li>
 				);
 			} ) }
@@ -119,15 +119,15 @@ function Areas( { items } ) {
 }
 
 const AREAS = () => ( {
-	banner: __( 'Cookie banner', 'opengdpr' ),
-	services: __( 'Cookies and services', 'opengdpr' ),
-	documents: __( 'Legal documents', 'opengdpr' ),
-	consents: __( 'Consent boxes', 'opengdpr' ),
-	requests: __( 'Requests', 'opengdpr' ),
-	records: __( 'Proof of consent', 'opengdpr' ),
-	profile: __( 'Your details', 'opengdpr' ),
-	site: __( 'Site', 'opengdpr' ),
-	shop: __( 'Shop', 'opengdpr' ),
+	banner: __( 'Cookie banner', 'liberonda-privacy' ),
+	services: __( 'Cookies and services', 'liberonda-privacy' ),
+	documents: __( 'Legal documents', 'liberonda-privacy' ),
+	consents: __( 'Consent boxes', 'liberonda-privacy' ),
+	requests: __( 'Requests', 'liberonda-privacy' ),
+	records: __( 'Proof of consent', 'liberonda-privacy' ),
+	profile: __( 'Your details', 'liberonda-privacy' ),
+	site: __( 'Site', 'liberonda-privacy' ),
+	shop: __( 'Shop', 'liberonda-privacy' ),
 } );
 
 function ToDo( { items, reload, setChecks } ) {
@@ -135,15 +135,15 @@ function ToDo( { items, reload, setChecks } ) {
 	const done = items.filter( ( i ) => i.status === 'ok' );
 	return (
 		<Section
-			className="og-o-todo"
-			title={ open.length ? __( 'To do', 'opengdpr' ) : __( 'Nothing to do', 'opengdpr' ) }
-			intro={ open.length ? __( 'The most urgent comes first.', 'opengdpr' ) : __( 'The plugin keeps checking and tells you here if something changes.', 'opengdpr' ) }
-			actions={ <Button small kind="ghost" icon="refresh" onClick={ reload }>{ __( 'Check again', 'opengdpr' ) }</Button> }
+			className="lbp-ui-o-todo"
+			title={ open.length ? __( 'To do', 'liberonda-privacy' ) : __( 'Nothing to do', 'liberonda-privacy' ) }
+			intro={ open.length ? __( 'The most urgent comes first.', 'liberonda-privacy' ) : __( 'The plugin keeps checking and tells you here if something changes.', 'liberonda-privacy' ) }
+			actions={ <Button small kind="ghost" icon="refresh" onClick={ reload }>{ __( 'Check again', 'liberonda-privacy' ) }</Button> }
 		>
 			{ open.length > 0 && <ol>{ open.map( ( i ) => <Task key={ i.id } item={ i } setChecks={ setChecks } /> ) }</ol> }
 			{ done.length > 0 && (
 				<details>
-					<summary>{ sprintf( _n( '%d thing is in order', '%d things are in order', done.length, 'opengdpr' ), done.length ) }</summary>
+					<summary>{ sprintf( _n( '%d thing is in order', '%d things are in order', done.length, 'liberonda-privacy' ), done.length ) }</summary>
 					<ul>{ done.map( ( i ) => <li key={ i.id }><Icon name="check" size={ 16 } />{ i.title }</li> ) }</ul>
 				</details>
 			) }
@@ -153,12 +153,12 @@ function ToDo( { items, reload, setChecks } ) {
 
 function Task( { item, setChecks } ) {
 	const [ busy, setBusy ] = useState( false );
-	const label = { fail: __( 'Fix this', 'opengdpr' ), warn: __( 'Can be better', 'opengdpr' ), info: __( 'Good to know', 'opengdpr' ) }[ item.status ];
+	const label = { fail: __( 'Fix this', 'liberonda-privacy' ), warn: __( 'Can be better', 'liberonda-privacy' ), info: __( 'Good to know', 'liberonda-privacy' ) }[ item.status ];
 	const fix = async () => {
 		setBusy( true );
 		try {
 			setChecks( await post( `/checks/${ item.id }/fix` ) );
-			toast( __( 'Done', 'opengdpr' ) );
+			toast( __( 'Done', 'liberonda-privacy' ) );
 		} catch ( e ) {
 			toast( errorText( e ), 'error' );
 		}
@@ -203,12 +203,12 @@ function FirstVisit( { onDone } ) {
 			for ( let i = 0; i < pages.length && ! left.current; i++ ) {
 				setRun( { at: i, total: pages.length } );
 				const { url, first, refused } = pages[ i ];
-				const open = ( view, name ) => readFrame( holder.current, { ...view, name, type: 'wpog-first', title: __( 'Page being tried', 'opengdpr' ) }, skip );
+				const open = ( view, name ) => readFrame( holder.current, { ...view, name, type: 'lbp-first', title: __( 'Page being tried', 'liberonda-privacy' ) }, skip );
 				const [ , seen ] = await Promise.all( [ post( '/first-visit/server', { url } ).catch( () => null ), open( first, '' ) ] );
 				if ( seen ) {
 					await post( '/first-visit/browser', { url, report: seen } );
 					// The next page view of somebody who refused.
-					const later = seen.choice && ! left.current ? await open( refused, 'wpog:' + seen.choice ) : null;
+					const later = seen.choice && ! left.current ? await open( refused, 'liberonda-privacy:' + seen.choice ) : null;
 					if ( later ) {
 						await post( '/first-visit/browser', { url, report: later } );
 					}
@@ -225,8 +225,8 @@ function FirstVisit( { onDone } ) {
 	};
 
 	return (
-		<section id="first-visit" className="og-o-first" aria-live="polite">
-			<div ref={ holder } className="og-probe" aria-hidden="true" />
+		<section id="first-visit" className="lbp-ui-o-first" aria-live="polite">
+			<div ref={ holder } className="lbp-ui-probe" aria-hidden="true" />
 			<Loaded state={ state }>
 				{ ( d ) => <FirstVisitResult { ...{ d, run, start } } /> }
 			</Loaded>
@@ -236,60 +236,60 @@ function FirstVisit( { onDone } ) {
 
 function FirstVisitResult( { d, run, start } ) {
 	const tried = ! [ 'never', 'old' ].includes( d.state ) && ! run;
-	const views = [ [ 'first', __( 'Before the choice', 'opengdpr' ) ], [ 'refused', __( 'After a refusal', 'opengdpr' ) ] ];
+	const views = [ [ 'first', __( 'Before the choice', 'liberonda-privacy' ) ], [ 'refused', __( 'After a refusal', 'liberonda-privacy' ) ] ];
 	const count = ( when, stored ) => new Set( d.items.filter( ( i ) => i.when === when && i.level === 'fail' && STORED.includes( i.type ) === stored ).map( ( i ) => i.name + ( stored ? i.value : '' ) ) ).size;
 	const bad = d.items.filter( ( i ) => i.level === 'fail' );
 	const unknown = d.items.filter( ( i ) => i.level === 'info' );
 	const title = {
-		never: __( 'See what a first visit really sends out', 'opengdpr' ),
-		old: __( 'Try the first visit again', 'opengdpr' ),
-		stale: __( 'Your cache serves an old copy', 'opengdpr' ),
-		fail: bad.length ? __( 'Something starts before permission', 'opengdpr' ) : __( 'The notice does not work on some pages', 'opengdpr' ),
-		info: __( 'Nothing we know starts before permission', 'opengdpr' ),
-		ok: __( 'Nothing starts before permission', 'opengdpr' ),
+		never: __( 'See what a first visit really sends out', 'liberonda-privacy' ),
+		old: __( 'Try the first visit again', 'liberonda-privacy' ),
+		stale: __( 'Your cache serves an old copy', 'liberonda-privacy' ),
+		fail: bad.length ? __( 'Something starts before permission', 'liberonda-privacy' ) : __( 'The notice does not work on some pages', 'liberonda-privacy' ),
+		info: __( 'Nothing we know starts before permission', 'liberonda-privacy' ),
+		ok: __( 'Nothing starts before permission', 'liberonda-privacy' ),
 	}[ d.state ];
 	return (
 		<Fragment>
-			<div className="og-o-first__text">
-				<h2>{ run ? ( run.total ? sprintf( __( 'Trying page %1$d of %2$d', 'opengdpr' ), run.at + 1, run.total ) : __( 'Choosing the pages to try', 'opengdpr' ) ) : title }</h2>
+			<div className="lbp-ui-o-first__text">
+				<h2>{ run ? ( run.total ? sprintf( __( 'Trying page %1$d of %2$d', 'liberonda-privacy' ), run.at + 1, run.total ) : __( 'Choosing the pages to try', 'liberonda-privacy' ) ) : title }</h2>
 				<p>{ run
-					? __( 'We open it as somebody who has not chosen yet, press “refuse”, and open it again.', 'opengdpr' )
+					? __( 'We open it as somebody who has not chosen yet, press “refuse”, and open it again.', 'liberonda-privacy' )
 					: tried
-						? sprintf( _n( 'Tried on %1$s on %2$d page.', 'Tried on %1$s on %2$d pages.', d.pages.length, 'opengdpr' ), formatDate( d.at, true ), d.pages.length )
-						: __( 'We open a few pages as a new visitor, then as somebody who refused, and list what leaves the site all the same. Your own cookie choice does not change.', 'opengdpr' ) }</p>
+						? sprintf( _n( 'Tried on %1$s on %2$d page.', 'Tried on %1$s on %2$d pages.', d.pages.length, 'liberonda-privacy' ), formatDate( d.at, true ), d.pages.length )
+						: __( 'We open a few pages as a new visitor, then as somebody who refused, and list what leaves the site all the same. Your own cookie choice does not change.', 'liberonda-privacy' ) }</p>
 			</div>
-			<Button icon="eye" busy={ !! run } onClick={ start }>{ tried ? __( 'Try again', 'opengdpr' ) : __( 'Try a first visit', 'opengdpr' ) }</Button>
+			<Button icon="eye" busy={ !! run } onClick={ start }>{ tried ? __( 'Try again', 'liberonda-privacy' ) : __( 'Try a first visit', 'liberonda-privacy' ) }</Button>
 			{ tried && (
-				<dl className="og-o-first__sums">
+				<dl className="lbp-ui-o-first__sums">
 					{ views.map( ( [ when, label ] ) => (
 						<div key={ when }>
 							<dt>{ label }</dt>
 							{ when === 'refused' && ! d.browser
-								? <dd>{ __( 'Not tried', 'opengdpr' ) }</dd>
+								? <dd>{ __( 'Not tried', 'liberonda-privacy' ) }</dd>
 								: [ false, true ].map( ( stored ) => {
 									const n = count( when, stored );
-									return <dd key={ stored } className={ n ? 'is-fail' : 'is-ok' }><strong>{ n }</strong> { stored ? _n( 'cookie', 'cookies', n, 'opengdpr' ) : _n( 'outside service', 'outside services', n, 'opengdpr' ) }</dd>;
+									return <dd key={ stored } className={ n ? 'is-fail' : 'is-ok' }><strong>{ n }</strong> { stored ? _n( 'cookie', 'cookies', n, 'liberonda-privacy' ) : _n( 'outside service', 'outside services', n, 'liberonda-privacy' ) }</dd>;
 								} ) }
 						</div>
 					) ) }
 				</dl>
 			) }
 			{ tried && bad.length > 0 && (
-				<ul className="og-o-first__list">
+				<ul className="lbp-ui-o-first__list">
 					{ bad.map( ( i, k ) => (
 						<li key={ k }>
 							<strong>{ i.name }</strong> <code>{ i.value }</code>
-							<span>{ i.when === 'first' ? __( 'before the choice', 'opengdpr' ) : __( 'after a refusal', 'opengdpr' ) }, { i.view === 'server' ? __( 'in the page your server sends', 'opengdpr' ) : __( 'in the browser', 'opengdpr' ) }: <a href={ i.page } target="_blank" rel="noreferrer">{ new URL( i.page ).pathname }</a>{ i.by && ' ' + sprintf( __( '(written by %s)', 'opengdpr' ), i.by.replace( /^https?:\/\//, '' ) ) }</span>
+							<span>{ i.when === 'first' ? __( 'before the choice', 'liberonda-privacy' ) : __( 'after a refusal', 'liberonda-privacy' ) }, { i.view === 'server' ? __( 'in the page your server sends', 'liberonda-privacy' ) : __( 'in the browser', 'liberonda-privacy' ) }: <a href={ i.page } target="_blank" rel="noreferrer">{ new URL( i.page ).pathname }</a>{ i.by && ' ' + sprintf( __( '(written by %s)', 'liberonda-privacy' ), i.by.replace( /^https?:\/\//, '' ) ) }</span>
 						</li>
 					) ) }
 				</ul>
 			) }
 			{ tried && unknown.length > 0 && (
-				<p className="og-o-first__more">
-					{ __( 'We do not know:', 'opengdpr' ) } { [ ...new Set( unknown.map( ( i ) => i.value ) ) ].slice( 0, 8 ).join( ', ' ) }. <a href={ pageUrl( 'wpog-services' ) + '#scan' }>{ __( 'Say what they are', 'opengdpr' ) }</a>
+				<p className="lbp-ui-o-first__more">
+					{ __( 'We do not know:', 'liberonda-privacy' ) } { [ ...new Set( unknown.map( ( i ) => i.value ) ) ].slice( 0, 8 ).join( ', ' ) }. <a href={ pageUrl( 'liberonda-privacy-services' ) + '#scan' }>{ __( 'Say what they are', 'liberonda-privacy' ) }</a>
 				</p>
 			) }
-			{ tried && d.blind && <p className="og-o-first__more">{ __( 'Your server cannot open its own pages, so we saw them only in your browser, where you are logged in. Pages for visitors who are not logged in may differ.', 'opengdpr' ) }</p> }
+			{ tried && d.blind && <p className="lbp-ui-o-first__more">{ __( 'Your server cannot open its own pages, so we saw them only in your browser, where you are logged in. Pages for visitors who are not logged in may differ.', 'liberonda-privacy' ) }</p> }
 		</Fragment>
 	);
 }
@@ -297,9 +297,9 @@ function FirstVisitResult( { d, run, start } ) {
 /* Consent choices */
 
 const SERIES = () => [
-	{ key: 'accept_all', color: '#00846b', label: __( 'Accepted all', 'opengdpr' ) },
-	{ key: 'custom', color: '#bd7a12', label: __( 'Chose one by one', 'opengdpr' ) },
-	{ key: 'reject_all', color: '#5f74d6', label: __( 'Refused all', 'opengdpr' ) },
+	{ key: 'accept_all', color: '#00846b', label: __( 'Accepted all', 'liberonda-privacy' ) },
+	{ key: 'custom', color: '#bd7a12', label: __( 'Chose one by one', 'liberonda-privacy' ) },
+	{ key: 'reject_all', color: '#5f74d6', label: __( 'Refused all', 'liberonda-privacy' ) },
 ];
 
 // How many first visits led to an answer. Both answers have the same weight: a refusal is not a loss.
@@ -309,21 +309,21 @@ function Answers() {
 		return null;
 	}
 	if ( ! d.enough ) {
-		return <p className="og-muted og-o-answers">{ sprintf( _n( 'The banner was shown to %d new visit: too few to say how many answer.', 'The banner was shown to %d new visits: too few to say how many answer.', d.visits, 'opengdpr' ), d.visits ) }</p>;
+		return <p className="lbp-ui-muted lbp-ui-o-answers">{ sprintf( _n( 'The banner was shown to %d new visit: too few to say how many answer.', 'The banner was shown to %d new visits: too few to say how many answer.', d.visits, 'liberonda-privacy' ), d.visits ) }</p>;
 	}
 	const answers = Object.values( d.answers ).reduce( ( a, b ) => a + b, 0 );
 	// Not every visit reaches the counter, so the answers can be more.
 	const all = Math.max( d.visits, answers );
 	const part = ( n ) => Math.round( ( n / all ) * 100 );
 	const rows = [
-		[ 'accept', '#00846b', __( 'Accepted all', 'opengdpr' ) ],
-		[ 'refuse', '#5f74d6', __( 'Refused all', 'opengdpr' ) ],
-		[ 'custom', '#bd7a12', __( 'Chose one by one', 'opengdpr' ) ],
-		[ 'close', '#8a9691', __( 'Closed the banner', 'opengdpr' ) ],
+		[ 'accept', '#00846b', __( 'Accepted all', 'liberonda-privacy' ) ],
+		[ 'refuse', '#5f74d6', __( 'Refused all', 'liberonda-privacy' ) ],
+		[ 'custom', '#bd7a12', __( 'Chose one by one', 'liberonda-privacy' ) ],
+		[ 'close', '#8a9691', __( 'Closed the banner', 'liberonda-privacy' ) ],
 	];
 	return (
-		<div className="og-o-answers">
-			<h3>{ sprintf( /* translators: 1: percentage, 2: number of visits */ __( 'About %1$d%% of %2$d new visits gave an answer', 'opengdpr' ), part( answers ), all ) }</h3>
+		<div className="lbp-ui-o-answers">
+			<h3>{ sprintf( /* translators: 1: percentage, 2: number of visits */ __( 'About %1$d%% of %2$d new visits gave an answer', 'liberonda-privacy' ), part( answers ), all ) }</h3>
 			<dl>
 				{ rows.map( ( [ key, color, label ] ) => (
 					<div key={ key }>
@@ -332,7 +332,7 @@ function Answers() {
 					</div>
 				) ) }
 			</dl>
-			<p className="og-muted">{ sprintf( /* translators: %s: day */ __( 'Counted since %s. A person who comes back without answering counts again.', 'opengdpr' ), formatDate( d.first ) ) }</p>
+			<p className="lbp-ui-muted">{ sprintf( /* translators: %s: day */ __( 'Counted since %s. A person who comes back without answering counts again.', 'liberonda-privacy' ), formatDate( d.first ) ) }</p>
 		</div>
 	);
 }
@@ -340,29 +340,29 @@ function Answers() {
 function Choices() {
 	const log = useLoad( '/cookie-log', { per_page: 1 } );
 	return (
-		<Section title={ __( 'What visitors chose in the last 30 days', 'opengdpr' ) } className="og-o-choices">
+		<Section title={ __( 'What visitors chose in the last 30 days', 'liberonda-privacy' ) } className="lbp-ui-o-choices">
 			<Loaded state={ log }>
 				{ ( { stats } ) => {
 					const sum = ( key ) => stats.days.reduce( ( n, d ) => n + Number( d[ key ] ), 0 );
 					const totals = SERIES().map( ( s ) => ( { ...s, n: sum( s.key ) } ) );
 					const all = totals.reduce( ( n, s ) => n + s.n, 0 );
 					if ( ! all ) {
-						return <p className="og-muted">{ __( 'No visitor has answered the banner yet. Open your site in a private window and make a choice: it will appear here.', 'opengdpr' ) }</p>;
+						return <p className="lbp-ui-muted">{ __( 'No visitor has answered the banner yet. Open your site in a private window and make a choice: it will appear here.', 'liberonda-privacy' ) }</p>;
 					}
 					return (
 						<Fragment>
-							<ul className="og-o-legend">
+							<ul className="lbp-ui-o-legend">
 								{ totals.map( ( s ) => (
 									<li key={ s.key }><i style={ { background: s.color } } />{ s.label } <strong>{ Math.round( ( s.n / all ) * 100 ) }%</strong></li>
 								) ) }
 							</ul>
 							<DayChart days={ stats.days } />
 							<details>
-								<summary>{ __( 'Show as a table', 'opengdpr' ) }</summary>
-								<div className="og-table og-table--plain">
+								<summary>{ __( 'Show as a table', 'liberonda-privacy' ) }</summary>
+								<div className="lbp-ui-table lbp-ui-table--plain">
 									<table>
-										<thead><tr><th>{ __( 'Day', 'opengdpr' ) }</th>{ totals.map( ( s ) => <th key={ s.key }>{ s.label }</th> ) }</tr></thead>
-										<tbody>{ stats.days.filter( ( d ) => totals.some( ( s ) => Number( d[ s.key ] ) ) ).map( ( d ) => <tr key={ d.date }><td data-label={ __( 'Day', 'opengdpr' ) }>{ formatDate( d.date ) }</td>{ totals.map( ( s ) => <td key={ s.key } data-label={ s.label }>{ d[ s.key ] }</td> ) }</tr> ) }</tbody>
+										<thead><tr><th>{ __( 'Day', 'liberonda-privacy' ) }</th>{ totals.map( ( s ) => <th key={ s.key }>{ s.label }</th> ) }</tr></thead>
+										<tbody>{ stats.days.filter( ( d ) => totals.some( ( s ) => Number( d[ s.key ] ) ) ).map( ( d ) => <tr key={ d.date }><td data-label={ __( 'Day', 'liberonda-privacy' ) }>{ formatDate( d.date ) }</td>{ totals.map( ( s ) => <td key={ s.key } data-label={ s.label }>{ d[ s.key ] }</td> ) }</tr> ) }</tbody>
 									</table>
 								</div>
 							</details>
@@ -409,13 +409,13 @@ function DayChart( { days } ) {
 	};
 
 	return (
-		<div className="og-o-chart" ref={ box }>
+		<div className="lbp-ui-o-chart" ref={ box }>
 			<svg
 				width={ width }
 				height="196"
 				role="img"
 				tabIndex="0"
-				aria-label={ __( 'Choices for each day. Use the left and right arrow keys to read each day.', 'opengdpr' ) }
+				aria-label={ __( 'Choices for each day. Use the left and right arrow keys to read each day.', 'liberonda-privacy' ) }
 				onKeyDown={ onKeyDown }
 				onBlur={ () => setAt( null ) }
 				onPointerMove={ ( e ) => {
@@ -430,7 +430,7 @@ function DayChart( { days } ) {
 						<text x={ left - 8 } y={ y( t ) + 4 } textAnchor="end">{ t }</text>
 					</g>
 				) ) }
-				{ at !== null && <rect className="og-o-chart__at" x={ left + at * slot } y={ top } width={ slot } height={ base - top } /> }
+				{ at !== null && <rect className="lbp-ui-o-chart__at" x={ left + at * slot } y={ top } width={ slot } height={ base - top } /> }
 				{ days.map( ( d, i ) => {
 					let from = 0;
 					const parts = series.filter( ( s ) => Number( d[ s.key ] ) );
@@ -453,7 +453,7 @@ function DayChart( { days } ) {
 				) ) }
 			</svg>
 			{ at !== null && (
-				<div className="og-o-chart__tip" aria-hidden="true" style={ { left: Math.max( 85, Math.min( width - 85, left + ( at + 0.5 ) * slot ) ) } }>
+				<div className="lbp-ui-o-chart__tip" aria-hidden="true" style={ { left: Math.max( 85, Math.min( width - 85, left + ( at + 0.5 ) * slot ) ) } }>
 					<strong>{ formatDate( days[ at ].date ) }</strong>
 					{ series.map( ( s ) => <span key={ s.key }><i style={ { background: s.color } } />{ s.label }<b>{ days[ at ][ s.key ] }</b></span> ) }
 				</div>
@@ -468,7 +468,7 @@ function DayChart( { days } ) {
 function OpenRequests() {
 	const state = useLoad( '/requests', { status: 'open' } );
 	return (
-		<Section title={ __( 'Requests waiting for you', 'opengdpr' ) } className="og-o-waiting">
+		<Section title={ __( 'Requests waiting for you', 'liberonda-privacy' ) } className="lbp-ui-o-waiting">
 			<Loaded state={ state }>
 				{ ( { rows } ) => rows.length ? (
 					<ul>
@@ -476,14 +476,14 @@ function OpenRequests() {
 							const days = r.days_left;
 							return (
 								<li key={ r.id } className={ days < 0 ? 'is-fail' : days < 8 ? 'is-warn' : '' }>
-									<a href={ `${ pageUrl( 'wpog-requests' ) }#request-${ r.id }` }>{ r.type_label }</a>
+									<a href={ `${ pageUrl( 'liberonda-privacy-requests' ) }#request-${ r.id }` }>{ r.type_label }</a>
 									<span>{ r.name || r.email }</span>
-									<strong>{ days < 0 ? sprintf( _n( '%d day late', '%d days late', -days, 'opengdpr' ), -days ) : days === 0 ? __( 'answer today', 'opengdpr' ) : sprintf( _n( '%d day left', '%d days left', days, 'opengdpr' ), days ) }</strong>
+									<strong>{ days < 0 ? sprintf( _n( '%d day late', '%d days late', -days, 'liberonda-privacy' ), -days ) : days === 0 ? __( 'answer today', 'liberonda-privacy' ) : sprintf( _n( '%d day left', '%d days left', days, 'liberonda-privacy' ), days ) }</strong>
 								</li>
 							);
 						} ) }
 					</ul>
-				) : <p className="og-muted">{ __( 'Nobody is waiting for an answer. When someone asks for their data or for its deletion, the request appears here with its deadline.', 'opengdpr' ) }</p> }
+				) : <p className="lbp-ui-muted">{ __( 'Nobody is waiting for an answer. When someone asks for their data or for its deletion, the request appears here with its deadline.', 'liberonda-privacy' ) }</p> }
 			</Loaded>
 		</Section>
 	);

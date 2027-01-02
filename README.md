@@ -1,6 +1,6 @@
-![OpenGDPR](.wordpress-org/banner-1544x500.png)
+![Liberonda Privacy](.wordpress-org/banner-1544x500.png)
 
-# OpenGDPR
+# Liberonda Privacy
 
 [![Checks](https://github.com/LucaFontanot/opengdpr/actions/workflows/checks.yml/badge.svg)](https://github.com/LucaFontanot/opengdpr/actions/workflows/checks.yml)
 
@@ -91,13 +91,13 @@ One page with every button, link and shortcode, ready to copy. One switch shows 
 
 ### Languages
 
-The interface, the texts for visitors and the documents are in English, Italian, German, French, Spanish, Dutch, Polish and Portuguese and follow the language of WordPress or of the multilingual plugin: OpenTranslate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT or GTranslate.
+The interface, the texts for visitors and the documents are in English, Italian, German, French, Spanish, Dutch, Polish and Portuguese and follow the language of WordPress or of the multilingual plugin: Liberonda Translate, Polylang, WPML, TranslatePress, Weglot, qTranslate-XT or GTranslate.
 
 ## Integrations
 
 | | |
 |---|---|
-| Forms | Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms², SureForms, Jetpack Forms, OpenForms, Elementor Pro¹, Gravity Forms¹, any other form with a shortcode or three PHP functions |
+| Forms | Contact Form 7, WPForms, Ninja Forms, Fluent Forms, Forminator, Formidable Forms, Everest Forms, ARForms², SureForms, Jetpack Forms, Liberonda Forms, Elementor Pro¹, Gravity Forms¹, any other form with a shortcode or three PHP functions |
 | Newsletters | MailPoet, Mailchimp for WordPress, Newsletter, FluentCRM |
 | Shop | WooCommerce |
 | Accounts and comments | Ultimate Member, WordPress registration, WordPress comments |
@@ -113,7 +113,7 @@ The interface, the texts for visitors and the documents are in English, Italian,
 
 ## Installation
 
-Download `opengdpr.zip` from the [releases](https://github.com/LucaFontanot/opengdpr/releases/latest) or build it (see below), then upload it in **Plugins → Add New → Upload Plugin**. After activation the guided setup opens.
+Download `liberonda-privacy.zip` from the [releases](https://github.com/LucaFontanot/opengdpr/releases/latest) or build it (see below), then upload it in **Plugins → Add New → Upload Plugin**. After activation the guided setup opens.
 
 A plain copy of the repository works too: the built files are included.
 
@@ -125,20 +125,20 @@ The page **Buttons & codes** of the menu writes them for you.
 
 | Shortcode | Shows |
 |---|---|
-| `[wpog_link to="settings" type="button"]` | Button or link to the cookie preferences (`settings`) or to a page: `privacy`, `cookie`, `terms`, `withdrawal`, `requests` |
-| `[wpog_links]` | All these links in a row |
-| `[wpog_optout]` | Opt-out of the sale and sharing of data, for visitors from the United States |
-| `[wpog_ad slot=""]`, `[wpog_ad unit="" sizes=""]` | Place for an advert of a connected Google AdSense or Ad Manager account |
-| `[wpog_settings]` | Button that opens the cookie preferences |
-| `[wpog_cookie_table]` | Table of the cookies in use |
-| `[wpog_document type="privacy"]` | A document: `privacy`, `cookie`, `terms` or `withdrawal` |
-| `[wpog_consents]` | Consent boxes, inside a form |
-| `[wpog_requests]` | Form for privacy requests |
-| `[wpog_withdrawal]` | Online withdrawal from purchases |
-| `[wpog_withdrawal_link]` | Link to the online withdrawal |
-| `[wpog_account]` | Privacy area of a logged-in person |
+| `[liberonda_privacy_link to="settings" type="button"]` | Button or link to the cookie preferences (`settings`) or to a page: `privacy`, `cookie`, `terms`, `withdrawal`, `requests` |
+| `[liberonda_privacy_links]` | All these links in a row |
+| `[liberonda_privacy_optout]` | Opt-out of the sale and sharing of data, for visitors from the United States |
+| `[liberonda_privacy_ad slot=""]`, `[liberonda_privacy_ad unit="" sizes=""]` | Place for an advert of a connected Google AdSense or Ad Manager account |
+| `[liberonda_privacy_settings]` | Button that opens the cookie preferences |
+| `[liberonda_privacy_cookie_table]` | Table of the cookies in use |
+| `[liberonda_privacy_document type="privacy"]` | A document: `privacy`, `cookie`, `terms` or `withdrawal` |
+| `[liberonda_privacy_consents]` | Consent boxes, inside a form |
+| `[liberonda_privacy_requests]` | Form for privacy requests |
+| `[liberonda_privacy_withdrawal]` | Online withdrawal from purchases |
+| `[liberonda_privacy_withdrawal_link]` | Link to the online withdrawal |
+| `[liberonda_privacy_account]` | Privacy area of a logged-in person |
 
-In the browser, `WPOG.open()` opens the preferences, `WPOG.allowed( 'analytics' )` tells whether a category or service is allowed, and the event `wpog:consent` on `document` announces each choice.
+In the browser, `liberondaPrivacy.open()` opens the preferences, `liberondaPrivacy.allowed( 'analytics' )` tells whether a category or service is allowed, and the event `liberonda_privacy:consent` on `document` announces each choice.
 
 ## Development
 
@@ -150,7 +150,7 @@ npm run build      # admin interface and visitors' scripts
 npm run watch      # the same, at every change
 npm run i18n       # translations; needs the test site
 npm run cookies    # updates the included list of cookies
-./build.sh         # dist/opengdpr.zip
+./build.sh         # dist/liberonda-privacy.zip
 ```
 
 The admin interface is in `src/admin`. Do not edit `assets/admin/app.js`, `assets/admin/style.css` and `assets/public/consent.min.*`: they are built.
@@ -183,7 +183,7 @@ The structure of the code, all hooks and the rules for changes are in [AGENTS.md
 
 ## Responsibility
 
-Data protection is a serious matter, and no plugin can make a site compliant by itself. OpenGDPR can make mistakes. Its documents, deadlines, checks and descriptions of services are a starting point, not legal advice.
+Data protection is a serious matter, and no plugin can make a site compliant by itself. Liberonda Privacy can make mistakes. Its documents, deadlines, checks and descriptions of services are a starting point, not legal advice.
 
 Whoever runs the site is responsible for it. Check the documents before and after you publish them, check that the banner, the blocking of services, the forms and the requests work on your site, and repeat this after updates and changes. Ask a lawyer when needed.
 

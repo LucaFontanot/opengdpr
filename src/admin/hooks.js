@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, __ } from './wp';
 import { get } from './api';
 import { toast } from './ui/toast';
 
-export const errorText = ( e ) => ( e && e.message ) || __( 'The site did not answer. Check your connection and try again.', 'opengdpr' );
+export const errorText = ( e ) => ( e && e.message ) || __( 'The site did not answer. Check your connection and try again.', 'liberonda-privacy' );
 
 // Load a route once, with reload and local updates.
 export function useLoad( path, params ) {
@@ -52,7 +52,7 @@ export function useDraft( saved, onSave ) {
 		try {
 			const result = await onSave( draft, base );
 			reset( result === undefined ? draft : result );
-			toast( __( 'Changes saved', 'opengdpr' ) );
+			toast( __( 'Changes saved', 'liberonda-privacy' ) );
 			return true;
 		} catch ( e ) {
 			toast( errorText( e ), 'error' );

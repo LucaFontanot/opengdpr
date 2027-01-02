@@ -9,11 +9,11 @@
 	const { Disabled, Placeholder } = window.wp.components;
 	const { useDispatch, useSelect } = window.wp.data;
 	const { __ } = window.wp.i18n;
-	const { List, items, native } = window.wpogCheckoutBlock;
+	const { List, items, native } = window.liberondaPrivacyCheckoutBlock;
 
-	registerBlockType( 'opengdpr/checkout-consents', {
+	registerBlockType( 'liberonda-privacy/checkout-consents', {
 		apiVersion: 3,
-		title: __( 'Consents and notices', 'opengdpr' ),
+		title: __( 'Consents and notices', 'liberonda-privacy' ),
 		category: 'woocommerce',
 		icon: 'privacy',
 		parent: [ 'woocommerce/checkout-fields-block' ],
@@ -51,8 +51,8 @@
 					? el( Disabled, null, el( List, { items: shown, values: {}, onChange: () => {} } ) )
 					: el( Placeholder, {
 							icon: 'privacy',
-							label: __( 'Consents and notices', 'opengdpr' ),
-							instructions: __( 'Nothing is placed at checkout yet. Add items on the Consent boxes page of OpenGDPR.', 'opengdpr' ),
+							label: __( 'Consents and notices', 'liberonda-privacy' ),
+							instructions: __( 'Nothing is placed at checkout yet. Add items on the Consent boxes page of Liberonda Privacy.', 'liberonda-privacy' ),
 					  } )
 			);
 		},

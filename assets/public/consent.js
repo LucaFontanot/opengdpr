@@ -1,7 +1,7 @@
 /**
  * Cookie notice, preferences panel and launcher.
  *
- * Draws everything from window.WPOG_CONFIG inside a shadow root, so theme
+ * Draws everything from window.liberondaPrivacyConfig inside a shadow root, so theme
  * styles cannot reach it. No text is ever parsed as HTML.
  */
 ( function () {
@@ -9,8 +9,8 @@
 
 	const W = window;
 	const D = document;
-	let C = W.WPOG_CONFIG;
-	if ( ! C || W.WPOG ) {
+	let C = W.liberondaPrivacyConfig;
+	if ( ! C || W.liberondaPrivacy ) {
 		return;
 	}
 
@@ -33,7 +33,7 @@
 		const p = D.createElementNS( ns, 'path' );
 		s.setAttribute( 'viewBox', '0 0 24 24' );
 		s.setAttribute( 'aria-hidden', 'true' );
-		s.setAttribute( 'class', 'wpog-icon' );
+		s.setAttribute( 'class', 'lbp-icon' );
 		p.setAttribute( 'd', ICONS[ name ] || ICONS.cookie );
 		s.append( p );
 		return s;
@@ -85,11 +85,11 @@
 
 	/* ---------- State ---------- */
 
-	const GATE = W.WPOG_GATE;
+	const GATE = W.liberondaPrivacyGate;
 	// tcf.js asks about vendors and purposes in windows of its own; everything else stays here.
-	const LAYER = C.preview ? null : W.WPOG_LAYER;
+	const LAYER = C.preview ? null : W.liberondaPrivacyLayer;
 	// Whoever opted out of the sale of their data is asked again only if they start it, and then confirms.
-	const OPT = C.preview ? null : W.WPOG_OPTOUT;
+	const OPT = C.preview ? null : W.liberondaPrivacyOptout;
 	// Services met on this page for the first time are blocked already, but not described yet.
 	( C.preview || ! GATE ? [] : GATE.config.services ).forEach( ( g ) => {
 		if ( ! C.services.some( ( s ) => s.slug === g.slug ) ) {
@@ -202,7 +202,7 @@
 		const revoked = ( list, type ) => {
 			const keep = names( true, type );
 			const drop = names( false, type );
-			return list.filter( ( n ) => n && ! n.startsWith( 'wpog_consent' ) && drop.some( ( r ) => r.test( n ) ) && ! keep.some( ( r ) => r.test( n ) ) );
+			return list.filter( ( n ) => n && ! n.startsWith( 'liberonda_privacy_consent' ) && drop.some( ( r ) => r.test( n ) ) && ! keep.some( ( r ) => r.test( n ) ) );
 		};
 		const host = location.hostname.split( '.' );
 		const hosts = [ '', ...host.map( ( x, i ) => host.slice( i ).join( '.' ) ) ];
@@ -262,7 +262,7 @@
 			GATE.restore( next.categories, next.services );
 		}
 		cleanUp();
-		D.dispatchEvent( new CustomEvent( 'wpog:consent', { detail: next } ) );
+		D.dispatchEvent( new CustomEvent( 'liberonda_privacy:consent', { detail: next } ) );
 		embeds();
 
 		const keys = Object.keys( was );
@@ -297,7 +297,7 @@
 		}
 		root = host.attachShadow( { mode: 'open' } );
 	};
-	makeHost( 'wpog-ui' );
+	makeHost( 'lbp-ui' );
 	/** Our style, from the other address when a content blocker refuses the normal one. */
 	const style = ( done ) => {
 		const css = h( 'link', { rel: 'stylesheet', href: C.css } );
@@ -316,15 +316,15 @@
 	const custom = h( 'style', { id: 'custom', nonce: GATE && GATE.nonce } );
 	let banner, prefs, launcher, live;
 
-	const btn = ( act, key, main, run ) => h( 'button.wpog-btn.wpog-btn--' + ( main ? 'main' : 'alt' ), { type: 'button', 'data-act': act, onclick: run }, t( key ) );
-	const x = ( key, run ) => h( 'button.wpog-x', { type: 'button', 'aria-label': t( key ), title: t( key ), 'data-act': 'close', onclick: run }, svg( 'close' ) );
+	const btn = ( act, key, main, run ) => h( 'button.lbp-btn.lbp-btn--' + ( main ? 'main' : 'alt' ), { type: 'button', 'data-act': act, onclick: run }, t( key ) );
+	const x = ( key, run ) => h( 'button.lbp-x', { type: 'button', 'aria-label': t( key ), title: t( key ), 'data-act': 'close', onclick: run }, svg( 'close' ) );
 
 	/** A switch or tick box; the word beside it is its name. */
 	const toggle = ( id, labelId, on, change ) => {
 		const box = 'checkbox' === C.design.preferences.toggle;
 		const input = h( 'input', { type: 'checkbox', role: box ? null : 'switch', id, 'aria-labelledby': labelId, onchange: change } );
 		input.checked = on;
-		return h( 'span.wpog-toggle.wpog-toggle--' + ( box ? 'box' : 'switch' ), {}, input, h( 'i', { 'aria-hidden': 'true' }, svg( 'check' ) ) );
+		return h( 'span.lbp-toggle.lbp-toggle--' + ( box ? 'box' : 'switch' ), {}, input, h( 'i', { 'aria-hidden': 'true' }, svg( 'check' ) ) );
 	};
 
 	/** The page behind a window must not scroll under the pointer. */
@@ -364,12 +364,12 @@
 			} ),
 		};
 		if ( 'link' === b.customize_as ) {
-			buttons.customize.className = 'wpog-textlink';
+			buttons.customize.className = 'lbp-textlink';
 		}
 		const middle = 'customize' === b.button_order[ 1 ];
 
-		const chips = b.show_categories && h( 'div.wpog-chips', { role: 'group', 'aria-label': t( 'prefs_title' ) }, optional().map( ( c ) =>
-			h( 'label.wpog-chip', {},
+		const chips = b.show_categories && h( 'div.lbp-chips', { role: 'group', 'aria-label': t( 'prefs_title' ) }, optional().map( ( c ) =>
+			h( 'label.lbp-chip', {},
 				toggle( 'b-' + c, 'bl-' + c, false, ( e ) => {
 					picks[ c ] = e.target.checked;
 					buttons.customize.textContent = t( Object.values( picks ).some( Boolean ) ? 'prefs_save' : 'banner_customize' );
@@ -378,8 +378,8 @@
 
 		const links = b.links.filter( ( k ) => C.urls[ k ] || C.preview ).map( ( k ) => link( C.urls[ k ] || '#', t( 'link_' + k ) ) );
 
-		banner = h( 'dialog.wpog-banner', {
-			class: [ 'wpog-banner', 'wpog-surface', 'is-' + layout, 'at-' + position, 'in-' + b.animation, 'align-' + b.align, modal ? 'is-dim' : '', b.blur ? 'is-blur' : '', b.show_close ? 'has-x' : '' ].join( ' ' ),
+		banner = h( 'dialog.lbp-banner', {
+			class: [ 'lbp-banner', 'lbp-surface', 'is-' + layout, 'at-' + position, 'in-' + b.animation, 'align-' + b.align, modal ? 'is-dim' : '', b.blur ? 'is-blur' : '', b.show_close ? 'has-x' : '' ].join( ' ' ),
 			tabindex: '-1',
 			'aria-label': b.show_title ? null : t( 'banner_title' ),
 			'aria-labelledby': b.show_title ? 'b-title' : null,
@@ -395,31 +395,31 @@
 			},
 		},
 		b.show_close && x( 'banner_close', close ),
-		h( 'div.wpog-banner__in', {},
-			h( 'div.wpog-banner__text', {},
-				b.logo && /^https?:/i.test( b.logo ) && h( 'img.wpog-logo', { src: b.logo, alt: '' } ),
-				b.show_title && h( 'h2.wpog-title', { id: 'b-title' }, t( 'banner_title' ) ),
-				changed && h( 'p.wpog-note', {}, t( 'banner_changed' ) ),
-				h( 'p.wpog-text', { id: 'b-text' }, rich( 'banner_message' ) ),
+		h( 'div.lbp-banner__in', {},
+			h( 'div.lbp-banner__text', {},
+				b.logo && /^https?:/i.test( b.logo ) && h( 'img.lbp-logo', { src: b.logo, alt: '' } ),
+				b.show_title && h( 'h2.lbp-title', { id: 'b-title' }, t( 'banner_title' ) ),
+				changed && h( 'p.lbp-note', {}, t( 'banner_changed' ) ),
+				h( 'p.lbp-text', { id: 'b-text' }, rich( 'banner_message' ) ),
 				chips,
-				links.length > 0 && h( 'p.wpog-links', {}, links ) ),
-			h( 'div.wpog-buttons.as-' + b.buttons, { class: 'wpog-buttons as-' + b.buttons + ( middle ? ' is-split' : '' ) + ( 'link' === b.customize_as ? ' has-link' : '' ) },
+				links.length > 0 && h( 'p.lbp-links', {}, links ) ),
+			h( 'div.lbp-buttons.as-' + b.buttons, { class: 'lbp-buttons as-' + b.buttons + ( middle ? ' is-split' : '' ) + ( 'link' === b.customize_as ? ' has-link' : '' ) },
 				b.button_order.map( ( k ) => buttons[ k ] ) ) ) );
 		banner.modal = modal;
 		return still( banner );
 	};
 
-	const service = ( s, many, sync ) => h( 'li.wpog-service', {},
-		h( 'div.wpog-row', {},
+	const service = ( s, many, sync ) => h( 'li.lbp-service', {},
+		h( 'div.lbp-row', {},
 			h( 'div', {},
 				h( 'strong', { id: 'sl-' + s.slug }, s.name ),
-				s.provider && s.provider !== s.name && h( 'span.wpog-small', {}, ' ' + s.provider ) ),
+				s.provider && s.provider !== s.name && h( 'span.lbp-small', {}, ' ' + s.provider ) ),
 			many && toggle( 's-' + s.slug, 'sl-' + s.slug, allowed( s.slug ), sync ) ),
-		s.purpose && h( 'p.wpog-small', {}, s.purpose ),
-		s.url && h( 'p.wpog-small', {}, link( s.url, t( 'link_privacy' ) ) ),
-		C.design.preferences.show_cookies && s.cookies.length > 0 && h( 'dl.wpog-cookies', {}, s.cookies.map( ( c ) => h( 'div', {},
+		s.purpose && h( 'p.lbp-small', {}, s.purpose ),
+		s.url && h( 'p.lbp-small', {}, link( s.url, t( 'link_privacy' ) ) ),
+		C.design.preferences.show_cookies && s.cookies.length > 0 && h( 'dl.lbp-cookies', {}, s.cookies.map( ( c ) => h( 'div', {},
 			h( 'dt', {}, c.name ),
-			c.duration && h( 'dd.wpog-when', {}, c.duration ),
+			c.duration && h( 'dd.lbp-when', {}, c.duration ),
 			c.purpose && c.purpose !== s.purpose && h( 'dd', {}, c.purpose ) ) ) ) );
 
 	const category = ( cat ) => {
@@ -441,7 +441,7 @@
 		};
 		const items = list.map( ( s ) => service( s, many, sync ) );
 		const control = fixed
-			? h( 'span.wpog-always', {}, svg( 'check' ), t( 'prefs_always_on' ) )
+			? h( 'span.lbp-always', {}, svg( 'check' ), t( 'prefs_always_on' ) )
 			: toggle( 'c-' + cat, 'cl-' + cat, list.length ? list.every( ( s ) => allowed( s.slug ) ) : allowed( cat ), () => {
 				boxes.forEach( ( i ) => ( i.checked = main.checked ) );
 				sync();
@@ -451,9 +451,9 @@
 			boxes.push( ...items.map( ( i ) => i.querySelector( 'input' ) ) );
 		}
 		sync();
-		return h( 'section.wpog-cat', { 'data-cat': cat },
-			h( 'div.wpog-row', {}, h( 'h3', { id: 'cl-' + cat }, t( 'cat_' + cat ) ), control ),
-			h( 'p.wpog-text', {}, t( 'cat_' + cat + '_desc' ) ),
+		return h( 'section.lbp-cat', { 'data-cat': cat },
+			h( 'div.lbp-row', {}, h( 'h3', { id: 'cl-' + cat }, t( 'cat_' + cat ) ), control ),
+			h( 'p.lbp-text', {}, t( 'cat_' + cat + '_desc' ) ),
 			p.show_services && list.length > 0 && h( 'details', {},
 				h( 'summary', {}, svg( 'chevron' ), t( 'prefs_services' ), ' ', count ),
 				h( 'ul', {}, items ) ) );
@@ -466,7 +466,7 @@
 			'{date}': new Date( stored.date ).toLocaleString( C.lang, { dateStyle: 'long', timeStyle: 'short' } ),
 			'{id}': stored.id,
 		} );
-		prefs = h( 'dialog.wpog-prefs.wpog-surface.is-' + p.layout, {
+		prefs = h( 'dialog.lbp-prefs.lbp-surface.is-' + p.layout, {
 			tabindex: '-1', 'aria-labelledby': 'p-title',
 			oncancel: ( e ) => {
 				e.preventDefault();
@@ -479,12 +479,12 @@
 				}
 			},
 		},
-		h( 'header', {}, h( 'h2.wpog-title', { id: 'p-title' }, t( 'prefs_title' ) ), x( 'prefs_close', () => closePrefs() ) ),
-		h( 'div.wpog-prefs__body', {},
-			h( 'p.wpog-text', {}, rich( 'prefs_intro' ) ),
-			C.gpc && true === navigator.globalPrivacyControl && h( 'p.wpog-note', {}, t( 'prefs_gpc' ) ),
+		h( 'header', {}, h( 'h2.lbp-title', { id: 'p-title' }, t( 'prefs_title' ) ), x( 'prefs_close', () => closePrefs() ) ),
+		h( 'div.lbp-prefs__body', {},
+			h( 'p.lbp-text', {}, rich( 'prefs_intro' ) ),
+			C.gpc && true === navigator.globalPrivacyControl && h( 'p.lbp-note', {}, t( 'prefs_gpc' ) ),
 			cats.map( category ),
-			last && h( 'p.wpog-small.wpog-last', {}, last ) ),
+			last && h( 'p.lbp-small.lbp-last', {}, last ) ),
 		h( 'footer', {},
 			optional().length ? [
 				btn( 'reject', 'banner_reject', false, () => decide( 'reject_all' ) ),
@@ -515,20 +515,20 @@
 		let style = l.style;
 		if ( 'hidden' === style ) {
 			// Withdrawing must stay possible: without any link in the page the button is needed.
-			if ( C.preview || D.querySelector( 'a[href$="#wpog-settings"],.wpog-open' ) ) {
+			if ( C.preview || D.querySelector( 'a[href$="#lbp-settings"],.lbp-open' ) ) {
 				style = '';
 			} else {
 				style = 'icon';
 			}
 		}
-		launcher = h( 'button.wpog-launcher', {
+		launcher = h( 'button.lbp-launcher', {
 			type: 'button',
-			class: 'wpog-launcher as-' + style + ' at-' + l.position,
+			class: 'lbp-launcher as-' + style + ' at-' + l.position,
 			'aria-label': 'icon' === style ? t( 'launcher_label' ) : null,
 			title: 'icon' === style ? t( 'launcher_label' ) : null,
 			hidden: true,
 			onclick: () => openPrefs( launcher ),
-		}, 'text' !== style && h( 'span.wpog-launcher__icon', {}, svg( l.icon ), svg( 'check' ) ), 'icon' !== style && h( 'span', {}, t( 'launcher_label' ) ) );
+		}, 'text' !== style && h( 'span.lbp-launcher__icon', {}, svg( l.icon ), svg( 'check' ) ), 'icon' !== style && h( 'span', {}, t( 'launcher_label' ) ) );
 		launcher.off = ! style;
 		return launcher;
 	};
@@ -694,17 +694,17 @@
 
 	/**
 	 * Draws the notice over a blocked embed. The attributes only select a
-	 * service by its slug; which address is loaded is up to WPOG_GATE.
+	 * service by its slug; which address is loaded is up to liberondaPrivacyGate.
 	 */
 	const embed = ( box ) => {
-		const slug = box.getAttribute( 'data-wpog-service' );
+		const slug = box.getAttribute( 'data-lbp-service' );
 		const s = C.services.find( ( i ) => i.slug === slug );
-		const cat = s ? s.category : box.getAttribute( 'data-wpog-category' );
+		const cat = s ? s.category : box.getAttribute( 'data-lbp-category' );
 		if ( 'necessary' === cat || ! use( cat ) ) {
 			return;
 		}
 		const shadow = box.shadowRoot || box.attachShadow( { mode: 'open' } );
-		const hidden = box.wpogHides;
+		const hidden = box.liberondaPrivacyHides;
 		if ( allowed( s ? s.slug : cat ) ) {
 			if ( hidden ) {
 				// The script of the map has given up already: only a new page starts it again.
@@ -713,21 +713,21 @@
 			shadow.replaceChildren( h( 'slot' ) );
 			return;
 		}
-		if ( shadow.querySelector( '.wpog-embed' ) ) {
+		if ( shadow.querySelector( '.lbp-embed' ) ) {
 			return;
 		}
 		const names = { '{service}': s ? s.name : t( 'cat_' + cat ), '{category}': t( 'cat_' + cat ) };
-		const act = ( key, run ) => h( 'button.wpog-btn.wpog-btn--main', { type: 'button', onclick: run }, t( key, names ) );
+		const act = ( key, run ) => h( 'button.lbp-btn.lbp-btn--main', { type: 'button', onclick: run }, t( key, names ) );
 		shadow.replaceChildren(
 			style(),
 			h( 'style', { nonce: GATE && GATE.nonce }, C.customCss || '' ),
 			// Keeps the size of the blocked element, so nothing moves when it loads.
-			h( 'div.wpog-under', {}, h( 'slot' ) ),
-			h( 'div.wpog-embed.wpog-surface', { role: 'group', 'aria-label': t( 'embed_title', names ) },
-				h( 'div.wpog-embed__in', {},
-					h( 'p.wpog-title', {}, t( 'embed_title', names ) ),
-					h( 'p.wpog-text', {}, t( 'embed_text', names ), ' ', s && s.url ? link( s.url, t( 'link_privacy' ) ) : '' ),
-					h( 'div.wpog-buttons.as-inline', {},
+			h( 'div.lbp-under', {}, h( 'slot' ) ),
+			h( 'div.lbp-embed.lbp-surface', { role: 'group', 'aria-label': t( 'embed_title', names ) },
+				h( 'div.lbp-embed__in', {},
+					h( 'p.lbp-title', {}, t( 'embed_title', names ) ),
+					h( 'p.lbp-text', {}, t( 'embed_text', names ), ' ', s && s.url ? link( s.url, t( 'link_privacy' ) ) : '' ),
+					h( 'div.lbp-buttons.as-inline', {},
 						GATE && ! hidden && act( 'embed_once', () => {
 							GATE.once( box );
 						} ),
@@ -737,7 +737,7 @@
 							showLauncher( true );
 						} ) ) ) ) );
 	};
-	const EMBED = '.wpog-embed[data-wpog-category],.wpog-embed[data-wpog-service]';
+	const EMBED = '.lbp-embed[data-lbp-category],.lbp-embed[data-lbp-service]';
 	const embeds = ( from = D ) => from.querySelectorAll( EMBED ).forEach( embed );
 
 	/** Maps and feeds that a script draws in an empty element: without its service there would be a hole. */
@@ -746,12 +746,12 @@
 			return;
 		}
 		[ ...( from.matches && from.matches( selector ) ? [ from ] : [] ), ...from.querySelectorAll( selector ) ].forEach( ( node ) => {
-			if ( node.wpogHidden ) {
+			if ( node.liberondaPrivacyHidden ) {
 				return;
 			}
-			node.wpogHidden = true;
-			const box = h( 'div.wpog-embed', { 'data-wpog-service': slug } );
-			box.wpogHides = node;
+			node.liberondaPrivacyHidden = true;
+			const box = h( 'div.lbp-embed', { 'data-lbp-service': slug } );
+			box.liberondaPrivacyHides = node;
 			box.style.minHeight = node.offsetHeight + 'px';
 			node.style.display = 'none';
 			node.after( box );
@@ -761,7 +761,7 @@
 
 	/* ---------- Public API ---------- */
 
-	W.WPOG = {
+	W.liberondaPrivacy = {
 		open: () => openPrefs(),
 		close: () => closePrefs(),
 		get: () => ( stored ? JSON.parse( JSON.stringify( stored ) ) : null ),
@@ -820,7 +820,7 @@
 
 	const start = () => {
 		custom.textContent = C.customCss || '';
-		live = h( 'div.wpog-live', { role: 'status' } );
+		live = h( 'div.lbp-live', { role: 'status' } );
 		const ready = new Promise( ( r ) => {
 			root.append( style( r ) );
 			// A file that never ends must not hold back the question.
@@ -834,7 +834,7 @@
 		}
 
 		D.addEventListener( 'click', ( e ) => {
-			const a = e.target.closest && e.target.closest( 'a[href$="#wpog-settings"],.wpog-open' );
+			const a = e.target.closest && e.target.closest( 'a[href$="#lbp-settings"],.lbp-open' );
 			if ( a ) {
 				e.preventDefault();
 				openPrefs( a );
@@ -869,7 +869,7 @@
 			if ( C.preview ) {
 				return;
 			}
-			if ( '#wpog-settings' === location.hash ) {
+			if ( '#lbp-settings' === location.hash ) {
 				openPrefs();
 			}
 			const bot = C.bots && GATE && GATE.bot;
@@ -908,7 +908,7 @@
 
 	if ( C.preview ) {
 		/** Used by the editor preview only: draw one view with other settings. */
-		W.WPOG.draw = ( config, view ) => begun.then( () => {
+		W.liberondaPrivacy.draw = ( config, view ) => begun.then( () => {
 			C = Object.assign( {}, C, config );
 			custom.textContent = C.customCss || '';
 			hideBanner();
@@ -923,7 +923,7 @@
 			} else if ( 'launcher' === view ) {
 				showLauncher();
 			}
-			D.querySelectorAll( '.wpog-embed' ).forEach( ( box ) => box.shadowRoot && box.shadowRoot.replaceChildren() );
+			D.querySelectorAll( '.lbp-embed' ).forEach( ( box ) => box.shadowRoot && box.shadowRoot.replaceChildren() );
 			embeds();
 		} );
 	}

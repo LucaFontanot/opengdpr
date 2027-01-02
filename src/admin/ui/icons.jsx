@@ -46,7 +46,7 @@ const paths = {
 };
 
 export const Icon = ( { name, size = 20 } ) => (
-	<svg className="og-icon" width={ size } height={ size } viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+	<svg className="lbp-ui-icon" width={ size } height={ size } viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
 		<path d={ paths[ name ] || paths.info } />
 	</svg>
 );

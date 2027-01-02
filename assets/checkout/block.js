@@ -9,9 +9,9 @@
 	const { registerCheckoutBlock, CheckboxControl, ValidationInputError } = window.wc.blocksCheckout;
 	const { CHECKOUT_STORE_KEY: checkoutStore, VALIDATION_STORE_KEY: validationStore } = window.wc.wcBlocksData;
 
-	const NS = 'opengdpr';
+	const NS = 'liberonda-privacy';
 	const data = window.wc.wcSettings.getSetting( NS + '_data', { items: [] } );
-	const errorId = ( id ) => 'wpog-consent-' + id;
+	const errorId = ( id ) => 'lbp-consent-' + id;
 
 	const Text = ( { segments, modal } ) =>
 		segments.map( ( s, i ) =>
@@ -23,7 +23,7 @@
 							href: s.href,
 							target: '_blank',
 							rel: 'noopener',
-							'data-wpog-doc': modal && s.target ? s.target : undefined,
+							'data-lbp-doc': modal && s.target ? s.target : undefined,
 						},
 						s.text
 				  )
@@ -33,7 +33,7 @@
 	const Notice = ( { item } ) =>
 		el(
 			'div',
-			{ className: 'wpog-consent wpog-consent--text' },
+			{ className: 'lbp-consent lbp-consent--text' },
 			el( Text, { segments: item.label, modal: item.modal } ),
 			item.help.length ? ' ' : null,
 			el( Text, { segments: item.help, modal: item.modal } )
@@ -61,7 +61,7 @@
 
 		return el(
 			'div',
-			{ className: 'wpog-consent' },
+			{ className: 'lbp-consent' },
 			el(
 				CheckboxControl,
 				{
@@ -80,7 +80,7 @@
 				)
 			),
 			item.help.length
-				? el( 'div', { className: 'wpog-consent__help', id: id + '-help' }, el( Text, { segments: item.help, modal: item.modal } ) )
+				? el( 'div', { className: 'lbp-consent__help', id: id + '-help' }, el( Text, { segments: item.help, modal: item.modal } ) )
 				: null,
 			el( ValidationInputError, { propertyName: id, elementId: id } )
 		);
@@ -89,7 +89,7 @@
 	const List = ( { items, values, onChange } ) =>
 		el(
 			'div',
-			{ className: 'wpog-checkout-consents wpog-checkout-consents--box-' + data.box },
+			{ className: 'lbp-checkout-consents lbp-checkout-consents--box-' + data.box },
 			items.map( ( item ) =>
 				'text' === item.display
 					? el( Notice, { key: item.id, item } )
@@ -174,7 +174,7 @@
 			: { ...options, data: { ...options.data, extensions: { ...sent, [ NS ]: current } } };
 		return next( request ).catch( async ( error ) => {
 			const body = error instanceof window.Response ? await error.clone().json().catch( () => ( {} ) ) : error;
-			if ( body && 'wpog_consent_required' === body.code ) {
+			if ( body && 'liberonda_privacy_consent_required' === body.code ) {
 				if ( update && body.data && body.data.texts ) {
 					update( body.data.texts );
 				}
@@ -186,12 +186,12 @@
 
 	registerCheckoutBlock( {
 		metadata: {
-			name: 'opengdpr/checkout-consents',
+			name: 'liberonda-privacy/checkout-consents',
 			parent: [ 'woocommerce/checkout-fields-block' ],
 			attributes: { lock: { type: 'object', default: { remove: true, move: false } } },
 		},
 		component: Consents,
 	} );
 
-	window.wpogCheckoutBlock = { List, items: data.items, native: data.native };
+	window.liberondaPrivacyCheckoutBlock = { List, items: data.items, native: data.native };
 } )();

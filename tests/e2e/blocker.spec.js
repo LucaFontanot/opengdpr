@@ -9,7 +9,7 @@ const { execFileSync } = require( 'child_process' );
 const { randomBytes } = require( 'crypto' );
 const path = require( 'path' );
 
-const SITE = process.env.WPOG_URL || 'http://localhost:8093';
+const SITE = process.env.LIBERONDA_PRIVACY_URL || 'http://localhost:8093';
 const HOST = new URL( SITE ).hostname;
 const COMPOSE = path.join( __dirname, '../env/docker-compose.yml' );
 const php = ( code ) => JSON.parse( execFileSync( 'docker', [ 'compose', '-f', COMPOSE, 'exec', '-T', 'cli', 'wp', 'eval-file', '-' ], { input: `<?php echo '@@' . wp_json_encode( ( function () { global $wpdb; ${ code } } )() );`, stdio: [ 'pipe', 'pipe', 'ignore' ] } ).toString().split( '@@' ).pop() );
@@ -18,7 +18,7 @@ const text = ( s ) => `base64_decode( '${ Buffer.from( s ).toString( 'base64' ) 
 const ALL = { necessary: true, functional: true, analytics: true, marketing: true };
 const NONE = { necessary: true, functional: false, analytics: false, marketing: false };
 // The notice inside the box uses the same class, without the service.
-const BOX = '.wpog-embed[data-wpog-service]';
+const BOX = '.lbp-embed[data-lbp-service]';
 const PASSWORD = randomBytes( 12 ).toString( 'hex' );
 
 const TRACKERS = `<!-- wp:html -->
@@ -142,11 +142,11 @@ var t=add('textarea',{});t.innerHTML='a &amp;&amp; <img src="'+pic('text')+'">';
 });
 </script><!-- /wp:html -->`;
 
-const own = 'data-wpog-key="0"  data-wpog-service="youtube" data-wpog-category="necessary"';
-const EVIL = `<div class="wpog-embed" ${ own }><a href="#" data-wpog-url="javascript:hacked.push(1)" ${ own }>x</a></div>`
-	+ `<img alt="" src="/missing.png" data-wpog-url="https://evil.example/a" data-wpog-late="https://evil.example/b" data-wpog-set="https://evil.example/c 1x" ${ own } onerror="hacked.push('native')">`
-	+ `<p data-wpog-css="body{display:none}" data-wpog-own="x:snippet-1" data-wpog-type="module" ${ own }>testo</p>`
-	+ `<iframe title="x" data-wpog-url="javascript:parent.hacked.push(2)" srcdoc="<script>parent.hacked.push('native')</script>" ${ own }></iframe>`
+const own = 'data-lbp-key="0"  data-lbp-service="youtube" data-lbp-category="necessary"';
+const EVIL = `<div class="lbp-embed" ${ own }><a href="#" data-lbp-url="javascript:hacked.push(1)" ${ own }>x</a></div>`
+	+ `<img alt="" src="/missing.png" data-lbp-url="https://evil.example/a" data-lbp-late="https://evil.example/b" data-lbp-set="https://evil.example/c 1x" ${ own } onerror="hacked.push('native')">`
+	+ `<p data-lbp-css="body{display:none}" data-lbp-own="x:snippet-1" data-lbp-type="module" ${ own }>testo</p>`
+	+ `<iframe title="x" data-lbp-url="javascript:parent.hacked.push(2)" srcdoc="<script>parent.hacked.push('native')</script>" ${ own }></iframe>`
 	+ `<script type="text/plain" ${ own }>hacked.push(3)</script>`;
 
 test.describe.configure( { mode: 'default', timeout: 90000 } );
@@ -156,19 +156,19 @@ let data;
 test.beforeAll( async ( { request } ) => {
 	data = php( `
 		$set      = array( 'enabled' => 1, 'blocking' => 1, 'placeholders' => 1, 'detections' => 1, 'consent_mode' => 1, 'consent_mode_advanced' => 0 );
-		$general  = get_option( 'wpog_general', array() );
-		$services = get_option( 'wpog_services', array() );
+		$general  = get_option( 'liberonda_privacy_general', array() );
+		$services = get_option( 'liberonda_privacy_services', array() );
 		// Decisions taken on this site must not change the result.
 		$auto = array_filter( $services, function ( $s ) { return ! isset( $s['source'] ) || 'manual' !== $s['source']; } );
 		$keep = array( 'set' => array_keys( $set ), 'general' => array_intersect_key( $general, $set ), 'known' => array_keys( $services ), 'manual' => array_diff_key( $services, $auto ) );
-		update_option( 'wpog_services', $auto );
-		WPOG_Settings::update( 'general', $set );
+		update_option( 'liberonda_privacy_services', $auto );
+		Liberonda_Privacy_Settings::update( 'general', $set );
 		kses_remove_filters();
 		$make = function ( $title, $html, $more = array() ) {
 			return wp_insert_post( wp_slash( array_merge( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $title, 'post_content' => $html ), $more ) ) );
 		};
 		$dir = wp_upload_dir();
-		$css = $dir['basedir'] . '/wpog-blocker-e2e.css';
+		$css = $dir['basedir'] . '/lbp-blocker-e2e.css';
 		wp_mkdir_p( $dir['basedir'] );
 		file_put_contents( $css, '@import url("https://fonts.googleapis.com/css?family=Imported");' );
 		$ids = array(
@@ -180,7 +180,7 @@ test.beforeAll( async ( { request } ) => {
 			'edges'    => $make( 'Blocker e2e edges', ${ text( EDGES ) } ),
 			'edges2'   => $make( 'Blocker e2e edges later', ${ text( EDGES_LATER ) } ),
 			'raw'      => $make( 'Blocker e2e raw', '<!-- wp:html --><script>window.hacked=[]</script>' . ${ text( EVIL ) } . '<!-- /wp:html -->' ),
-			'css'      => $make( 'Blocker e2e css', '<!-- wp:html --><link rel="stylesheet" href="' . esc_url( $dir['baseurl'] ) . '/wpog-blocker-e2e.css"><!-- /wp:html -->' ),
+			'css'      => $make( 'Blocker e2e css', '<!-- wp:html --><link rel="stylesheet" href="' . esc_url( $dir['baseurl'] ) . '/lbp-blocker-e2e.css"><!-- /wp:html -->' ),
 		);
 		$users = array();
 		foreach ( array( 'administrator', 'contributor' ) as $role ) {
@@ -200,7 +200,7 @@ test.beforeAll( async ( { request } ) => {
 			update_post_meta( $ids['elementor'], '_elementor_edit_mode', 'builder' );
 			update_post_meta( $ids['elementor'], '_elementor_data', wp_slash( wp_json_encode( array( array( 'id' => 'e2e0001', 'elType' => 'section', 'settings' => array(), 'elements' => array( array( 'id' => 'e2e0002', 'elType' => 'column', 'settings' => array( '_column_size' => 100 ), 'elements' => array( $widget( 'e2e0003', 'video', array( 'youtube_url' => 'https://www.youtube.com/watch?v=aaaaaaaaaaa' ) ), $widget( 'e2e0004', 'google_maps', array( 'address' => 'Trieste' ) ) ) ) ) ) ) ) ) );
 		}
-		return array( 'keep' => base64_encode( serialize( $keep ) ), 'css' => $css, 'ids' => $ids, 'users' => $users, 'urls' => array_map( 'get_permalink', $ids ), 'version' => WPOG_Settings::get( 'general', 'policy_version' ) );
+		return array( 'keep' => base64_encode( serialize( $keep ) ), 'css' => $css, 'ids' => $ids, 'users' => $users, 'urls' => array_map( 'get_permalink', $ids ), 'version' => Liberonda_Privacy_Settings::get( 'general', 'policy_version' ) );
 	` );
 	// The first view adds the services it meets to the list; later views are stable.
 	for ( const url of Object.values( data.urls ) ) {
@@ -214,13 +214,13 @@ test.afterAll( () => data && php( `
 	foreach ( array( ${ Object.values( data.users ).join( ',' ) } ) as $id ) { wp_delete_user( $id ); }
 	// Only what this file changed: someone else may have saved meanwhile.
 	$keep = unserialize( base64_decode( '${ data.keep }' ) );
-	update_option( 'wpog_general', array_merge( array_diff_key( get_option( 'wpog_general', array() ), array_flip( $keep['set'] ) ), $keep['general'] ) );
-	$now = array_filter( get_option( 'wpog_services', array() ), function ( $s, $slug ) use ( $keep ) { return in_array( $slug, $keep['known'], true ) || ( isset( $s['source'] ) && 'manual' === $s['source'] ); }, ARRAY_FILTER_USE_BOTH );
-	update_option( 'wpog_services', array_merge( $now, $keep['manual'] ) );
+	update_option( 'liberonda_privacy_general', array_merge( array_diff_key( get_option( 'liberonda_privacy_general', array() ), array_flip( $keep['set'] ) ), $keep['general'] ) );
+	$now = array_filter( get_option( 'liberonda_privacy_services', array() ), function ( $s, $slug ) use ( $keep ) { return in_array( $slug, $keep['known'], true ) || ( isset( $s['source'] ) && 'manual' === $s['source'] ); }, ARRAY_FILTER_USE_BOTH );
+	update_option( 'liberonda_privacy_services', array_merge( $now, $keep['manual'] ) );
 	return unlink( '${ data.css }' );
 ` ) );
 
-const consent = ( categories ) => ( { name: 'wpog_consent', value: encodeURIComponent( JSON.stringify( { id: 'e2e', date: new Date().toISOString(), version: data.version, categories, services: {}, action: 'custom' } ) ), url: SITE } );
+const consent = ( categories ) => ( { name: 'liberonda_privacy_consent', value: encodeURIComponent( JSON.stringify( { id: 'e2e', date: new Date().toISOString(), version: data.version, categories, services: {}, action: 'custom' } ) ), url: SITE } );
 
 const LIBRARIES = [
 	[ 'maps/api/js', 'window.google={maps:{Map:function(){order.push("map-made")}}};' ],
@@ -251,14 +251,14 @@ const open = async ( browser, url, categories, notice = true ) => {
 	page.on( 'pageerror', ( e ) => errors.push( e.message ) );
 	await page.goto( url );
 	if ( notice ) {
-		await expect( page.locator( 'wpog-ui' ) ).toBeAttached();
+		await expect( page.locator( 'lbp-ui' ) ).toBeAttached();
 		await page.waitForTimeout( 600 );
 	}
 	return { context, page, out, errors };
 };
 const hosts = ( out ) => [ ...new Set( out.map( ( u ) => new URL( u ).hostname ) ) ].sort();
 const order = ( page ) => page.evaluate( () => window.order );
-const accept = ( page ) => page.locator( 'wpog-ui .wpog-banner [data-act=accept]' ).click();
+const accept = ( page ) => page.locator( 'lbp-ui .lbp-banner [data-act=accept]' ).click();
 
 const STATIC = [ 'connect.facebook.net', 'fonts.googleapis.com', 'maps.googleapis.com', 'plausible.io', 'player.vimeo.com', 'static.hotjar.com', 'www.google.com', 'www.googletagmanager.com' ];
 const LATE = [ 'bat.bing.com', 'client.crisp.chat', 'ct.pinterest.com', 'open.spotify.com', 'px.ads.linkedin.com', 'snap.licdn.com', 'static.hotjar.com', 'use.typekit.net', 'www.dailymotion.com' ];
@@ -435,12 +435,12 @@ test( 'blocked embeds keep their place, and can be shown once or always', async 
 	await boxes.nth( 1 ).locator( 'button' ).first().click();
 	await expect( boxes ).toHaveCount( 2 );
 	await expect.poll( () => s.out ).toEqual( [ 'https://www.youtube.com/embed/bbbbbbbbbbb' ] );
-	expect( ( await s.context.cookies() ).some( ( c ) => c.name === 'wpog_consent' ) ).toBe( false );
+	expect( ( await s.context.cookies() ).some( ( c ) => c.name === 'liberonda_privacy_consent' ) ).toBe( false );
 	await boxes.first().locator( 'button' ).nth( 1 ).click();
 	await expect( boxes ).toHaveCount( 1 );
 	await expect.poll( () => s.out.length ).toBe( 2 );
 	expect( s.out[ 1 ] ).toContain( '/embed/aaaaaaaaaaa' );
-	expect( ( await s.context.cookies() ).some( ( c ) => c.name === 'wpog_consent' ) ).toBe( true );
+	expect( ( await s.context.cookies() ).some( ( c ) => c.name === 'liberonda_privacy_consent' ) ).toBe( true );
 	await s.context.close();
 } );
 
@@ -452,7 +452,7 @@ test( 'markup written by users is never restored', async ( { browser } ) => {
 			const state = await s.page.evaluate( ( evil ) => ( {
 				hacked: window.hacked.filter( ( n ) => n !== 'native' ),
 				display: getComputedStyle( document.body ).display,
-				fakes: document.querySelectorAll( '[data-wpog-key="0"],[data-wpog-late],[data-wpog-css],[data-wpog-own]' ).length,
+				fakes: document.querySelectorAll( '[data-lbp-key="0"],[data-lbp-late],[data-lbp-css],[data-lbp-own]' ).length,
 				reached: performance.getEntriesByType( 'resource' ).filter( ( r ) => r.name.includes( evil ) ).length,
 			} ), 'evil.example' );
 			expect( state, kind ).toEqual( { hacked: [], display: 'block', fakes: 0, reached: 0 } );
@@ -484,16 +484,16 @@ test( 'the scan frame reports what really loads, to administrators only', async 
 	const token = await page.evaluate( async () => {
 		const nonce = await ( await fetch( '/wp-admin/admin-ajax.php?action=rest-nonce' ) ).text();
 		localStorage.setItem( 'only_admin_pages', '1' );
-		return ( await ( await fetch( '/wp-json/wpog/v2/scan', { headers: { 'X-WP-Nonce': nonce.trim() } } ) ).json() ).token;
+		return ( await ( await fetch( '/wp-json/liberonda-privacy/v1/scan', { headers: { 'X-WP-Nonce': nonce.trim() } } ) ).json() ).token;
 	} );
 	const scan = ( url ) => page.evaluate( ( src ) => new Promise( ( done, fail ) => {
 		const frame = document.createElement( 'iframe' );
-		addEventListener( 'message', ( e ) => e.source === frame.contentWindow && e.data.type === 'wpog-scan' && done( e.data ) );
+		addEventListener( 'message', ( e ) => e.source === frame.contentWindow && e.data.type === 'lbp-scan' && done( e.data ) );
 		setTimeout( () => fail( new Error( 'no report from ' + src ) ), 25000 );
 		frame.style.cssText = 'position:absolute;left:-9999px;width:1280px;height:900px';
 		frame.src = src;
 		document.body.append( frame );
-	} ), url + ( url.includes( '?' ) ? '&' : '?' ) + 'wpog_scan=' + token );
+	} ), url + ( url.includes( '?' ) ? '&' : '?' ) + 'liberonda_privacy_scan=' + token );
 
 	const report = await scan( data.urls.trackers );
 	const found = report.items.map( ( i ) => i.value ).join( ' ' );
@@ -506,8 +506,8 @@ test( 'the scan frame reports what really loads, to administrators only', async 
 	expect( css.items ).toContainEqual( { type: 'link', value: 'https://fonts.googleapis.com/css' } );
 	await context.close();
 
-	const visitor = await open( browser, data.urls.trackers + ( data.urls.trackers.includes( '?' ) ? '&' : '?' ) + 'wpog_scan=' + token );
+	const visitor = await open( browser, data.urls.trackers + ( data.urls.trackers.includes( '?' ) ? '&' : '?' ) + 'liberonda_privacy_scan=' + token );
 	expect( visitor.out ).toEqual( [] );
-	expect( await visitor.page.evaluate( () => window.WPOG_GATE.config.open ) ).toBe( false );
+	expect( await visitor.page.evaluate( () => window.liberondaPrivacyGate.config.open ) ).toBe( false );
 	await visitor.context.close();
 } );

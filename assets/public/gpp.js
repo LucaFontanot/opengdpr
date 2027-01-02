@@ -16,8 +16,8 @@
 	if ( w.__gpp ) {
 		return;
 	}
-	var C = w.WPOG_GPP_CONFIG;
-	var OPT = w.WPOG_OPTOUT;
+	var C = w.liberondaPrivacyGppConfig;
+	var OPT = w.liberondaPrivacyOptout;
 	var SHARING = 'SharingNotice';
 	var PROCESSING = 'ProcessingNotice';
 	// Section, first notice, notice on sensitive data, kinds of sensitive data, kinds of consent for children, "additional processing", part for Global Privacy Control.

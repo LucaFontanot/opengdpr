@@ -15,22 +15,22 @@ import { Records } from './pages/records';
 import { Settings } from './pages/settings';
 
 const pages = {
-	'wpog': Overview,
-	'wpog-setup': Setup,
-	'wpog-design': Design,
-	'wpog-services': Services,
-	'wpog-connect': Connect,
-	'wpog-advertising': Advertising,
-	'wpog-codes': Codes,
-	'wpog-consents': Consents,
-	'wpog-documents': Documents,
-	'wpog-requests': Requests,
-	'wpog-records': Records,
-	'wpog-settings': Settings,
+	'liberonda-privacy': Overview,
+	'liberonda-privacy-setup': Setup,
+	'liberonda-privacy-design': Design,
+	'liberonda-privacy-services': Services,
+	'liberonda-privacy-connect': Connect,
+	'liberonda-privacy-advertising': Advertising,
+	'liberonda-privacy-codes': Codes,
+	'liberonda-privacy-consents': Consents,
+	'liberonda-privacy-documents': Documents,
+	'liberonda-privacy-requests': Requests,
+	'liberonda-privacy-records': Records,
+	'liberonda-privacy-settings': Settings,
 };
 
-const root = document.getElementById( 'wpog-app' );
-const Current = pages[ window.wpogAdmin.page ];
+const root = document.getElementById( 'lbp-app' );
+const Current = pages[ window.liberondaPrivacyAdmin.page ];
 if ( root && Current ) {
 	stay();
 	createRoot( root ).render( <Fragment><Current /><Toasts /></Fragment> );

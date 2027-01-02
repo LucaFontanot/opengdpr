@@ -1,7 +1,7 @@
 #!/bin/sh
 # Reads every PHP file with the PHP at hand, without running it. Start it in the main folder.
 set -eu
-find opengdpr.php uninstall.php includes languages tests tools -name '*.php' > /tmp/files
+find liberonda-privacy.php uninstall.php includes languages tests tools -name '*.php' > /tmp/files
 failed=0
 while read -r file; do
 	php -l "$file" > /tmp/out 2>&1 || { cat /tmp/out; failed=1; }

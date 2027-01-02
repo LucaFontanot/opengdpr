@@ -12,7 +12,7 @@
 ( function ( w, d ) {
 	'use strict';
 
-	var G = w.WPOG_GATE;
+	var G = w.liberondaPrivacyGate;
 	G.nonce = d.currentScript ? d.currentScript.nonce : '';
 	var C = G.config;
 	var own = C.own;
@@ -278,7 +278,7 @@
 				return all;
 			}
 			changed = true;
-			variables[ p.text ] = variables[ p.text ] || { name: '--wpog-v' + Object.keys( variables ).length, rule: p.rule };
+			variables[ p.text ] = variables[ p.text ] || { name: '--lbp-v' + Object.keys( variables ).length, rule: p.rule };
 			return 'var(' + variables[ p.text ].name + ',none)';
 		}
 		var out = plain( text ).replace( RULES, function ( all ) {
@@ -487,7 +487,7 @@
 	function pump() {
 		while ( queue.length ) {
 			// Inline code must wait for the files that came before it.
-			if ( waiting && ! getAttr.call( queue[ 0 ], 'data-wpog-url' ) ) {
+			if ( waiting && ! getAttr.call( queue[ 0 ], 'data-lbp-url' ) ) {
 				return;
 			}
 			run( queue.shift() );
@@ -508,7 +508,7 @@
 	}
 
 	function enqueue( node ) {
-		var module = 'module' === getAttr.call( node, 'data-wpog-type' );
+		var module = 'module' === getAttr.call( node, 'data-lbp-type' );
 		// Browsers ignore "defer" on inline code; tools that add it want it to follow the deferred files.
 		if ( ! node.hasAttribute( 'async' ) && ( module || node.defer ) ) {
 			tail.push( node );
@@ -522,11 +522,11 @@
 			return;
 		}
 		var s = d.createElement( 'script' );
-		var url = getAttr.call( old, 'data-wpog-url' );
-		var type = getAttr.call( old, 'data-wpog-type' );
+		var url = getAttr.call( old, 'data-lbp-url' );
+		var type = getAttr.call( old, 'data-lbp-type' );
 		var onload = w.onload;
 		Array.prototype.forEach.call( old.attributes, function ( a ) {
-			if ( 'type' !== a.name && 0 !== a.name.indexOf( 'data-wpog-' ) ) {
+			if ( 'type' !== a.name && 0 !== a.name.indexOf( 'data-lbp-' ) ) {
 				setAttr.call( s, a.name, a.value );
 			}
 		} );
@@ -670,7 +670,7 @@
 	}
 
 	function trusted( node ) {
-		return keys.has( getAttr.call( node, 'data-wpog-key' ) ) && services[ getAttr.call( node, 'data-wpog-service' ) ];
+		return keys.has( getAttr.call( node, 'data-lbp-key' ) ) && services[ getAttr.call( node, 'data-lbp-service' ) ];
 	}
 
 	function move( node, from, to ) {
@@ -700,15 +700,15 @@
 			var css = d.createElement( 'style' );
 			css.media = node.media;
 			css.nonce = node.nonce || G.nonce;
-			css.textContent = getAttr.call( node, 'data-wpog-css' );
+			css.textContent = getAttr.call( node, 'data-lbp-css' );
 			node.parentNode.replaceChild( css, node );
-		} else if ( LOADS[ tag ] && ! node.classList.contains( 'wpog-embed' ) ) {
-			var rest = JSON.parse( getAttr.call( node, 'data-wpog-rest' ) || '{}' );
-			if ( 'IMG' === tag && getAttr.call( node, 'data-wpog-set' ) ) {
-				rest.srcset = getAttr.call( node, 'data-wpog-set' );
+		} else if ( LOADS[ tag ] && ! node.classList.contains( 'lbp-embed' ) ) {
+			var rest = JSON.parse( getAttr.call( node, 'data-lbp-rest' ) || '{}' );
+			if ( 'IMG' === tag && getAttr.call( node, 'data-lbp-set' ) ) {
+				rest.srcset = getAttr.call( node, 'data-lbp-set' );
 			}
-			removeAttr.call( node, 'data-wpog-rest' );
-			removeAttr.call( node, 'data-wpog-set' );
+			removeAttr.call( node, 'data-lbp-rest' );
+			removeAttr.call( node, 'data-lbp-set' );
 			// Another service may appear in these: the guarded method holds back what is still refused.
 			Object.keys( rest ).forEach( function ( name ) {
 				if ( LOADS[ tag ].indexOf( name ) >= 0 && ( /^src(set|doc)$|^imagesrcset$/.test( name ) || address( rest[ name ] ) ) ) {
@@ -716,11 +716,11 @@
 				}
 			} );
 			if ( urlName[ tag ] ) {
-				move( node, 'data-wpog-url', urlName[ tag ] );
+				move( node, 'data-lbp-url', urlName[ tag ] );
 			}
 			replay( node );
-		} else if ( node.classList.contains( 'wpog-embed' ) ) {
-			Array.prototype.forEach.call( node.querySelectorAll( '[data-wpog-key]' ), function ( child ) {
+		} else if ( node.classList.contains( 'lbp-embed' ) ) {
+			Array.prototype.forEach.call( node.querySelectorAll( '[data-lbp-key]' ), function ( child ) {
 				if ( trusted( child ) && ! seen.has( child ) ) {
 					seen.add( child );
 					restoreNode( child );
@@ -732,7 +732,7 @@
 
 	function unwrap( box ) {
 		while ( box.firstChild ) {
-			if ( 1 === box.firstChild.nodeType && box.firstChild.classList.contains( 'wpog-words' ) ) {
+			if ( 1 === box.firstChild.nodeType && box.firstChild.classList.contains( 'lbp-words' ) ) {
 				box.firstChild.remove();
 			} else {
 				insertBefore.call( box.parentNode, box.firstChild, box );
@@ -749,15 +749,15 @@
 	 */
 	function foreign( node ) {
 		var name = urlName[ node.tagName ];
-		var url = getAttr.call( node, 'data-wpog-url' );
+		var url = getAttr.call( node, 'data-lbp-url' );
 		if ( ! name || 'SCRIPT' === node.tagName || ! url || ! match( url ) ) {
 			return;
 		}
 		var box = node.parentNode;
-		removeAttr.call( node, 'data-wpog-key' );
-		removeAttr.call( node, 'data-wpog-url' );
+		removeAttr.call( node, 'data-lbp-key' );
+		removeAttr.call( node, 'data-lbp-url' );
 		node.setAttribute( name, url );
-		if ( box && box.classList && box.classList.contains( 'wpog-embed' ) ) {
+		if ( box && box.classList && box.classList.contains( 'lbp-embed' ) ) {
 			unwrap( box );
 		}
 	}
@@ -765,7 +765,7 @@
 	/** Remember the key of a page of this site, so that what was blocked in it can be given back here. */
 	function learn( url, header ) {
 		try {
-			var key = new URL( url ).origin === location.origin && header( 'X-WPOG-Key' );
+			var key = new URL( url ).origin === location.origin && header( 'X-Liberonda-Privacy-Key' );
 			if ( key ) {
 				keys.add( key );
 			}
@@ -778,11 +778,11 @@
 	}
 
 	function sweepRoot( root ) {
-		var list = root.querySelectorAll( '[data-wpog-key]' );
+		var list = root.querySelectorAll( '[data-lbp-key]' );
 		for ( var i = 0; i < list.length; i++ ) {
 			var node = list[ i ];
 			var s = trusted( node );
-			if ( ! s && ! parsing && ! seen.has( node ) && getAttr.call( node, 'data-wpog-key' ) !== C.key ) {
+			if ( ! s && ! parsing && ! seen.has( node ) && getAttr.call( node, 'data-lbp-key' ) !== C.key ) {
 				seen.add( node );
 				foreign( node );
 			}
@@ -805,7 +805,7 @@
 			if ( shadow && ! roots.has( shadow ) ) {
 				roots.add( shadow );
 				join( shadow );
-				shadow.querySelectorAll( '[data-wpog-late]' ).forEach( adopt );
+				shadow.querySelectorAll( '[data-lbp-late]' ).forEach( adopt );
 				findRoots( shadow );
 			}
 		} );
@@ -885,7 +885,7 @@
 			list = {};
 			held.set( node, list );
 			if ( 'SCRIPT' === node.tagName.toUpperCase() ) {
-				node.wpogType = getAttr.call( node, 'type' ) || '';
+				node.liberondaPrivacyType = getAttr.call( node, 'type' ) || '';
 				setAttr.call( node, 'type', 'text/plain' );
 			}
 		}
@@ -915,8 +915,8 @@
 		}
 		held.delete( node );
 		if ( 'SCRIPT' === node.tagName.toUpperCase() ) {
-			if ( node.wpogType ) {
-				setAttr.call( node, 'type', node.wpogType );
+			if ( node.liberondaPrivacyType ) {
+				setAttr.call( node, 'type', node.liberondaPrivacyType );
 			} else {
 				removeAttr.call( node, 'type' );
 			}
@@ -924,10 +924,10 @@
 		if ( sizes ) {
 			sizes.unobserve( node );
 		}
-		if ( node.wpogBox ) {
-			node.wpogBox.remove();
-			node.wpogBox = null;
-			node.style.display = node.wpogDisplay;
+		if ( node.liberondaPrivacyBox ) {
+			node.liberondaPrivacyBox.remove();
+			node.liberondaPrivacyBox = null;
+			node.style.display = node.liberondaPrivacyDisplay;
 		}
 	}
 
@@ -1008,7 +1008,7 @@
 			if ( Object.keys( list ).length ) {
 				var id = C.key + lateOnes.size;
 				lateOnes.set( id, list );
-				setAttr.call( node, 'data-wpog-late', id );
+				setAttr.call( node, 'data-lbp-late', id );
 				found = true;
 			}
 		}
@@ -1024,8 +1024,8 @@
 
 	/** Elements cleaned as text lost what they load: hold it for them, or give it back. */
 	function adopt( node ) {
-		var list = lateOnes.get( getAttr.call( node, 'data-wpog-late' ) );
-		removeAttr.call( node, 'data-wpog-late' );
+		var list = lateOnes.get( getAttr.call( node, 'data-lbp-late' ) );
+		removeAttr.call( node, 'data-lbp-late' );
 		if ( ! list ) {
 			return;
 		}
@@ -1053,7 +1053,7 @@
 
 	/** A held frame that is visible gets the same notice as a blocked embed. */
 	function cover( node ) {
-		if ( ! C.placeholders || 'IFRAME' !== node.tagName || node.wpogBox || ! node.parentNode ) {
+		if ( ! C.placeholders || 'IFRAME' !== node.tagName || node.liberondaPrivacyBox || ! node.parentNode ) {
 			return;
 		}
 		if ( node.offsetWidth < 60 || node.offsetHeight < 60 ) {
@@ -1068,15 +1068,15 @@
 		var box = d.createElement( 'div' );
 		var list = held.get( node );
 		var r = ( list.src || list.srcdoc ).rule;
-		box.className = 'wpog-embed';
+		box.className = 'lbp-embed';
 		box.style.minHeight = node.offsetHeight + 'px';
-		setAttr.call( box, 'data-wpog-category', r.category );
+		setAttr.call( box, 'data-lbp-category', r.category );
 		if ( r.service ) {
-			setAttr.call( box, 'data-wpog-service', r.service );
+			setAttr.call( box, 'data-lbp-service', r.service );
 		}
-		box.wpogFrame = node;
-		node.wpogBox = box;
-		node.wpogDisplay = node.style.display;
+		box.liberondaPrivacyFrame = node;
+		node.liberondaPrivacyBox = box;
+		node.liberondaPrivacyDisplay = node.style.display;
 		node.style.display = 'none';
 		insertBefore.call( node.parentNode, box, node.nextSibling );
 	}
@@ -1125,7 +1125,7 @@
 	var known = new WeakSet();
 	function adoptFrame( win ) {
 		try {
-			if ( ! locked || ! win || win === w || win.WPOG_GATE ) {
+			if ( ! locked || ! win || win === w || win.liberondaPrivacyGate ) {
 				return;
 			}
 			if ( ! known.has( win.Element ) ) {
@@ -1374,9 +1374,9 @@
 		var open = X.open;
 		var send = X.send;
 		X.open = function ( method, url ) {
-			this.wpogStop = !! refused( url );
-			if ( ! this.wpogHeard ) {
-				this.wpogHeard = true;
+			this.liberondaPrivacyStop = !! refused( url );
+			if ( ! this.liberondaPrivacyHeard ) {
+				this.liberondaPrivacyHeard = true;
 				this.addEventListener( 'readystatechange', function () {
 					if ( 2 === this.readyState ) {
 						learn( this.responseURL, this.getResponseHeader.bind( this ) );
@@ -1386,7 +1386,7 @@
 			return open.apply( this, arguments );
 		};
 		X.send = function () {
-			if ( ! this.wpogStop ) {
+			if ( ! this.liberondaPrivacyStop ) {
 				return send.apply( this, arguments );
 			}
 			var x = this;
@@ -1447,15 +1447,15 @@
 					return;
 				}
 				if ( lateOnes.size ) {
-					if ( n.hasAttribute( 'data-wpog-late' ) ) {
+					if ( n.hasAttribute( 'data-lbp-late' ) ) {
 						adopt( n );
 					}
-					n.querySelectorAll( '[data-wpog-late]' ).forEach( adopt );
+					n.querySelectorAll( '[data-lbp-late]' ).forEach( adopt );
 				}
 				if ( locked && LOADS[ n.tagName ] ) {
 					checkOne( n );
 				}
-				if ( n.isConnected && ( n.hasAttribute( 'data-wpog-key' ) || ( ! parsing && n.querySelector( '[data-wpog-key]' ) ) ) ) {
+				if ( n.isConnected && ( n.hasAttribute( 'data-lbp-key' ) || ( ! parsing && n.querySelector( '[data-lbp-key]' ) ) ) ) {
 					// Also copies of a template, which may land in a shadow root.
 					work = true;
 					roots.add( n.getRootNode() );
@@ -1530,7 +1530,7 @@
 			return request( C.send[ i ], { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify( data ) } ).then( function ( r ) {
 				return r.ok || r.text().then( function ( text ) {
 					// An answer of the plugin is final, unless it asks to slow down. Any other comes from something in between.
-					return /"wpog_/.test( text ) ? 429 !== r.status : next( i );
+					return /"liberonda_privacy_/.test( text ) ? 429 !== r.status : next( i );
 				} );
 			}, function () {
 				return next( i );
@@ -1570,20 +1570,20 @@
 	// address of the site; if that fails too, a small notice drawn here asks the question.
 	var tried = false;
 	function rescue() {
-		if ( w.WPOG || tried || ! C.ui ) {
+		if ( w.liberondaPrivacy || tried || ! C.ui ) {
 			return;
 		}
 		tried = true;
-		if ( ! w.WPOG_CONFIG ) {
+		if ( ! w.liberondaPrivacyConfig ) {
 			small();
 			return;
 		}
-		w.WPOG_CONFIG.css = C.ui + '&as=css';
+		w.liberondaPrivacyConfig.css = C.ui + '&as=css';
 		var s = d.createElement( 'script' );
 		s.nonce = G.nonce;
 		s.src = C.ui;
 		s.onload = s.onerror = function () {
-			if ( ! w.WPOG ) {
+			if ( ! w.liberondaPrivacy ) {
 				small();
 			}
 		};
@@ -1591,7 +1591,7 @@
 	}
 	if ( C.ui ) {
 		w.addEventListener( 'error', function ( e ) {
-			if ( e.target && 'wpog-consent-js' === e.target.id ) {
+			if ( e.target && 'liberonda_privacy_consent-js' === e.target.id ) {
 				rescue();
 			}
 		}, true );
@@ -1600,14 +1600,14 @@
 	var home;
 	function small() {
 		var t = C.small;
-		sheet( d.documentElement, '.wpog-words{display:block!important}' );
+		sheet( d.documentElement, '.lbp-words{display:block!important}' );
 		if ( ! t || ! d.body || ( t.bots && G.bot ) ) {
 			return;
 		}
 		// A name of its own on every page: there is nothing to look for.
 		home = d.createElement( 'x-' + Math.random().toString( 36 ).slice( 2, 9 ) + '-n' );
 		var root = home.attachShadow( { mode: 'closed' } );
-		var OPENS = 'a[href$="#wpog-settings"],.wpog-open';
+		var OPENS = 'a[href$="#lbp-settings"],.lbp-open';
 		function button( text, run ) {
 			var b = d.createElement( 'button' );
 			b.textContent = text;
@@ -1667,7 +1667,7 @@
 			d.cookie = C.cookie + '=' + encodeURIComponent( JSON.stringify( Object.assign( {}, data, { services: { '*': t.services.map( function ( s ) {
 				return ( yes ? '' : '~' ) + s;
 			} ).join( '.' ) } } ) ) ) + ';path=/;max-age=' + C.duration * 86400 + ';SameSite=Lax' + ( 'https:' === location.protocol ? ';Secure' : '' );
-			d.dispatchEvent( new CustomEvent( 'wpog:consent', { detail: data } ) );
+			d.dispatchEvent( new CustomEvent( 'liberonda_privacy:consent', { detail: data } ) );
 			draw( false );
 			var sent = G.send( Object.assign( { method: 'small', page: location.pathname, gpc: true === navigator.globalPrivacyControl, notice: t.notice }, data ) );
 			if ( lost ) {
@@ -1726,20 +1726,20 @@
 	};
 	/** Show one blocked embed for this page view, with the scripts of its service. */
 	G.once = function ( box ) {
-		var frame = box.wpogFrame;
+		var frame = box.liberondaPrivacyFrame;
 		if ( frame && held.has( frame ) ) {
 			release( frame, true );
 			return true;
 		}
 		var s = trusted( box );
-		if ( ! s || ! box.classList.contains( 'wpog-embed' ) ) {
+		if ( ! s || ! box.classList.contains( 'lbp-embed' ) ) {
 			return false;
 		}
 		once[ s.slug ] = true;
 		update();
 		seen.add( box );
 		restoreNode( box );
-		d.querySelectorAll( 'script[data-wpog-key]' ).forEach( function ( n ) {
+		d.querySelectorAll( 'script[data-lbp-key]' ).forEach( function ( n ) {
 			if ( trusted( n ) === s && ! seen.has( n ) ) {
 				seen.add( n );
 				restoreNode( n );
@@ -1759,7 +1759,7 @@
 	guard( w );
 	guardWrite( d );
 	join( d );
-	d.addEventListener( 'wpog:consent', function ( e ) {
+	d.addEventListener( 'liberonda_privacy:consent', function ( e ) {
 		if ( e.detail && e.detail.categories ) {
 			G.restore( e.detail.categories, e.detail.services );
 		}

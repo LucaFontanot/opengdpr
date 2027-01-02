@@ -1,6 +1,6 @@
 // Open a page of the site in a hidden frame and wait for the report of the
 // script inside it. Resolves with null when nothing arrives in time.
-export const readFrame = ( holder, { src, token, type = 'wpog-scan', name = '', title, wait = 25000 }, stop ) => new Promise( ( resolve ) => {
+export const readFrame = ( holder, { src, token, type = 'lbp-scan', name = '', title, wait = 25000 }, stop ) => new Promise( ( resolve ) => {
 	const frame = document.createElement( 'iframe' );
 	const origin = new URL( src ).origin;
 	let timer = 0;

@@ -1,5 +1,5 @@
 const apiFetch = window.wp.apiFetch;
-const base = '/wpog/v2';
+const base = '/liberonda-privacy/v1';
 
 const call = ( method ) => ( path, data ) => apiFetch( { path: base + path, method, data } );
 
@@ -14,8 +14,8 @@ export const del = call( 'DELETE' );
 
 // Address of a file download, authenticated by the REST nonce.
 export const downloadUrl = ( path, params ) => {
-	const url = new URL( window.wpogAdmin.rest + base.slice( 1 ) + path, window.location.href );
+	const url = new URL( window.liberondaPrivacyAdmin.rest + base.slice( 1 ) + path, window.location.href );
 	Object.entries( params || {} ).forEach( ( [ k, v ] ) => v && url.searchParams.set( k, v ) );
-	url.searchParams.set( '_wpnonce', window.wpogAdmin.nonce );
+	url.searchParams.set( '_wpnonce', window.liberondaPrivacyAdmin.nonce );
 	return url.toString();
 };

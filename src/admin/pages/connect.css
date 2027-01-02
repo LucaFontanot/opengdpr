@@ -1,40 +1,40 @@
 /* Connected services */
-.og-linked { margin: 0; padding: 0; list-style: none; }
-.og-linked > li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 10px 24px; align-items: center; margin: 0; padding: 15px 0; border-top: 1px solid var(--line); }
-.og-app .og-linked code { padding: 0; background: none; font-size: 14px; overflow-wrap: anywhere; }
-.og-linked .og-notice { grid-column: 1 / -1; }
+.lbp-ui-linked { margin: 0; padding: 0; list-style: none; }
+.lbp-ui-linked > li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 10px 24px; align-items: center; margin: 0; padding: 15px 0; border-top: 1px solid var(--line); }
+.lbp-ui-app .lbp-ui-linked code { padding: 0; background: none; font-size: 14px; overflow-wrap: anywhere; }
+.lbp-ui-linked .lbp-ui-notice { grid-column: 1 / -1; }
 
 /* What can be connected, one shelf for each kind */
-.og-kind { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px 34px; align-items: start; margin: 0 0 34px; }
-.og-kind > header { position: sticky; top: 48px; }
-.og-app .og-kind > header p { margin: 8px 0 0; color: var(--soft); font-size: 14.5px; }
-.og-kind > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: var(--r); background: var(--paper); list-style: none; }
-.og-kind li { display: grid; margin: 0; box-shadow: 0 0 0 1px var(--line); }
-.og-kind button { display: flex; gap: 14px; align-items: center; margin: 0; padding: 15px 18px; border: 0; background: var(--paper); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.og-kind button > span:first-child { display: grid; flex: 1; gap: 3px; min-width: 0; }
-.og-kind strong { font-size: 16px; font-weight: 650; }
-.og-kind small { color: var(--soft); font-size: 14px; }
-.og-kind .og-icon { flex: none; color: var(--petrol); }
-.og-kind button:hover:not(:disabled) { background: var(--tint); }
-.og-kind button:focus-visible { outline: 2.5px solid var(--petrol); outline-offset: -3px; }
-.og-kind button:disabled { cursor: default; opacity: .6; }
+.lbp-ui-kind { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px 34px; align-items: start; margin: 0 0 34px; }
+.lbp-ui-kind > header { position: sticky; top: 48px; }
+.lbp-ui-app .lbp-ui-kind > header p { margin: 8px 0 0; color: var(--soft); font-size: 14.5px; }
+.lbp-ui-kind > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: var(--r); background: var(--paper); list-style: none; }
+.lbp-ui-kind li { display: grid; margin: 0; box-shadow: 0 0 0 1px var(--line); }
+.lbp-ui-kind button { display: flex; gap: 14px; align-items: center; margin: 0; padding: 15px 18px; border: 0; background: var(--paper); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lbp-ui-kind button > span:first-child { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.lbp-ui-kind strong { font-size: 16px; font-weight: 650; }
+.lbp-ui-kind small { color: var(--soft); font-size: 14px; }
+.lbp-ui-kind .lbp-ui-icon { flex: none; color: var(--petrol); }
+.lbp-ui-kind button:hover:not(:disabled) { background: var(--tint); }
+.lbp-ui-kind button:focus-visible { outline: 2.5px solid var(--petrol); outline-offset: -3px; }
+.lbp-ui-kind button:disabled { cursor: default; opacity: .6; }
 
 /* Buttons and codes */
-.og-sample { display: grid; place-items: center; min-height: 96px; padding: 20px; border: 1.5px dashed #b9c9c3; border-radius: var(--r); }
-.og-sample .is-button { padding: 11px 20px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 600; }
-.og-sample .is-link { text-decoration: underline; text-underline-offset: 3px; }
-.og-codes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 640px; margin: 0; }
-.og-codes dt { margin-bottom: 6px; font-weight: 600; }
-.og-codes dd { margin: 0; }
-.og-app .og-codes dd p { margin: 0 0 8px; color: var(--soft); font-size: 14.5px; }
+.lbp-ui-sample { display: grid; place-items: center; min-height: 96px; padding: 20px; border: 1.5px dashed #b9c9c3; border-radius: var(--r); }
+.lbp-ui-sample .is-button { padding: 11px 20px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 600; }
+.lbp-ui-sample .is-link { text-decoration: underline; text-underline-offset: 3px; }
+.lbp-ui-codes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 640px; margin: 0; }
+.lbp-ui-codes dt { margin-bottom: 6px; font-weight: 600; }
+.lbp-ui-codes dd { margin: 0; }
+.lbp-ui-app .lbp-ui-codes dd p { margin: 0 0 8px; color: var(--soft); font-size: 14.5px; }
 
 @media (max-width: 960px) {
-	.og-kind { grid-template-columns: 1fr; }
-	.og-kind > header { position: static; }
+	.lbp-ui-kind { grid-template-columns: 1fr; }
+	.lbp-ui-kind > header { position: static; }
 }
 @media (max-width: 782px) {
-	.og-linked > li { grid-template-columns: minmax(0, 1fr) auto; }
-	.og-linked code { grid-column: 1; grid-row: 2; }
+	.lbp-ui-linked > li { grid-template-columns: minmax(0, 1fr) auto; }
+	.lbp-ui-linked code { grid-column: 1; grid-row: 2; }
 }
 
-#og-connect-form .og-notice { margin: 0; }
+#lbp-ui-connect-form .lbp-ui-notice { margin: 0; }

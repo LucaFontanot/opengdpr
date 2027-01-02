@@ -7,7 +7,7 @@ OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
 suite() {
-	if ! docker compose exec -T cli wp eval-file "wp-content/plugins/opengdpr/tests/php/$1-test.php" </dev/null >"$OUT/$1" 2>&1 || ! grep -q '^[1-9][0-9]* passed, 0 failed$' "$OUT/$1"; then
+	if ! docker compose exec -T cli wp eval-file "wp-content/plugins/liberonda-privacy/tests/php/$1-test.php" </dev/null >"$OUT/$1" 2>&1 || ! grep -q '^[1-9][0-9]* passed, 0 failed$' "$OUT/$1"; then
 		touch "$OUT/failed"
 		sed "s/^/$1: /" "$OUT/$1"
 	else

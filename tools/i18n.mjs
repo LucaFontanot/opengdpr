@@ -8,18 +8,18 @@
 //   npm run i18n -- import FILE     read a completed work file back
 //
 // The administrator's texts live in languages/*.po, those for visitors in
-// languages/visitors/*.php (see includes/core/class-wpog-language.php).
+// languages/visitors/*.php (see includes/core/class-liberonda-privacy-language.php).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const DOMAIN = 'opengdpr';
+const DOMAIN = 'liberonda-privacy';
 const PLUGIN = '/var/www/html/wp-content/plugins/' + DOMAIN;
 const POT = `languages/${ DOMAIN }.pot`;
 const LABEL = 'Name of a text for visitors, shown to the administrator';
 const ONE_MANY = 'nplurals=2; plural=(n != 1);';
-// The plural rules match WPOG_Language::plural().
+// The plural rules match Liberonda_Privacy_Language::plural().
 const LANGUAGES = {
 	it: { locale: 'it_IT', plurals: ONE_MANY },
 	de: { locale: 'de_DE', plurals: ONE_MANY },
@@ -31,7 +31,7 @@ const LANGUAGES = {
 };
 const FORMS = { 2: [ 'one', 'other' ], 3: [ 'one', '2-4, 22-24…', '0, 5-21, 25…' ] };
 // Which script asks for which sources. The empty handle is the admin interface.
-const SCRIPTS = { '': 'src/admin/', '-wpog-checkout-block-editor': 'assets/checkout/block-editor.js' };
+const SCRIPTS = { '': 'src/admin/', '-liberonda_privacy_checkout_block_editor': 'assets/checkout/block-editor.js' };
 const GUIDE = [
 	'Fill in every "translation". For a text with a number write one text per form, in the order of "forms".',
 	'Keep {placeholders}, %s, %1$s, HTML tags and the target of links as they are: in [text](privacy) translate only "text".',
@@ -45,7 +45,7 @@ const GUIDE = [
 
 process.chdir( join( import.meta.dirname, '..' ) );
 const FIXED = JSON.parse( readFileSync( 'tools/fixed-wording.json', 'utf8' ) );
-const tmp = mkdtempSync( join( tmpdir(), 'wpog-i18n-' ) );
+const tmp = mkdtempSync( join( tmpdir(), 'lbp-i18n-' ) );
 const run = ( cmd, ...args ) => execFileSync( cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: [ 'ignore', 'pipe', 'pipe' ] } );
 const cli = ( script ) => run( 'docker', 'compose', '-f', 'tests/env/docker-compose.yml', 'exec', '-T', 'cli', 'sh', '-c', script );
 const file = ( name, text ) => {

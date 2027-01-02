@@ -1,6 +1,6 @@
 /**
  * Requests, online withdrawal and account area, as a visitor sees them.
- * Needs tests/env/setup.sh and seed.sh. WPOG_SHOTS=<folder> saves screenshots;
+ * Needs tests/env/setup.sh and seed.sh. LIBERONDA_PRIVACY_SHOTS=<folder> saves screenshots;
  * accessibility rules are checked when axe-core is installed. E-mails are read
  * from the mail container of the test site, as they were delivered.
  */
@@ -16,11 +16,11 @@ try {
 	console.log( 'axe-core is not installed: accessibility rules are skipped' );
 }
 
-const BASE = process.env.WPOG_URL || 'http://localhost:8093';
-const MAIL = process.env.WPOG_MAIL || 'http://localhost:8095';
-const SHOTS = process.env.WPOG_SHOTS || '';
+const BASE = process.env.LIBERONDA_PRIVACY_URL || 'http://localhost:8093';
+const MAIL = process.env.LIBERONDA_PRIVACY_MAIL || 'http://localhost:8095';
+const SHOTS = process.env.LIBERONDA_PRIVACY_SHOTS || '';
 const COMPOSE = path.join( __dirname, '../env/docker-compose.yml' );
-const MU = '/var/www/html/wp-content/mu-plugins/wpog-requests-e2e.php';
+const MU = '/var/www/html/wp-content/mu-plugins/lbp-requests-e2e.php';
 const DOMAIN = 'requests-e2e.test';
 
 const ok = ( cond, msg ) => expect.soft( cond, msg ).toBe( true );
@@ -61,17 +61,17 @@ test.beforeAll( async () => {
 // notices to the owner go to this test. The settings of the site stay untouched.
 cli( [ 'sh', '-c', `mkdir -p "$(dirname ${ MU })" && cat > ${ MU }` ], `<?php
 add_filter( 'locale', function ( $l ) {
-	return isset( $_COOKIE['wpog_e2e_lang'] ) && 'en' === $_COOKIE['wpog_e2e_lang'] ? 'en_US' : $l;
+	return isset( $_COOKIE['liberonda_privacy_e2e_lang'] ) && 'en' === $_COOKIE['liberonda_privacy_e2e_lang'] ? 'en_US' : $l;
 } );
 // This plugin would send customers to a login page of its own.
-if ( isset( $_COOKIE['wpog_e2e_requests'] ) ) {
+if ( isset( $_COOKIE['liberonda_privacy_e2e_requests'] ) ) {
 	add_filter( 'option_active_plugins', function ( $l ) { return array_diff( $l, array( 'ultimate-member/ultimate-member.php' ) ); } );
 }
 // A slow mail server, to see that nobody waits for it.
 add_action( 'phpmailer_init', function ( $m ) {
 	if ( false !== strpos( wp_json_encode( $m->getToAddresses() ), 'slow@' ) ) { sleep( 4 ); }
 } );
-foreach ( array( 'option_wpog_requests', 'default_option_wpog_requests' ) as $name ) {
+foreach ( array( 'option_liberonda_privacy_requests', 'default_option_liberonda_privacy_requests' ) as $name ) {
 	add_filter( $name, function ( $v ) {
 		return array( 'notify_email' => 'owner@${ DOMAIN }' ) + (array) $v;
 	} );
@@ -80,20 +80,20 @@ foreach ( array( 'option_wpog_requests', 'default_option_wpog_requests' ) as $na
 await forget();
 
 data = php( `
-$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'wpog\\\\_n\\\\_%'" );
+$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" );
 wp_cache_flush();
-WPOG_Requests::install();
+Liberonda_Privacy_Requests::install();
 // What an interrupted run left would count as an earlier withdrawal or an open request.
-$wpdb->delete( WPOG_Records::table(), array( 'subject' => WPOG_Records::subject( 'maria@${ DOMAIN }' ) ) );
-$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email LIKE %s', WPOG_Requests::table(), '%@${ DOMAIN }' ) );
+$wpdb->delete( Liberonda_Privacy_Records::table(), array( 'subject' => Liberonda_Privacy_Records::subject( 'maria@${ DOMAIN }' ) ) );
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email LIKE %s', Liberonda_Privacy_Requests::table(), '%@${ DOMAIN }' ) );
 $user = get_user_by( 'email', 'maria@${ DOMAIN }' );
 $uid  = $user ? $user->ID : wc_create_new_customer( 'maria@${ DOMAIN }', 'maria-e2e', 'maria-e2e' );
 wp_update_user( array( 'ID' => $uid, 'display_name' => 'Maria Bianchi' ) );
-update_user_meta( $uid, WPOG_Account::META_EMAIL, 'maria@${ DOMAIN }' );
+update_user_meta( $uid, Liberonda_Privacy_Account::META_EMAIL, 'maria@${ DOMAIN }' );
 $mug = new WC_Product( wc_get_product_id_by_sku( 'demo-tazza' ) );
 $apron = new WC_Product( wc_get_product_id_by_sku( 'demo-grembiule' ) );
 $cake = new WC_Product_Simple();
-$cake->set_name( 'Torta fresca di prova' ); $cake->set_regular_price( '18' ); $cake->update_meta_data( '_wpog_withdrawal', 'perishable' ); $cake->save();
+$cake->set_name( 'Torta fresca di prova' ); $cake->set_regular_price( '18' ); $cake->update_meta_data( '_liberonda_privacy_withdrawal', 'perishable' ); $cake->save();
 $make = function ( $customer, $email, $name ) use ( $mug, $apron, $cake ) {
 	$o = wc_create_order( array( 'customer_id' => $customer ) );
 	$o->add_product( $mug, 3 ); $o->add_product( $apron, 1 ); $o->add_product( $cake, 1 );
@@ -105,19 +105,19 @@ $make = function ( $customer, $email, $name ) use ( $mug, $apron, $cake ) {
 $own = $make( $uid, 'maria@${ DOMAIN }', 'Maria Bianchi' );
 $guest = $make( 0, 'luigi@${ DOMAIN }', 'Luigi Verdi' );
 $c = null;
-foreach ( WPOG_Consents::all() as $i ) { if ( 'consent' === $i['kind'] && 'marketing' === $i['purpose'] && $i['active'] ) { $c = $i; break; } }
-WPOG_Records::log( WPOG_Consents::all(), array( $c['id'] => true ), array( 'source' => 'woocommerce_checkout', 'user_id' => $uid, 'email' => 'maria@${ DOMAIN }' ) );
+foreach ( Liberonda_Privacy_Consents::all() as $i ) { if ( 'consent' === $i['kind'] && 'marketing' === $i['purpose'] && $i['active'] ) { $c = $i; break; } }
+Liberonda_Privacy_Records::log( Liberonda_Privacy_Consents::all(), array( $c['id'] => true ), array( 'source' => 'woocommerce_checkout', 'user_id' => $uid, 'email' => 'maria@${ DOMAIN }' ) );
 echo wp_json_encode( array( 'uid' => $uid, 'own' => $own->get_id(), 'guest' => $guest->get_id(), 'cake' => $cake->get_id(), 'cakeUrl' => get_permalink( $cake->get_id() ), 'thanks' => $guest->get_checkout_order_received_url(), 'consent' => $c['id'],
-	'requests' => WPOG_Request_Form::url( 'requests' ), 'withdrawal' => WPOG_Request_Form::url( 'withdrawal' ), 'account' => wc_get_account_endpoint_url( 'privacy-consent' ), 'orders' => wc_get_account_endpoint_url( 'orders' ), 'view' => $own->get_view_order_url() ) );
+	'requests' => Liberonda_Privacy_Request_Form::url( 'requests' ), 'withdrawal' => Liberonda_Privacy_Request_Form::url( 'withdrawal' ), 'account' => wc_get_account_endpoint_url( 'privacy-consent' ), 'orders' => wc_get_account_endpoint_url( 'orders' ), 'view' => $own->get_view_order_url() ) );
 ` );
 
 } );
 
 const open = async ( browser, { lang, ...options } = {} ) => {
 	const context = await browser.newContext( { locale: 'it-IT', viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce', ...options } );
-	await context.addCookies( [ { name: 'wpog_e2e_requests', value: '1', url: BASE } ] );
+	await context.addCookies( [ { name: 'liberonda_privacy_e2e_requests', value: '1', url: BASE } ] );
 	if ( lang ) {
-		await context.addCookies( [ { name: 'wpog_e2e_lang', value: lang, url: BASE } ] );
+		await context.addCookies( [ { name: 'liberonda_privacy_e2e_lang', value: lang, url: BASE } ] );
 	}
 	const page = await context.newPage();
 	page.setDefaultTimeout( 20000 );
@@ -129,7 +129,7 @@ const open = async ( browser, { lang, ...options } = {} ) => {
 const shot = async ( page, name ) => {
 	if ( SHOTS ) {
 		if ( ! name.startsWith( '90' ) ) {
-			await page.locator( 'wpog-ui [data-act=reject]' ).evaluateAll( ( all ) => all.forEach( ( e ) => e.click() ) );
+			await page.locator( 'lbp-ui [data-act=reject]' ).evaluateAll( ( all ) => all.forEach( ( e ) => e.click() ) );
 		}
 		await page.waitForTimeout( 700 ); // Page transitions of the theme.
 		await page.screenshot( { path: path.join( SHOTS, name + '.png' ), fullPage: true } );
@@ -140,11 +140,11 @@ const check = async ( page, name ) => {
 		return;
 	}
 	await page.evaluate( axe );
-	const found = await page.evaluate( () => window.axe.run( '.wpog-rq', { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ] } ) );
+	const found = await page.evaluate( () => window.axe.run( '.lbp-rq', { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ] } ) );
 	ok( 0 === found.violations.length, `${ name }: no accessibility violations ${ found.violations.map( ( v ) => v.id + ' ' + v.nodes[ 0 ].html ).join( '; ' ) }` );
 };
-const text = ( page ) => page.locator( '.wpog-rq' ).first().innerText();
-const button = ( page, name ) => page.locator( '.wpog-rq' ).getByRole( 'button', { name, exact: true } );
+const text = ( page ) => page.locator( '.lbp-rq' ).first().innerText();
+const button = ( page, name ) => page.locator( '.lbp-rq' ).getByRole( 'button', { name, exact: true } );
 
 const login = async ( page ) => {
 	await page.goto( BASE + '/wp-login.php' );
@@ -156,21 +156,21 @@ const login = async ( page ) => {
 test( 'a guest sends a data request', async ( { browser } ) => {
 	const page = await open( browser );
 	await page.goto( data.requests );
-	ok( 1 === await page.locator( '.wpog-rq__form' ).count(), 'the form exists without any page being created' );
+	ok( 1 === await page.locator( '.lbp-rq__form' ).count(), 'the form exists without any page being created' );
 	ok( 1 === await page.locator( 'h1' ).count(), 'the page has one main title' );
 	await shot( page, '01-request-form' );
 	await check( page, 'request form' );
-	await page.evaluate( () => document.querySelector( '.wpog-rq__form' ).noValidate = true );
+	await page.evaluate( () => document.querySelector( '.lbp-rq__form' ).noValidate = true );
 	await button( page, 'Invia la richiesta' ).click();
 	ok( ( await text( page ) ).includes( 'Scegli che cosa vuoi fare.' ), 'errors are explained' );
-	await expect( page.locator( '.wpog-rq [role="alert"]' ), 'focus moves to the errors' ).toBeFocused();
+	await expect( page.locator( '.lbp-rq [role="alert"]' ), 'focus moves to the errors' ).toBeFocused();
 	await shot( page, '02-request-errors' );
 	await check( page, 'request errors' );
 	await page.getByLabel( 'Avere una copia dei miei dati' ).check();
 	await page.getByLabel( 'Nome e cognome' ).fill( 'Luigi Verdi' );
 	await page.getByLabel( 'Indirizzo e-mail' ).fill( `luigi@${ DOMAIN }` );
 	await button( page, 'Invia la richiesta' ).click();
-	await page.waitForURL( /wpog_sent=1/ );
+	await page.waitForURL( /liberonda_privacy_sent=1/ );
 	const known = await text( page );
 	await shot( page, '03-request-sent' );
 	await page.goto( data.requests );
@@ -178,11 +178,11 @@ test( 'a guest sends a data request', async ( { browser } ) => {
 	await page.getByLabel( 'Nome e cognome' ).fill( 'Nessuno' );
 	await page.getByLabel( 'Indirizzo e-mail' ).fill( `sconosciuto@${ DOMAIN }` );
 	await button( page, 'Invia la richiesta' ).click();
-	await page.waitForURL( /wpog_sent=1/ );
+	await page.waitForURL( /liberonda_privacy_sent=1/ );
 	ok( known === await text( page ), 'a known and an unknown address get the same answer' );
 	const mail = ( await mails( 'luigi' ) ).pop();
 	sound( mail, /^Conferma la tua richiesta a Bottega Demo$/, 'it-IT' );
-	const verify = links( mail.HTML ).find( ( l ) => l.includes( 'wpog_verify' ) );
+	const verify = links( mail.HTML ).find( ( l ) => l.includes( 'liberonda_privacy_verify' ) );
 	await page.goto( verify );
 	ok( ( await text( page ) ).includes( 'Conferma la tua richiesta' ), 'opening the link asks for a confirmation' );
 	await shot( page, '04-request-verify' );
@@ -194,7 +194,7 @@ test( 'a guest sends a data request', async ( { browser } ) => {
 	ok( /ti risponderemo entro il \d\d\/\d\d\/\d{4}/.test( receipt.Text ) && `owner@${ DOMAIN }` === receipt.ReplyTo[ 0 ].Address, 'the receipt has the date, and answers go to the owner' );
 	const notice = ( await mails( 'owner' ) ).pop();
 	sound( notice, /^Nuova richiesta privacy \w{4}-\w{4}: Avere una copia dei miei dati$/, 'it-IT' );
-	ok( `luigi@${ DOMAIN }` === notice.ReplyTo[ 0 ].Address && links( notice.HTML ).some( ( l ) => /page=wpog-requests&request=\d+$/.test( l ) ), 'the owner can answer and open the request' );
+	ok( `luigi@${ DOMAIN }` === notice.ReplyTo[ 0 ].Address && links( notice.HTML ).some( ( l ) => /page=liberonda-privacy-requests&request=\d+$/.test( l ) ), 'the owner can answer and open the request' );
 	await page.goto( verify );
 	ok( ( await text( page ) ).includes( 'già stato usato' ), 'the link works once' );
 } );
@@ -202,7 +202,7 @@ test( 'a guest sends a data request', async ( { browser } ) => {
 test( 'a guest withdraws without JavaScript', async ( { browser } ) => {
 	const page = await open( browser, { javaScriptEnabled: false } );
 	await page.goto( BASE );
-	const entry = page.locator( 'a.wpog-withdraw-link' );
+	const entry = page.locator( 'a.lbp-withdraw-link' );
 	ok( 'Recedere dal contratto qui' === ( await entry.last().innerText() ).trim(), 'statutory link at the foot of every page' );
 	await entry.last().click();
 	await page.getByLabel( 'Numero dell’ordine' ).fill( String( data.guest ) );
@@ -228,14 +228,14 @@ test( 'a guest withdraws without JavaScript', async ( { browser } ) => {
 } );
 
 test( 'a customer withdraws from some products using the order e-mail', async ( { browser } ) => {
-	const mail = ( await mails( 'maria' ) ).find( ( m ) => m.HTML.includes( 'wpog_order' ) );
+	const mail = ( await mails( 'maria' ) ).find( ( m ) => m.HTML.includes( 'liberonda_privacy_order' ) );
 	ok( !! mail && mail.HTML.includes( 'Recedere dal contratto qui' ), 'the order e-mail has the statutory link' );
 	const page = await open( browser, { viewport: { width: 390, height: 844 } } );
-	await page.goto( links( mail.HTML ).find( ( l ) => l.includes( 'wpog_order' ) ) );
+	await page.goto( links( mail.HTML ).find( ( l ) => l.includes( 'liberonda_privacy_order' ) ) );
 	ok( `maria@${ DOMAIN }` === await page.getByLabel( 'Indirizzo e-mail' ).inputValue(), 'details are already filled in' );
-	ok( 2 === await page.locator( '.wpog-rq__list input[type="checkbox"]' ).count() && ( await text( page ) ).includes( 'si deteriora' ), 'the fresh cake cannot be selected and says why' );
-	await page.locator( '.wpog-rq__list input[type="checkbox"]' ).nth( 1 ).uncheck();
-	await page.locator( '.wpog-rq__list input[type="number"]' ).fill( '2' );
+	ok( 2 === await page.locator( '.lbp-rq__list input[type="checkbox"]' ).count() && ( await text( page ) ).includes( 'si deteriora' ), 'the fresh cake cannot be selected and says why' );
+	await page.locator( '.lbp-rq__list input[type="checkbox"]' ).nth( 1 ).uncheck();
+	await page.locator( '.lbp-rq__list input[type="number"]' ).fill( '2' );
 	await shot( page, '13-withdrawal-items-mobile' );
 	await check( page, 'withdrawal by item' );
 	await button( page, 'Continua al riepilogo' ).click();
@@ -243,12 +243,12 @@ test( 'a customer withdraws from some products using the order e-mail', async ( 
 	await shot( page, '14-withdrawal-review-mobile' );
 	await check( page, 'withdrawal summary' );
 	await button( page, 'Conferma recesso' ).click();
-	await page.waitForURL( /wpog_receipt/ );
+	await page.waitForURL( /liberonda_privacy_receipt/ );
 	await check( page, 'withdrawal acknowledgement' );
 	await shot( page, '15-withdrawal-receipt-mobile' );
 	ok( await button( page, 'Stampa o salva' ).isVisible(), 'the acknowledgement can be printed' );
 	const receipt = page.url();
-	await page.goto( receipt.replace( /wpog_receipt=..../, 'wpog_receipt=AAAA' ) );
+	await page.goto( receipt.replace( /liberonda_privacy_receipt=..../, 'liberonda_privacy_receipt=AAAA' ) );
 	ok( ! ( await text( page ) ).includes( 'Recesso ricevuto' ), 'an altered acknowledgement address shows nothing' );
 	const scroll = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
 	ok( scroll <= 0, 'no sideways scrolling on a phone' );
@@ -272,18 +272,18 @@ test( 'product page and customer account', async ( { browser } ) => {
 	await shot( page, '22-account-order' );
 	await page.goto( data.account );
 	ok( await page.locator( '.woocommerce-MyAccount-navigation' ).getByText( 'Privacy', { exact: true } ).isVisible(), 'Privacy tab' );
-	const toggle = page.locator( `[data-wpog-consent*="${ data.consent }"]` );
+	const toggle = page.locator( `[data-lbp-consent*="${ data.consent }"]` );
 	ok( await toggle.isChecked(), 'the consent given at checkout is on' );
-	const labels = await page.locator( '[data-wpog-consents] .wpog-rq__name' ).evaluateAll( ( all ) => all.map( ( e ) => e.firstChild.textContent ) );
+	const labels = await page.locator( '[data-lbp-consents] .lbp-rq__name' ).evaluateAll( ( all ) => all.map( ( e ) => e.firstChild.textContent ) );
 	ok( new Set( labels ).size === labels.length, 'no two switches say the same' );
 	await shot( page, '23-account-privacy' );
 	await check( page, 'account' );
 	await toggle.click();
-	await page.waitForFunction( () => document.querySelector( '.wpog-rq__live' ).textContent );
+	await page.waitForFunction( () => document.querySelector( '.lbp-rq__live' ).textContent );
 	ok( ( await text( page ) ).includes( 'Revocato il' ), 'one click withdraws it' );
 	await page.reload();
 	ok( ! await toggle.isChecked(), 'and it stays withdrawn' );
-	const cookies = page.locator( '[data-wpog-cookies]' );
+	const cookies = page.locator( '[data-lbp-cookies]' );
 	ok( await cookies.isVisible(), 'cookie preferences button' );
 	await button( page, 'Avere una copia dei miei dati' ).click();
 	ok( ( await text( page ) ).includes( 'Richiesta ricevuta' ), 'a copy of the data is requested with one click' );
@@ -296,7 +296,7 @@ test( 'product page and customer account', async ( { browser } ) => {
 	ok( await page.evaluate( () => document.documentElement.scrollWidth <= document.documentElement.clientWidth ), 'account fits a phone' );
 	await page.setViewportSize( { width: 1200, height: 900 } );
 	await page.goto( data.withdrawal );
-	ok( await page.locator( '.wpog-rq__order' ).count() >= 1, 'the function lists the customer’s own orders' );
+	ok( await page.locator( '.lbp-rq__order' ).count() >= 1, 'the function lists the customer’s own orders' );
 	await shot( page, '26-withdrawal-logged' );
 	await check( page, 'withdrawal, logged in' );
 } );
@@ -307,28 +307,28 @@ test( 'order and product screens', async ( { browser } ) => {
 	await page.goto( `${ BASE }/wp-admin/post.php?post=${ data.own }&action=edit` );
 	ok( await page.getByText( 'Withdrawal received' ).or( page.getByText( 'Recesso ricevuto' ) ).first().isVisible(), 'the order shows the withdrawal' );
 	await shot( page, '30-admin-order' );
-	await page.fill( '#wpog-delivered', '2026-12-20' );
+	await page.fill( '#lbp-delivered', '2026-12-20' );
 	await Promise.all( [ page.waitForNavigation(), page.locator( 'button.save_order' ).click() ] );
-	ok( '2026-12-20' === await page.inputValue( '#wpog-delivered' ), 'the delivery date is saved' );
+	ok( '2026-12-20' === await page.inputValue( '#lbp-delivered' ), 'the delivery date is saved' );
 	await page.goto( `${ BASE }/wp-admin/post.php?post=${ data.cake }&action=edit` );
 	await page.click( '.advanced_options a' );
-	ok( 'perishable' === await page.inputValue( '#_wpog_withdrawal' ), 'exception field on the product' );
-	await page.selectOption( '#_wpog_withdrawal', 'custom_made' );
+	ok( 'perishable' === await page.inputValue( '#_liberonda_privacy_withdrawal' ), 'exception field on the product' );
+	await page.selectOption( '#_liberonda_privacy_withdrawal', 'custom_made' );
 	await shot( page, '31-admin-product' );
 	await Promise.all( [ page.waitForNavigation(), page.click( '#publish' ) ] );
-	ok( 'custom_made' === await page.inputValue( '#_wpog_withdrawal' ), 'and it is saved' );
+	ok( 'custom_made' === await page.inputValue( '#_liberonda_privacy_withdrawal' ), 'and it is saved' );
 } );
 
 test( 'order received page', async ( { browser } ) => {
 	const page = await open( browser );
-	php( `$o = wc_get_order( ${ data.guest } ); foreach ( WPOG_Requests::for_order( $o->get_id() ) as $r ) { WPOG_Requests::change( $r['id'], array( 'status' => 'refused' ) ); } echo 1;` );
+	php( `$o = wc_get_order( ${ data.guest } ); foreach ( Liberonda_Privacy_Requests::for_order( $o->get_id() ) as $r ) { Liberonda_Privacy_Requests::change( $r['id'], array( 'status' => 'refused' ) ); } echo 1;` );
 	await page.goto( data.thanks );
 	const mailBox = page.locator( 'input[name="email"]' );
 	if ( await mailBox.count() ) {
 		await mailBox.first().fill( `luigi@${ DOMAIN }` );
 		await Promise.all( [ page.waitForNavigation(), mailBox.first().press( 'Enter' ) ] );
 	}
-	ok( 1 === await page.locator( '.wpog-rq--entry' ).count(), 'button on the thank-you page, once' );
+	ok( 1 === await page.locator( '.lbp-rq--entry' ).count(), 'button on the thank-you page, once' );
 	await shot( page, '40-thank-you' );
 	ok( 0 === errors.filter( ( e ) => e.includes( 'requests' ) ).length, 'no script errors ' + errors.join( ' | ' ) );
 } );
@@ -337,7 +337,7 @@ test( 'a double confirmation, a stranger and the speed of the answer', async ( {
 	const page = await open( browser );
 	/** Fill the form in for a guest and return what the confirmation button would send. */
 	const summary = async ( number, email ) => {
-		await page.goto( BASE + '/?wpog_view=withdrawal' );
+		await page.goto( BASE + '/?liberonda_privacy_view=withdrawal' );
 		await page.getByLabel( 'Numero dell’ordine' ).fill( String( number ) );
 		await page.getByLabel( 'Nome e cognome' ).fill( 'Strano Tizio' );
 		await page.getByLabel( 'Indirizzo e-mail' ).fill( `${ email }@${ DOMAIN }` );
@@ -357,14 +357,14 @@ test( 'a double confirmation, a stranger and the speed of the answer', async ( {
 	await expect.poll( async () => ( await mails( 'twice' ) ).length ).toBeGreaterThan( 0 );
 	await page.waitForTimeout( 2000 ); // Time for a message too many.
 	ok( 1 === ( await mails( 'twice' ) ).length, 'one acknowledgement' );
-	ok( 1 === php( `echo (int) $wpdb->get_var( "SELECT COUNT(*) FROM " . WPOG_Requests::table() . " WHERE email = 'twice@${ DOMAIN }'" );` ), 'one statement in the register' );
+	ok( 1 === php( `echo (int) $wpdb->get_var( "SELECT COUNT(*) FROM " . Liberonda_Privacy_Requests::table() . " WHERE email = 'twice@${ DOMAIN }'" );` ), 'one statement in the register' );
 
 	// Different statements at the same moment, with a text that is far too long.
 	const many = await Promise.all( Array.from( { length: 12 }, async ( _, i ) => {
-		const review = await ( await page.request.fetch( BASE + '/?wpog_view=withdrawal', { method: 'POST', form: { wpog_action: 'withdraw_review', wpog_number: 'P-' + i, wpog_name: 'http:www.//203.0.113.5/x ' + 'n'.repeat( 200000 ), wpog_email: `many@${ DOMAIN }` } } ) ).text();
-		return { url: BASE + '/?wpog_view=withdrawal', body: new URLSearchParams( { wpog_action: 'withdraw_confirm', wpog_token: review.match( /name="wpog_token" value="([^"]+)"/ )[ 1 ] } ).toString() };
+		const review = await ( await page.request.fetch( BASE + '/?liberonda_privacy_view=withdrawal', { method: 'POST', form: { liberonda_privacy_action: 'withdraw_review', liberonda_privacy_number: 'P-' + i, liberonda_privacy_name: 'http:www.//203.0.113.5/x ' + 'n'.repeat( 200000 ), liberonda_privacy_email: `many@${ DOMAIN }` } } ) ).text();
+		return { url: BASE + '/?liberonda_privacy_view=withdrawal', body: new URLSearchParams( { liberonda_privacy_action: 'withdraw_confirm', liberonda_privacy_token: review.match( /name="liberonda_privacy_token" value="([^"]+)"/ )[ 1 ] } ).toString() };
 	} ) );
-	ok( ( await Promise.all( many.map( confirm ) ) ).every( ( a ) => 302 === a.status && a.to.includes( 'wpog_receipt' ) ), 'all of them are accepted' );
+	ok( ( await Promise.all( many.map( confirm ) ) ).every( ( a ) => 302 === a.status && a.to.includes( 'liberonda_privacy_receipt' ) ), 'all of them are accepted' );
 	await expect.poll( async () => ( await mails( 'many' ) ).length ).toBeGreaterThan( 4 );
 	await page.waitForTimeout( 2000 );
 	const flood = await mails( 'many' );
@@ -372,38 +372,38 @@ test( 'a double confirmation, a stranger and the speed of the answer', async ( {
 	ok( flood.every( ( m ) => m.Text.length < 1500 && ! /203\.0\.113\.5|http:www/.test( m.Text ) ), 'short and without a link' );
 
 	// The next day, with the limits of the sender back at zero.
-	php( `$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'wpog\\\\_n\\\\_%'" ); echo 1;` );
+	php( `$wpdb->query( "DELETE FROM $wpdb->options WHERE option_name LIKE 'liberonda-privacy\\\\_n\\\\_%'" ); echo 1;` );
 	const customer = ( await mails( 'luigi' ) ).length;
 	const known = await confirm( await summary( data.guest, 'stranger' ) );
 	const unknown = await confirm( await summary( 987654, 'stranger' ) );
-	ok( known.to.replace( /wpog_receipt=.*/, '' ) === unknown.to.replace( /wpog_receipt=.*/, '' ), 'the same answer for an order that exists and one that does not' );
+	ok( known.to.replace( /liberonda_privacy_receipt=.*/, '' ) === unknown.to.replace( /liberonda_privacy_receipt=.*/, '' ), 'the same answer for an order that exists and one that does not' );
 	await expect.poll( async () => ( await mails( 'stranger' ) ).length ).toBe( 2 );
 	ok( customer === ( await mails( 'luigi' ) ).length, 'the customer of the order is not written to' );
 	const slow = await confirm( await summary( data.guest, 'slow' ) );
 	ok( slow.ms < 3500, `the answer does not wait for the messages: ${ slow.ms } ms` );
 	await arrived( 'slow', /Avviso di ricevimento/ );
-	const work = php( `$l = $wpdb->get_col( "SELECT log FROM " . WPOG_Requests::table() . " WHERE email = 'stranger@${ DOMAIN }'" ); echo wp_json_encode( array_map( function ( $x ) { return false !== strpos( $x, 'acknowledged' ); }, $l ) );` );
+	const work = php( `$l = $wpdb->get_col( "SELECT log FROM " . Liberonda_Privacy_Requests::table() . " WHERE email = 'stranger@${ DOMAIN }'" ); echo wp_json_encode( array_map( function ( $x ) { return false !== strpos( $x, 'acknowledged' ); }, $l ) );` );
 	ok( 2 === work.length && work.every( Boolean ), 'both acknowledged' );
 	await page.goto( known.to );
 	ok( ( await text( page ) ).includes( 'Recesso ricevuto' ), 'the receipt opens' );
 } );
 
 test( 'an account proves its address before it sees what guests did with it', async ( { browser } ) => {
-	const forget = `$wpdb->delete( WPOG_Records::table(), array( 'subject' => WPOG_Records::subject( 'ada@${ DOMAIN }' ) ) );`;
+	const forget = `$wpdb->delete( Liberonda_Privacy_Records::table(), array( 'subject' => Liberonda_Privacy_Records::subject( 'ada@${ DOMAIN }' ) ) );`;
 	const id = php( `
 	${ forget }
-	$id = wp_insert_user( array( 'user_login' => 'wpog-e2e-ada', 'user_pass' => 'pw-e2e-ada', 'user_email' => 'ada@${ DOMAIN }', 'role' => 'customer', 'display_name' => 'Ada' ) );
-	WPOG_Requests::create( array( 'type' => 'objection', 'name' => 'Ada', 'email' => 'ada@${ DOMAIN }', 'locale' => 'it_IT' ) );
+	$id = wp_insert_user( array( 'user_login' => 'lbp-e2e-ada', 'user_pass' => 'pw-e2e-ada', 'user_email' => 'ada@${ DOMAIN }', 'role' => 'customer', 'display_name' => 'Ada' ) );
+	Liberonda_Privacy_Requests::create( array( 'type' => 'objection', 'name' => 'Ada', 'email' => 'ada@${ DOMAIN }', 'locale' => 'it_IT' ) );
 	echo (int) $id;` );
 	const page = await open( browser );
 	try {
 		await page.goto( BASE + '/wp-login.php' );
-		await page.fill( '#user_login', 'wpog-e2e-ada' );
+		await page.fill( '#user_login', 'lbp-e2e-ada' );
 		await page.fill( '#user_pass', 'pw-e2e-ada' );
 		await Promise.all( [ page.waitForNavigation(), page.click( '#wp-submit' ) ] );
 		await page.goto( data.account );
 		ok( ! ( await text( page ) ).includes( 'Oppormi a un uso' ), 'the request of the guest is not shown' );
-		const switches = page.locator( '.wpog-rq__switch' );
+		const switches = page.locator( '.lbp-rq__switch' );
 		ok( await switches.count() > 0 && await switches.evaluateAll( ( all ) => all.every( ( e ) => e.disabled ) ), 'consents cannot be changed yet' );
 		await shot( page, '43-account-unproved' );
 		await check( page, 'account, address not proved' );
@@ -414,10 +414,10 @@ test( 'an account proves its address before it sees what guests did with it', as
 		sound( ( await mails( 'ada' ) ).pop(), /^Conferma la tua richiesta/, 'it-IT' );
 
 		await button( page, 'Inviami il link' ).click();
-		await page.waitForURL( /wpog_ok=link/ );
+		await page.waitForURL( /liberonda_privacy_ok=link/ );
 		const mail = ( await mails( 'ada' ) ).pop();
 		sound( mail, /^Conferma il tuo indirizzo per Bottega Demo$/, 'it-IT' );
-		const link = links( mail.HTML ).find( ( l ) => l.includes( 'wpog_confirm' ) );
+		const link = links( mail.HTML ).find( ( l ) => l.includes( 'liberonda_privacy_confirm' ) );
 		const stranger = await open( browser );
 		await stranger.goto( link );
 		await page.goto( data.account );
@@ -426,17 +426,17 @@ test( 'an account proves its address before it sees what guests did with it', as
 		ok( /Il tuo indirizzo è confermato[\s\S]*Oppormi a un uso/.test( await text( page ) ), 'opened by the account, it shows everything' );
 		await shot( page, '44-account-proved' );
 		await switches.first().click();
-		await page.waitForFunction( () => document.querySelector( '.wpog-rq__live' ).textContent );
-		ok( await switches.first().isChecked(), 'and consents can be changed: ' + await page.locator( '.wpog-rq__live' ).innerText() );
+		await page.waitForFunction( () => document.querySelector( '.lbp-rq__live' ).textContent );
+		ok( await switches.first().isChecked(), 'and consents can be changed: ' + await page.locator( '.lbp-rq__live' ).innerText() );
 
 		// The full form, now without the mailbox: reloading must not file it again.
 		await page.goto( data.requests );
 		await page.getByLabel( 'Correggere i miei dati' ).check();
 		await button( page, 'Invia la richiesta' ).click();
-		await page.waitForURL( /wpog_done=/ );
+		await page.waitForURL( /liberonda_privacy_done=/ );
 		ok( ( await text( page ) ).includes( 'Richiesta ricevuta' ), 'received' );
 		await page.reload();
-		ok( 1 === php( `echo (int) $wpdb->get_var( "SELECT COUNT(*) FROM " . WPOG_Requests::table() . " WHERE type = 'rectification' AND user_id = ${ id }" );` ), 'reloading files nothing' );
+		ok( 1 === php( `echo (int) $wpdb->get_var( "SELECT COUNT(*) FROM " . Liberonda_Privacy_Requests::table() . " WHERE type = 'rectification' AND user_id = ${ id }" );` ), 'reloading files nothing' );
 	} finally {
 		php( `require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( ${ id } ); ${ forget } echo 1;` );
 	}
@@ -455,11 +455,11 @@ test( 'the same in English: request and withdrawal', async ( { browser } ) => {
 	await page.getByLabel( 'E-mail address' ).fill( `john@${ DOMAIN }` );
 	await page.getByLabel( /Details/ ).fill( 'My surname is Smith & not "Smyth".' );
 	await button( page, 'Send request' ).click();
-	await page.waitForURL( /wpog_sent=1/ );
+	await page.waitForURL( /liberonda_privacy_sent=1/ );
 	ok( ( await text( page ) ).includes( 'Check your e-mail' ), 'sent' );
 	let mail = ( await mails( 'john' ) ).pop();
 	sound( mail, /^Confirm your request to Bottega Demo$/, 'en-US' );
-	await page.goto( links( mail.HTML ).find( ( l ) => l.includes( 'wpog_verify' ) ) );
+	await page.goto( links( mail.HTML ).find( ( l ) => l.includes( 'liberonda_privacy_verify' ) ) );
 	await button( page, 'Yes, it is my request' ).click();
 	ok( /Request received[\s\S]*We will reply by/.test( await text( page ) ), 'confirmed' );
 	mail = ( await mails( 'john' ) ).pop();
@@ -468,7 +468,7 @@ test( 'the same in English: request and withdrawal', async ( { browser } ) => {
 	sound( ( await mails( 'owner' ) ).pop(), /^Nuova richiesta privacy .*: Correggere i miei dati$/, 'it-IT' );
 
 	await page.goto( BASE );
-	await page.locator( 'a.wpog-withdraw-link' ).last().click();
+	await page.locator( 'a.lbp-withdraw-link' ).last().click();
 	ok( ! italian.test( await text( page ) ), 'no Italian in the withdrawal form' );
 	await shot( page, '71-en-withdrawal' );
 	await page.getByLabel( 'Order number' ).fill( '999999' );
@@ -490,7 +490,7 @@ test( 'the same in English: request and withdrawal', async ( { browser } ) => {
 test( 'the administrator answers: more time, completed, refused', async ( { browser } ) => {
 	const page = await open( browser, { lang: 'en', viewport: { width: 1360, height: 900 } } );
 	await login( page );
-	await page.goto( BASE + '/wp-admin/admin.php?page=wpog-requests' );
+	await page.goto( BASE + '/wp-admin/admin.php?page=liberonda-privacy-requests' );
 	await page.getByRole( 'button', { name: 'Enter a request', exact: true } ).click();
 	const form = page.getByRole( 'dialog' );
 	await form.getByLabel( 'Name', { exact: true } ).fill( 'Mary Jones' );
@@ -501,7 +501,7 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 	sound( ( await mails( 'mary' ) ).pop(), /^Abbiamo ricevuto la tua richiesta/, 'it-IT' );
 	ok( 0 === await page.getByRole( 'button', { name: 'Suggest a text' } ).count(), 'no ready text in a language the person did not use' );
 	// The language of the site is only a guess for a request that came by letter. This person reads English.
-	php( `$wpdb->update( WPOG_Requests::table(), array( 'locale' => 'en_US' ), array( 'email' => 'mary@${ DOMAIN }' ) ); echo 1;` );
+	php( `$wpdb->update( Liberonda_Privacy_Requests::table(), array( 'locale' => 'en_US' ), array( 'email' => 'mary@${ DOMAIN }' ) ); echo 1;` );
 	await page.reload();
 	await page.getByRole( 'button', { name: 'Suggest a text' } ).click();
 	await page.getByRole( 'button', { name: 'Send and complete' } ).click();
@@ -510,21 +510,21 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 	sound( answer, /^Your request \w{4}-\w{4} is complete$/, 'en-US' );
 	ok( answer.Text.includes( 'in the file we sent you' ), 'the suggested text is in the message' );
 
-	const anna = php( `$r = WPOG_Requests::create( array( 'type' => 'access', 'name' => 'Anna Neri', 'email' => 'anna@${ DOMAIN }', 'locale' => 'it_IT', 'channel' => 'phone', 'identity' => 'manual' ) ); WPOG_Requests::start( $r ); echo (int) $r['id'];` );
-	await page.goto( `${ BASE }/wp-admin/admin.php?page=wpog-requests&request=${ anna }` );
+	const anna = php( `$r = Liberonda_Privacy_Requests::create( array( 'type' => 'access', 'name' => 'Anna Neri', 'email' => 'anna@${ DOMAIN }', 'locale' => 'it_IT', 'channel' => 'phone', 'identity' => 'manual' ) ); Liberonda_Privacy_Requests::start( $r ); echo (int) $r['id'];` );
+	await page.goto( `${ BASE }/wp-admin/admin.php?page=liberonda-privacy-requests&request=${ anna }` );
 	await page.getByRole( 'heading', { name: 'Anna Neri wants a copy of their data' } ).waitFor();
 	sound( ( await mails( 'anna' ) ).pop(), /^Abbiamo ricevuto la tua richiesta/, 'it-IT' );
-	const due = () => page.locator( '.og-until__ends span' ).last().innerText();
+	const due = () => page.locator( '.lbp-ui-until__ends span' ).last().innerText();
 	const before = await due();
 	await shot( page, '80-admin-request' );
 
 	await page.getByRole( 'radio', { name: 'I need more time' } ).check();
 	await page.getByRole( 'button', { name: 'Send and extend' } ).click();
 	ok( await page.getByText( 'Write the reason first.' ).isVisible(), 'more time needs a reason' );
-	await page.locator( '.og-reply textarea' ).fill( 'I dati sono in più archivi.' );
+	await page.locator( '.lbp-ui-reply textarea' ).fill( 'I dati sono in più archivi.' );
 	await page.getByRole( 'button', { name: 'Send and extend' } ).click();
 	await page.getByText( 'Message sent' ).first().waitFor();
-	ok( await page.locator( '.og-ask' ).getByText( 'Extended' ).isVisible() && before !== await due(), `the deadline moved from ${ before } to ${ await due() }` );
+	ok( await page.locator( '.lbp-ui-ask' ).getByText( 'Extended' ).isVisible() && before !== await due(), `the deadline moved from ${ before } to ${ await due() }` );
 	ok( 0 === await page.getByRole( 'radio', { name: 'I need more time' } ).count(), 'and cannot move twice' );
 	let mail = ( await mails( 'anna' ) ).pop();
 	sound( mail, /^Ci serve più tempo per la tua richiesta/, 'it-IT' );
@@ -532,7 +532,7 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 	await shot( page, '81-admin-extended' );
 
 	await page.getByRole( 'radio', { name: 'It is done' } ).check();
-	await page.locator( '.og-reply textarea' ).fill( 'Trovi tutto nel file.' );
+	await page.locator( '.lbp-ui-reply textarea' ).fill( 'Trovi tutto nel file.' );
 	await page.getByRole( 'button', { name: 'Send and complete' } ).click();
 	await page.getByText( /^Completed on/ ).waitFor();
 	mail = ( await mails( 'anna' ) ).pop();
@@ -542,7 +542,7 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 
 	await page.getByRole( 'button', { name: 'Open the request again' } ).click();
 	await page.getByRole( 'radio', { name: 'I refuse' } ).check();
-	await page.locator( '.og-reply textarea' ).fill( 'Richiesta ripetuta.' );
+	await page.locator( '.lbp-ui-reply textarea' ).fill( 'Richiesta ripetuta.' );
 	await page.getByRole( 'button', { name: 'Send refusal' } ).click();
 	await page.getByText( /^Refused on/ ).waitFor();
 	mail = ( await mails( 'anna' ) ).pop();
@@ -550,74 +550,74 @@ test( 'the administrator answers: more time, completed, refused', async ( { brow
 	ok( mail.Text.includes( 'reclamo all’autorità per la protezione dei dati (Garante per la protezione dei dati personali, https://www.garanteprivacy.it)' ), 'a refusal says how to complain' );
 
 	// A withdrawal by phone: nobody has sent the customer a proof yet.
-	const phone = php( `$r = WPOG_Requests::create( array( 'type' => 'withdrawal', 'name' => 'Telefonata', 'email' => 'phone@${ DOMAIN }', 'locale' => 'it_IT', 'channel' => 'phone', 'identity' => 'manual', 'data' => array( 'number' => '1' ) ) ); echo (int) $r['id'];` );
-	await page.goto( `${ BASE }/wp-admin/admin.php?page=wpog-requests&request=${ phone }` );
+	const phone = php( `$r = Liberonda_Privacy_Requests::create( array( 'type' => 'withdrawal', 'name' => 'Telefonata', 'email' => 'phone@${ DOMAIN }', 'locale' => 'it_IT', 'channel' => 'phone', 'identity' => 'manual', 'data' => array( 'number' => '1' ) ) ); echo (int) $r['id'];` );
+	await page.goto( `${ BASE }/wp-admin/admin.php?page=liberonda-privacy-requests&request=${ phone }` );
 	await page.getByRole( 'heading', { name: 'Telefonata cancels a purchase' } ).waitFor();
-	ok( ( await page.locator( '.og-app' ).innerText() ).includes( 'has no written proof yet' ), 'the page does not claim that the customer has the proof' );
+	ok( ( await page.locator( '.lbp-ui-app' ).innerText() ).includes( 'has no written proof yet' ), 'the page does not claim that the customer has the proof' );
 
 	// Statements without an order have a list of their own.
-	await page.goto( BASE + '/wp-admin/admin.php?page=wpog-requests' );
+	await page.goto( BASE + '/wp-admin/admin.php?page=liberonda-privacy-requests' );
 	await page.getByRole( 'radio', { name: /^No order found/ } ).check();
 	await page.getByText( 'John Smith cancels a purchase' ).first().waitFor();
 	await shot( page, '86-admin-loose' );
 	await page.getByRole( 'radio', { name: /^To do/ } ).check();
 	await page.getByText( 'Anyone can send these' ).waitFor( { state: 'detached' } );
-	await page.locator( '.og-busy' ).waitFor( { state: 'detached' } );
+	await page.locator( '.lbp-ui-busy' ).waitFor( { state: 'detached' } );
 	ok( 0 === await page.getByText( 'John Smith cancels a purchase' ).count(), 'and are not among the others' );
 
 	await page.setViewportSize( { width: 390, height: 844 } );
 	for ( const tab of [ '', '#form' ] ) {
 		await page.goto( 'about:blank' );
-		await page.goto( BASE + '/wp-admin/admin.php?page=wpog-requests' + tab );
-		await page.locator( tab ? '.og-pubform' : '.og-due' ).first().waitFor();
+		await page.goto( BASE + '/wp-admin/admin.php?page=liberonda-privacy-requests' + tab );
+		await page.locator( tab ? '.lbp-ui-pubform' : '.lbp-ui-due' ).first().waitFor();
 		await shot( page, '85-admin-phone' + tab.replace( '#', '-' ) );
-		const wide = await page.evaluate( () => document.querySelector( '.og-app' ).scrollWidth - document.documentElement.clientWidth );
+		const wide = await page.evaluate( () => document.querySelector( '.lbp-ui-app' ).scrollWidth - document.documentElement.clientWidth );
 		ok( wide <= 0, `the page fits a phone (${ tab || 'inbox' }): ${ wide }` );
 	}
 	await page.setViewportSize( { width: 1360, height: 900 } );
 
 	// The digest covers every open request, so the marks of the others are put back.
 	php( `
-	$t = WPOG_Requests::table();
+	$t = Liberonda_Privacy_Requests::table();
 	$marks = $wpdb->get_results( "SELECT id, reminded FROM $t" );
-	$r = WPOG_Requests::create( array( 'type' => 'rectification', 'name' => 'Ugo', 'email' => 'ugo@${ DOMAIN }', 'locale' => 'it_IT' ) );
-	WPOG_Requests::change( $r['id'], array( 'due_at' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) );
-	do_action( 'wpog_daily_event' );
+	$r = Liberonda_Privacy_Requests::create( array( 'type' => 'rectification', 'name' => 'Ugo', 'email' => 'ugo@${ DOMAIN }', 'locale' => 'it_IT' ) );
+	Liberonda_Privacy_Requests::change( $r['id'], array( 'due_at' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) );
+	do_action( 'liberonda_privacy_daily_event' );
 	foreach ( $marks as $m ) { $wpdb->update( $t, array( 'reminded' => $m->reminded ), array( 'id' => $m->id ) ); }
 	echo 1;` );
 	mail = ( await mails( 'owner' ) ).pop();
 	sound( mail, /^Richieste privacy in attesa di risposta: \d+$/, 'it-IT' );
 	ok( mail.Text.includes( 'Correggere i miei dati' ), 'the reminder names the request' );
-	await page.goto( links( mail.HTML ).find( ( l ) => l.includes( 'wpog-requests' ) ) );
+	await page.goto( links( mail.HTML ).find( ( l ) => l.includes( 'liberonda-privacy-requests' ) ) );
 	ok( await page.getByRole( 'heading', { name: 'Requests', level: 1 } ).isVisible(), 'its link opens the list' );
 } );
 
 test( 'publishing the withdrawal page, and asking every visitor again', async ( { browser } ) => {
-	const was = php( `$g = get_option( 'wpog_general', array() ); echo wp_json_encode( array( 'page' => isset( $g['withdrawal_page_id'] ) ? $g['withdrawal_page_id'] : 0, 'version' => WPOG_Settings::get( 'general', 'policy_version' ) ) ); WPOG_Settings::update( 'general', array( 'withdrawal_page_id' => 0 ) );` );
+	const was = php( `$g = get_option( 'liberonda_privacy_general', array() ); echo wp_json_encode( array( 'page' => isset( $g['withdrawal_page_id'] ) ? $g['withdrawal_page_id'] : 0, 'version' => Liberonda_Privacy_Settings::get( 'general', 'policy_version' ) ) ); Liberonda_Privacy_Settings::update( 'general', array( 'withdrawal_page_id' => 0 ) );` );
 	const page = await open( browser, { lang: 'en', viewport: { width: 1360, height: 900 } } );
 	const visitor = await browser.newPage( { locale: 'it-IT' } ); // Not open(): here the notice is answered by hand.
 	let made = 0;
 	try {
 		await login( page );
-		await page.goto( BASE + '/wp-admin/admin.php?page=wpog-requests#form' );
-		const box = page.locator( '.og-pubform' ).last();
+		await page.goto( BASE + '/wp-admin/admin.php?page=liberonda-privacy-requests#form' );
+		const box = page.locator( '.lbp-ui-pubform' ).last();
 		await box.getByLabel( 'Title of the new page' ).fill( 'Recesso e2e' );
 		await box.getByRole( 'button', { name: 'Publish the page' } ).click();
 		await box.getByText( 'The form is online' ).waitFor();
 		await shot( page, '83-admin-published' );
 		const address = await box.locator( 'code' ).innerText();
-		made = php( `echo (int) WPOG_Settings::get( 'general', 'withdrawal_page_id' );` );
+		made = php( `echo (int) Liberonda_Privacy_Settings::get( 'general', 'withdrawal_page_id' );` );
 		await visitor.goto( BASE );
-		ok( address === await visitor.locator( 'a.wpog-withdraw-link' ).last().getAttribute( 'href' ), 'the footer links the new page' );
+		ok( address === await visitor.locator( 'a.lbp-withdraw-link' ).last().getAttribute( 'href' ), 'the footer links the new page' );
 		await visitor.goto( address );
 		ok( 1 === await visitor.getByLabel( 'Numero dell’ordine' ).count(), 'the new page shows the form' );
 
-		const notice = visitor.locator( 'wpog-ui .wpog-banner' );
+		const notice = visitor.locator( 'lbp-ui .lbp-banner' );
 		await visitor.getByRole( 'button', { name: 'Rifiuta tutti' } ).click();
 		await visitor.reload();
-		await visitor.locator( 'wpog-ui .wpog-launcher' ).waitFor();
+		await visitor.locator( 'lbp-ui .lbp-launcher' ).waitFor();
 		ok( 0 === await notice.count(), 'the choice is remembered' );
-		await page.goto( BASE + '/wp-admin/admin.php?page=wpog-settings' );
+		await page.goto( BASE + '/wp-admin/admin.php?page=liberonda-privacy-settings' );
 		await page.getByRole( 'button', { name: 'Ask again', exact: true } ).click();
 		await shot( page, '84-admin-ask-again' );
 		await page.getByRole( 'button', { name: 'Save changes' } ).click();
@@ -626,7 +626,7 @@ test( 'publishing the withdrawal page, and asking every visitor again', async ( 
 		await notice.waitFor();
 		ok( ( await notice.innerText() ).includes( 'sono cambiati' ), 'the visitor is asked again and reads why' );
 	} finally {
-		php( `if ( ${ made } && ${ made } !== ${ was.page } ) { wp_delete_post( ${ made }, true ); } WPOG_Settings::update( 'general', array( 'withdrawal_page_id' => ${ was.page }, 'policy_version' => '${ was.version }' ) ); echo 1;` );
+		php( `if ( ${ made } && ${ made } !== ${ was.page } ) { wp_delete_post( ${ made }, true ); } Liberonda_Privacy_Settings::update( 'general', array( 'withdrawal_page_id' => ${ was.page }, 'policy_version' => '${ was.version }' ) ); echo 1;` );
 	}
 } );
 
@@ -634,23 +634,23 @@ for ( const [ width, height ] of [ [ 1200, 900 ], [ 390, 844 ], [ 390, 600 ] ] )
 	test( `the cookie notice never covers what is being used, ${ width }x${ height }`, async ( { browser } ) => {
 		const context = await browser.newContext( { locale: 'it-IT', viewport: { width, height } } );
 		const page = await context.newPage();
-		await page.goto( BASE + '/?wpog_view=withdrawal' );
-		const notice = page.locator( 'wpog-ui .wpog-banner' );
+		await page.goto( BASE + '/?liberonda_privacy_view=withdrawal' );
+		const notice = page.locator( 'lbp-ui .lbp-banner' );
 		await notice.waitFor();
 		const top = await page.locator( 'h1' ).evaluate( ( e ) => e.getBoundingClientRect().top );
-		for ( const field of await page.locator( '.wpog-rq__form :is(input, textarea, button):visible' ).all() ) {
+		for ( const field of await page.locator( '.lbp-rq__form :is(input, textarea, button):visible' ).all() ) {
 			if ( '-1' === await field.getAttribute( 'tabindex' ) ) {
 				continue;
 			}
 			await field.focus();
 			const free = await field.evaluate( ( e ) => {
 				const a = e.getBoundingClientRect();
-				const b = document.querySelector( 'wpog-ui' ).shadowRoot.querySelector( '.wpog-banner' ).getBoundingClientRect();
+				const b = document.querySelector( 'lbp-ui' ).shadowRoot.querySelector( '.lbp-banner' ).getBoundingClientRect();
 				return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
 			} );
 			ok( free, 'free of the notice: ' + await field.evaluate( ( e ) => e.name || e.textContent ) );
 		}
-		await page.locator( '.wpog-rq__form button' ).click( { trial: true } );
+		await page.locator( '.lbp-rq__form button' ).click( { trial: true } );
 		await shot( page, `90-notice-${ width }x${ height }` );
 		await page.getByRole( 'button', { name: 'Rifiuta tutti' } ).click();
 		await page.evaluate( () => window.scrollTo( { top: 0, behavior: 'instant' } ) );
@@ -667,8 +667,8 @@ test.afterAll( async () => {
 	wp_delete_post( ${ data.cake }, true );
 	require_once ABSPATH . 'wp-admin/includes/user.php';
 	wp_delete_user( ${ data.uid } );
-	foreach ( $wpdb->get_results( 'SELECT id, wp_request FROM ' . WPOG_Requests::table() . " WHERE email LIKE '%@${ DOMAIN }'" ) as $r ) { if ( $r->wp_request ) { wp_delete_post( $r->wp_request, true ); } $wpdb->delete( WPOG_Requests::table(), array( 'id' => $r->id ) ); }
-	foreach ( array( 'maria', 'luigi' ) as $n ) { $wpdb->delete( WPOG_Records::table(), array( 'subject' => WPOG_Records::subject( $n . '@${ DOMAIN }' ) ) ); }
+	foreach ( $wpdb->get_results( 'SELECT id, wp_request FROM ' . Liberonda_Privacy_Requests::table() . " WHERE email LIKE '%@${ DOMAIN }'" ) as $r ) { if ( $r->wp_request ) { wp_delete_post( $r->wp_request, true ); } $wpdb->delete( Liberonda_Privacy_Requests::table(), array( 'id' => $r->id ) ); }
+	foreach ( array( 'maria', 'luigi' ) as $n ) { $wpdb->delete( Liberonda_Privacy_Records::table(), array( 'subject' => Liberonda_Privacy_Records::subject( $n . '@${ DOMAIN }' ) ) ); }
 	echo 1;` );
 	cli( [ 'rm', '-f', MU ] );
 	await forget(); // Last, because deleting the customer sends an e-mail too.
