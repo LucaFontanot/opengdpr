@@ -81,7 +81,7 @@ async function visitor( browser, { gpc, region } = {} ) {
 		await context.addInitScript( () => Object.defineProperty( Navigator.prototype, 'globalPrivacyControl', { get: () => true } ) );
 	}
 	if ( region ) {
-		await context.route( /liberonda-privacy/v1\/where|liberonda-privacy%2Fv2%2Fwhere/, ( route ) => route.fulfill( { json: Object.assign( { n: route.request().postDataJSON().n, country: 'US', region: 'US-CA', by: 'test' }, region ) } ) );
+		await context.route( /liberonda-privacy\/v1\/where|liberonda-privacy%2Fv1%2Fwhere/, ( route ) => route.fulfill( { json: Object.assign( { n: route.request().postDataJSON().n, country: 'US', region: 'US-CA', by: 'test' }, region ) } ) );
 	}
 	// The calls to Meta, also those of a page that is about to load again.
 	await context.exposeBinding( 'keepCall', ( from, call ) => calls.push( call ) );

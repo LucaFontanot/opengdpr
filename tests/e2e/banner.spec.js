@@ -110,7 +110,7 @@ test( 'accept all is stored, logged, announced and kept', async ( { page } ) => 
 	await fix( page );
 	await page.addInitScript( () => document.addEventListener( 'liberonda_privacy:consent', ( e ) => ( window.seen = e.detail ) ) );
 	await page.goto( SITE );
-	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), act( page, 'accept' ).click() ] );
+	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), act( page, 'accept' ).click() ] );
 	expect( answer.status() ).toBe( 200 );
 	const c = await get( page );
 	expect( c.action ).toBe( 'accept_all' );
@@ -130,7 +130,7 @@ test( 'accept all is stored, logged, announced and kept', async ( { page } ) => 
 test( 'closing and Escape refuse', async ( { page } ) => {
 	await fix( page );
 	await page.goto( SITE );
-	await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), act( page, 'close' ).click() ] );
+	await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), act( page, 'close' ).click() ] );
 	expect( await get( page ) ).toMatchObject( { action: 'reject_all', categories: { functional: false, analytics: false, marketing: false } } );
 	await page.context().clearCookies();
 	await page.reload();
@@ -248,7 +248,7 @@ test( 'with 150 services nobody is asked twice', async ( { page } ) => {
 			expect( await page.evaluate( ( l ) => l.filter( ( s ) => ! window.liberondaPrivacyGate.allowed( s.slug, s.category ) ).map( ( s ) => s.slug ), services ) ).toEqual( off );
 		};
 		await page.goto( SITE );
-		const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), act( page, 'accept' ).click() ] );
+		const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), act( page, 'accept' ).click() ] );
 		expect( answer.status() ).toBe( 200 );
 		// The server wrote the cookie again: what is read from here on is its version.
 		expect( await answer.headerValue( 'set-cookie' ) ).toContain( 'liberonda_privacy_consent=' );
@@ -270,7 +270,7 @@ test( 'with 150 services nobody is asked twice', async ( { page } ) => {
 test( 'a service the server does not know leaves the cookie as it is', async ( { page } ) => {
 	await fix( page );
 	await page.goto( SITE );
-	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), act( page, 'accept' ).click() ] );
+	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), act( page, 'accept' ).click() ] );
 	expect( answer.status() ).toBe( 200 );
 	expect( await answer.headerValue( 'set-cookie' ) ).toBeNull();
 	await page.reload();
@@ -284,7 +284,7 @@ test( 'a cookie with an older version asks again and the new choice is stored', 
 	await page.goto( SITE );
 	await expect( banner( page ).locator( '.lbp-note' ) ).toBeVisible();
 	expect( await page.evaluate( () => window.liberondaPrivacy.allowed( 'marketing' ) ) ).toBe( false );
-	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), act( page, 'reject' ).click() ] );
+	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), act( page, 'reject' ).click() ] );
 	expect( answer.status() ).toBe( 200 );
 	await page.reload();
 	await expect( launcher( page ) ).toBeVisible();
@@ -294,7 +294,7 @@ test( 'a cookie with an older version asks again and the new choice is stored', 
 test( 'a page from a cache with an old version still logs the choice', async ( { page } ) => {
 	await fix( page, { version: 'May 2026' } );
 	await page.goto( SITE );
-	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), act( page, 'accept' ).click() ] );
+	const [ answer ] = await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), act( page, 'accept' ).click() ] );
 	expect( answer.status() ).toBe( 200 );
 	await page.reload();
 	await expect( launcher( page ) ).toBeVisible();
@@ -305,7 +305,7 @@ test( 'a slow answer to an earlier choice cannot undo a later one', async ( { pa
 	// Services the server knows, otherwise it does not write the cookie.
 	await fix( page, { services: [ { ...SERVICES[ 2 ], slug: 'google-analytics' }, { ...SERVICES[ 4 ], slug: 'meta-pixel' } ] } );
 	let slow = true;
-	await page.route( /liberonda-privacy/v1\/consent/, async ( r ) => {
+	await page.route( /liberonda-privacy\/v1\/consent/, async ( r ) => {
 		if ( slow ) {
 			slow = false;
 			await new Promise( ( ok ) => setTimeout( ok, 1500 ) );
@@ -333,7 +333,7 @@ test( 'a window makes the page inert, except on the legal documents', async ( { 
 	await page.goto( SITE );
 	await expect( banner( page ) ).toBeVisible();
 	expect( await banner( page ).evaluate( ( e ) => e.matches( ':modal' ) ) ).toBe( true );
-	await Promise.all( [ page.waitForResponse( /liberonda-privacy/v1\/consent/ ), page.keyboard.press( 'Escape' ) ] );
+	await Promise.all( [ page.waitForResponse( /liberonda-privacy\/v1\/consent/ ), page.keyboard.press( 'Escape' ) ] );
 	expect( ( await get( page ) ).action ).toBe( 'reject_all' );
 
 	await page.context().clearCookies();

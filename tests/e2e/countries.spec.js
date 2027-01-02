@@ -44,7 +44,7 @@ test.afterAll( () => data && php( `
 	return true;
 ` ) );
 
-const from = ( page, country, region = '' ) => page.route( /liberonda-privacy/v1\/where/, ( route ) => route.fulfill( { json: { ...route.request().postDataJSON(), country, region, by: 'database' } } ) );
+const from = ( page, country, region = '' ) => page.route( /liberonda-privacy\/v1\/where/, ( route ) => route.fulfill( { json: { ...route.request().postDataJSON(), country, region, by: 'database' } } ) );
 
 test( 'a version for a country, from the panel to the visitor', async ( { page, browser } ) => {
 	const visit = async ( country, options = {} ) => {
@@ -121,7 +121,7 @@ test( 'a version for a country, from the panel to the visitor', async ( { page, 
 
 	// An answer that a cache kept for somebody else is not believed.
 	const cached = await browser.newPage();
-	await cached.route( /liberonda-privacy/v1\/where/, ( route ) => route.fulfill( { json: { n: 'somebodyelse', country: 'DE', region: '', by: 'database' } } ) );
+	await cached.route( /liberonda-privacy\/v1\/where/, ( route ) => route.fulfill( { json: { n: 'somebodyelse', country: 'DE', region: '', by: 'database' } } ) );
 	await cached.goto( data.url );
 	await cached.waitForLoadState( 'networkidle' );
 	expect( cached.url() ).toBe( data.url );
