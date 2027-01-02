@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Liberonda Privacy – Cookie Consent & GDPR
- * Plugin URI:        https://github.com/LucaFontanot/opengdpr
+ * Plugin URI:        https://github.com/LucaFontanot/liberonda-privacy
  * Description:       Cookie banner, script blocking, legal documents, consent checkboxes for forms and WooCommerce, privacy requests and proof of consent. Everything stays on your site.
  * Version:           1.0.0
  * Requires at least: 6.5

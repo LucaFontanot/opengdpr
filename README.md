@@ -2,13 +2,13 @@
 
 # Liberonda Privacy
 
-[![Checks](https://github.com/LucaFontanot/opengdpr/actions/workflows/checks.yml/badge.svg)](https://github.com/LucaFontanot/opengdpr/actions/workflows/checks.yml)
+[![Checks](https://github.com/LucaFontanot/liberonda-privacy/actions/workflows/checks.yml/badge.svg)](https://github.com/LucaFontanot/liberonda-privacy/actions/workflows/checks.yml)
 
 A WordPress plugin that takes care of the privacy of a whole website: cookies, forms, shop, legal pages, requests from visitors, and proof of consent. It runs on your own server, without an account and without a paid version.
 
 It helps with the work the law asks for. It does not replace legal advice: see [Responsibility](#responsibility).
 
-[Download](https://github.com/LucaFontanot/opengdpr/releases/latest) · [Installation](#installation) · [What it does](#what-it-does) · [Integrations](#integrations) · [Shortcodes](#shortcodes) · [Development](#development)
+[Download](https://github.com/LucaFontanot/liberonda-privacy/releases/latest) · [Installation](#installation) · [What it does](#what-it-does) · [Integrations](#integrations) · [Shortcodes](#shortcodes) · [Development](#development)
 
 ## How it works
 
@@ -113,7 +113,7 @@ The interface, the texts for visitors and the documents are in English, Italian,
 
 ## Installation
 
-Download `liberonda-privacy.zip` from the [releases](https://github.com/LucaFontanot/opengdpr/releases/latest) or build it (see below), then upload it in **Plugins → Add New → Upload Plugin**. After activation the guided setup opens.
+Download `liberonda-privacy.zip` from the [releases](https://github.com/LucaFontanot/liberonda-privacy/releases/latest) or build it (see below), then upload it in **Plugins → Add New → Upload Plugin**. After activation the guided setup opens.
 
 A plain copy of the repository works too: the built files are included.
 

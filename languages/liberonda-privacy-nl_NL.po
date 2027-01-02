@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liberonda-"
 "privacy\n"
-"POT-Creation-Date: 2027-01-02T12:39:50+00:00\n"
+"POT-Creation-Date: 2027-01-02T13:23:41+00:00\n"
 "Language: nl_NL\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -16,7 +16,7 @@ msgstr "Liberonda Privacy – Cookie Consent & GDPR"
 
 #. Plugin URI of the plugin
 #: liberonda-privacy.php
-msgid "https://github.com/LucaFontanot/opengdpr"
+msgid "https://github.com/LucaFontanot/liberonda-privacy"
 msgstr ""
 
 #. Description of the plugin

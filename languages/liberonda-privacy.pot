@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-02T12:39:50+00:00\n"
+"POT-Creation-Date: 2027-01-02T13:23:41+00:00\n"
 "Project-Id-Version: Liberonda Privacy – Cookie Consent & GDPR 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/liberonda-"
 "privacy\n"
@@ -22,7 +22,7 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #: liberonda-privacy.php
-msgid "https://github.com/LucaFontanot/opengdpr"
+msgid "https://github.com/LucaFontanot/liberonda-privacy"
 msgstr ""
 
 #. Description of the plugin

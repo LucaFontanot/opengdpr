@@ -205,7 +205,7 @@ The plugin takes part in the export and erase tools of WordPress, and suggests a
 
 No other library is included. The admin pages use the React that comes with WordPress.
 
-`assets/admin/app.js` and `assets/admin/style.css` are built from `src/admin`; `consent.min.js` and `consent.min.css` from the files of the same name beside them. Sources and build instructions: https://github.com/LucaFontanot/opengdpr
+`assets/admin/app.js` and `assets/admin/style.css` are built from `src/admin`; `consent.min.js` and `consent.min.css` from the files of the same name beside them. Sources and build instructions: https://github.com/LucaFontanot/liberonda-privacy
 
 == Changelog ==
 
