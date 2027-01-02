@@ -4,7 +4,7 @@
  *
  * Items appear before the submit button. Form-tags give full control:
  * [wpog_consents] marks the place for all items and [wpog_consent my_item]
- * places a single one, whatever its settings say. The 1.x tags still work.
+ * places a single one, whatever its settings say.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,12 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class WPOG_Cf7 extends WPOG_Adapter {
-
-	/** 1.x form-tags and the purpose they stood for. */
-	const OLD_TAGS = array(
-		'wpog_privacy_consent'   => 'privacy',
-		'wpog_marketing_consent' => 'marketing',
-	);
 
 	public function key() {
 		return 'cf7';
@@ -51,28 +45,13 @@ class WPOG_Cf7 extends WPOG_Adapter {
 	public function add_tags() {
 		wpcf7_add_form_tag( 'wpog_consents', array( $this, 'render_rest' ), array( 'display-block' => true ) );
 		wpcf7_add_form_tag( 'wpog_consent', array( $this, 'render_one' ), array( 'name-attr' => true, 'display-block' => true ) );
-		wpcf7_add_form_tag( array_keys( self::OLD_TAGS ), array( $this, 'render_one' ), array( 'display-block' => true ) );
-	}
-
-	/** Item ids named by one form-tag. */
-	private static function tag_ids( $tag ) {
-		if ( ! isset( self::OLD_TAGS[ $tag->basetype ] ) ) {
-			return array( sanitize_key( $tag->name ) );
-		}
-		$ids = array();
-		foreach ( WPOG_Consents::all() as $item ) {
-			if ( $item['purpose'] === self::OLD_TAGS[ $tag->basetype ] && WPOG_Consents::is_placed( $item, 'cf7', self::form_id() ) ) {
-				$ids[] = $item['id'];
-			}
-		}
-		return $ids;
 	}
 
 	/** Items a form places one by one. */
 	private static function tagged( $form ) {
 		$ids = array();
-		foreach ( $form->scan_form_tags( array( 'type' => array_merge( array( 'wpog_consent' ), array_keys( self::OLD_TAGS ) ) ) ) as $tag ) {
-			$ids = array_merge( $ids, self::tag_ids( $tag ) );
+		foreach ( $form->scan_form_tags( array( 'type' => array( 'wpog_consent' ) ) ) as $tag ) {
+			$ids[] = sanitize_key( $tag->name );
 		}
 		return $ids;
 	}

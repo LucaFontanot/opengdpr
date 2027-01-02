@@ -243,7 +243,7 @@ unset( $_SERVER['HTTP_USER_AGENT'] );
 
 /* Choices that are lost are counted */
 require_once __DIR__ . '/sandbox.php';
-wpog_sandbox( array( WPOG_Consent::LOST, WPOG_Consent::SINCE ), array( WPOG_Consent::LOST ) );
+wpog_sandbox( array( WPOG_Consent::LOST ), array( WPOG_Consent::LOST ) );
 $send( 'https://altro.example', $new() );
 $send( 'https://altro.example', $new() );
 wpog_eq( array( 'origin' => 2, 'limit' => 0, 'hosts' => array( 'altro.example' => 2 ) ), WPOG_Consent::lost()[ gmdate( 'Y-m-d' ) ], 'with the host that was refused' );
@@ -252,19 +252,11 @@ unset( $_SERVER['HTTP_ORIGIN'] );
 /* A site in a folder of a shared host has a cookie of its own */
 wpog_eq( array( 'cookie' => 'wpog_consent' ), WPOG_Consent::cookie_config(), 'one site: the usual cookie' );
 add_filter( 'wpog_shared_host', '__return_true' );
-update_option( WPOG_Consent::SINCE, time() - DAY_IN_SECONDS );
 $name = WPOG_Consent::cookie_name();
 wpog_ok( 1 === preg_match( '/^wpog_consent_\w+$/', $name ), 'shared host: another name' );
-$old = $new( array( 'date' => gmdate( 'Y-m-d\TH:i:s\Z', time() - 2 * DAY_IN_SECONDS ), 'version' => WPOG_Settings::get( 'general', 'policy_version' ) ) );
-$_COOKIE['wpog_consent'] = wp_slash( wp_json_encode( $old ) );
-wpog_ok( null !== WPOG_Consent::current(), 'the common cookie of before is still read' );
-$_COOKIE['wpog_consent'] = wp_slash( wp_json_encode( array( 'date' => gmdate( 'Y-m-d\TH:i:s\Z' ) ) + $old ) );
-wpog_eq( null, WPOG_Consent::current(), 'a newer one belongs to another site' );
-$_COOKIE[ $name ] = wp_slash( wp_json_encode( $old ) );
-wpog_ok( null !== WPOG_Consent::current(), 'its own cookie wins' );
-unset( $_COOKIE['wpog_consent'], $_COOKIE[ $name ] );
-update_option( WPOG_Consent::SINCE, 0 );
-wpog_ok( ! isset( WPOG_Consent::cookie_config()['old'] ), 'a new site never had a common cookie' );
+$_COOKIE['wpog_consent'] = wp_slash( wp_json_encode( $new( array( 'version' => WPOG_Settings::get( 'general', 'policy_version' ) ) ) ) );
+wpog_eq( null, WPOG_Consent::current(), 'the cookie of the other site is not read' );
+unset( $_COOKIE['wpog_consent'] );
 remove_filter( 'wpog_shared_host', '__return_true' );
 
 $a = WPOG_Public::config();

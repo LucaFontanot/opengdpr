@@ -71,19 +71,6 @@ class WPOG_Label {
 		return $text;
 	}
 
-	/** Convert a 1.x HTML label to the 2.0 format. */
-	public static function from_html( $html ) {
-		$html = str_replace( array( '{privacy_url}', '{terms_url}', '{cookie_url}' ), array( 'privacy', 'terms', 'cookie' ), (string) $html );
-		$html = preg_replace_callback(
-			'/<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/is',
-			function ( $m ) {
-				return '[' . wp_strip_all_tags( $m[2] ) . '](' . trim( $m[1] ) . ')';
-			},
-			$html
-		);
-		return self::sanitize( html_entity_decode( (string) $html, ENT_QUOTES, 'UTF-8' ) );
-	}
-
 	/** Like sanitize_textarea_field(), which would also strip %xx from the addresses. */
 	public static function sanitize( $label ) {
 		$label = wp_check_invalid_utf8( (string) $label );

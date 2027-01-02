@@ -283,7 +283,7 @@ class WPOG_Withdrawal {
 		}
 		// One at a time, or two statements could take the same piece.
 		$lock = 'withdraw_' . $in['order']->get_id();
-		if ( ! WPOG_Migrate::lock( $lock, 10 ) ) {
+		if ( ! WPOG_Lock::get( $lock, 10 ) ) {
 			return new WP_Error( 'wpog_busy', WPOG_Request_Mail::text( 'rq_err_many', WPOG_Languages::current() ) );
 		}
 		$row = WPOG_Requests::find( 'token', hash( 'sha256', $in['uuid'] ) );
@@ -299,7 +299,7 @@ class WPOG_Withdrawal {
 				$row = self::write( $in, $in['order'], $lines );
 			}
 		}
-		WPOG_Migrate::unlock( $lock );
+		WPOG_Lock::release( $lock );
 		return $row;
 	}
 

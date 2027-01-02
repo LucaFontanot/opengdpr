@@ -19,9 +19,6 @@ class WPOG_Consent {
 	/** How the choice was made. "close" is the X or Escape: nothing was accepted, and nothing refused in words. */
 	const METHODS = array( 'accept', 'refuse', 'close', 'preferences', 'embed', 'api', 'small' );
 
-	/** Option: moment from which this site has a cookie of its own. */
-	const SINCE = 'wpog_cookie_since';
-
 	/** Option: choices that arrived and could not be stored, { day: { origin, limit, hosts: { host: n } } }. */
 	const LOST = 'wpog_proofs_lost';
 
@@ -67,18 +64,9 @@ class WPOG_Consent {
 		return (bool) apply_filters( 'wpog_shared_host', is_multisite() && ! is_subdomain_install() && ! is_main_site() );
 	}
 
-	/**
-	 * For gate.js and consent.js: { cookie: name, old: [ name, time ] }. "old" is
-	 * the common cookie of before, valid here only when the choice in it is older
-	 * than the cookie of this site. The first page view writes it again as ours.
-	 */
+	/** For gate.js and consent.js. */
 	public static function cookie_config() {
-		$out   = array( 'cookie' => self::cookie_name() );
-		$since = self::is_shared_host() ? (int) get_option( self::SINCE ) : 0;
-		if ( $since ) {
-			$out['old'] = array( self::COOKIE_NAME, $since * 1000 );
-		}
-		return $out;
+		return array( 'cookie' => self::cookie_name() );
 	}
 
 	/* ---------- Public endpoint ---------- */
@@ -417,19 +405,12 @@ JS;
 
 	/** The valid choice in this request's cookie, or null. Same warning as allowed(). */
 	public static function current() {
-		$config = self::cookie_config();
-		$name   = $config['cookie'];
-		if ( empty( $_COOKIE[ $name ] ) && isset( $config['old'] ) ) {
-			$name = $config['old'][0];
-		}
+		$name = self::cookie_name();
 		if ( empty( $_COOKIE[ $name ] ) ) {
 			return null;
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validate() is strict.
 		$data = self::validate( json_decode( wp_unslash( $_COOKIE[ $name ] ), true ) );
-		if ( $data && $name !== $config['cookie'] && strtotime( $data['date'] ) * 1000 >= $config['old'][1] ) {
-			return null;
-		}
 		return $data && (string) WPOG_Settings::get( 'general', 'policy_version' ) === $data['version'] ? $data : null;
 	}
 

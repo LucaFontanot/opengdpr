@@ -131,15 +131,10 @@
 			return;
 		}
 		const find = ( name ) => D.cookie.match( new RegExp( '(?:^|;\\s*)' + name + '=([^;]+)' ) );
-		const own = find( C.cookie );
 		let v;
 		try {
-			v = JSON.parse( decodeURIComponent( ( own || ( C.old && find( C.old[ 0 ] ) ) )[ 1 ] ) );
+			v = JSON.parse( decodeURIComponent( find( C.cookie )[ 1 ] ) );
 		} catch ( e ) {
-			return;
-		}
-		// The common cookie of before counts only until this site got its own.
-		if ( ! own && ! ( Date.parse( v && v.date ) < C.old[ 1 ] ) ) {
 			return;
 		}
 		if ( ! v || ! v.categories || ! ( Date.now() - Date.parse( v.date ) < C.days * 864e5 ) ) {
@@ -151,9 +146,6 @@
 		}
 		v.services = unpack( v.services );
 		stored = v;
-		if ( ! own ) {
-			keep();
-		}
 		// Something allowed on another page must be possible to withdraw here too.
 		Object.keys( v.categories ).forEach( ( c ) => true === v.categories[ c ] && use( c ) );
 		// A service or category that was never shown needs a new answer; a removed
@@ -782,9 +774,6 @@
 		allowed,
 		reset: () => {
 			writeCookie( C.cookie, '', 0 );
-			if ( C.old ) {
-				writeCookie( C.old[ 0 ], '', 0 );
-			}
 			location.reload();
 		},
 	};

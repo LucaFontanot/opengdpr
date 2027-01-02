@@ -91,12 +91,6 @@ if ( defined( 'WPCF7_VERSION' ) ) {
 	wpog_eq( 1, substr_count( $html, 'data-wpog-item="t_privacy"' ), 'the others are still added' );
 	wpog_eq( array( 't_privacy', 't_news', 't_alone' ), wp_list_pluck( WPOG_Consents::for_location( 'cf7', $form->id() ), 'id' ), 'the tagged item belongs to the form' );
 	$form->delete();
-
-	$form = $make( "[wpog_marketing_consent]\n[email* e]\n[wpog_consents]\n[submit \"Go\"]" );
-	$html = $render( $form );
-	wpog_eq( 1, substr_count( $html, 'data-wpog-item="t_news"' ), 'old tag, no doubles' );
-	wpog_ok( strpos( $html, 't_news' ) < strpos( $html, 'name="e"' ) && strpos( $html, 'name="e"' ) < strpos( $html, 'data-wpog-item="t_privacy"' ), 'items stay where the tags are' );
-	$form->delete();
 }
 
 /* ---------- Lists: subscribe, leave in the host, leave with us ---------- */

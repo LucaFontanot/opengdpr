@@ -139,15 +139,11 @@
 
 	/* Choice */
 
-	function read( name, before ) {
+	function read( name ) {
 		try {
 			var m = d.cookie.match( new RegExp( '(?:^|;\\s*)' + name + '=([^;]+)' ) );
-			// A site that got a cookie of its own still reads the common one of before.
-			if ( ! m && C.old && name === C.cookie ) {
-				return read( C.old[ 0 ], C.old[ 1 ] );
-			}
 			var v = JSON.parse( decodeURIComponent( m[ 1 ] ) );
-			return ! ( Date.parse( v.date ) >= before ) && v.version === C.version && Date.now() - Date.parse( v.date ) < C.duration * 864e5 && v.categories ? v : null;
+			return v.version === C.version && Date.now() - Date.parse( v.date ) < C.duration * 864e5 && v.categories ? v : null;
 		} catch ( e ) {
 			return null;
 		}

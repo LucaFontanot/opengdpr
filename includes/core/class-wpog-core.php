@@ -3,7 +3,7 @@
  * Boots the modules, installs the tables and schedules maintenance.
  *
  * A module is a class with a static init(). If it owns tables it also has a
- * static install(); if it keeps old data it listens to 'wpog_daily_event'.
+ * static install().
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,7 +16,6 @@ class WPOG_Core {
 		'WPOG_Language',
 		'WPOG_Languages',
 		'WPOG_REST',
-		'WPOG_Migrate',
 		'WPOG_Services',
 		'WPOG_Signals',
 		'WPOG_Blocker',
@@ -68,7 +67,7 @@ class WPOG_Core {
 		}
 		self::$booted = true;
 
-		// Not earlier: the upgrade writes texts in the language of the site.
+		// Not earlier: the installation needs the language of the site.
 		add_action( 'init', array( __CLASS__, 'maybe_upgrade' ), 0 );
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ), 1 );
 		add_action( 'wpog_daily_event', array( 'WPOG_Logger', 'purge_old' ) );
@@ -102,14 +101,14 @@ class WPOG_Core {
 	private static function install() {
 		global $wpdb;
 		// Several visitors can arrive in the first second after an update.
-		if ( ! WPOG_Migrate::lock( 'install', 20 ) ) {
+		if ( ! WPOG_Lock::get( 'install', 20 ) ) {
 			return;
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- asks whether the cached value is out of date.
 		if ( $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'wpog_db_version'" ) === WPOG_Settings::DB_VERSION && get_option( 'wpog_db_version' ) !== WPOG_Settings::DB_VERSION ) {
 			wp_cache_delete( 'alloptions', 'options' );
 			wp_cache_delete( 'wpog_db_version', 'options' );
-			WPOG_Migrate::unlock( 'install' );
+			WPOG_Lock::release( 'install' );
 			return;
 		}
 		foreach ( self::TABLE_OWNERS as $class ) {
@@ -118,21 +117,12 @@ class WPOG_Core {
 			}
 		}
 		self::schedule();
-		$from = (string) get_option( 'wpog_db_version', '' );
-		if ( '' !== $from && version_compare( $from, '2.0.0', '<' ) ) {
-			WPOG_Migrate::from_v1();
-		}
-		if ( version_compare( $from, '2.0.2', '<' ) ) {
-			WPOG_Migrate::keep_scripts();
-		}
-		// Until now the sites of a network shared one cookie: older choices are still read, see WPOG_Consent::cookie_config().
-		add_option( WPOG_Consent::SINCE, '' === $from ? 0 : time() );
 		// An option that does not exist costs a query on every page.
 		foreach ( array( 'wpog_design', 'wpog_texts', 'wpog_requests', 'wpog_captcha', 'wpog_scripts', 'wpog_custom_services', 'wpog_connections', 'wpog_connections_twice', 'wpog_languages', 'wpog_editions', 'wpog_geo', 'wpog_advertising', 'wpog_tcf_state' ) as $option ) {
 			add_option( $option, array() );
 		}
 		update_option( 'wpog_db_version', WPOG_Settings::DB_VERSION );
-		WPOG_Migrate::unlock( 'install' );
+		WPOG_Lock::release( 'install' );
 	}
 
 	private static function schedule() {
@@ -161,7 +151,6 @@ class WPOG_Core {
 
 	public static function deactivate() {
 		wp_clear_scheduled_hook( 'wpog_daily_event' );
-		wp_clear_scheduled_hook( 'wpog_monthly_cookie_db_refresh' );
 		do_action( 'wpog_deactivated' );
 		flush_rewrite_rules();
 	}

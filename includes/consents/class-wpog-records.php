@@ -2,7 +2,7 @@
 /**
  * Proof of every consent, notice and declaration collected outside the cookie
  * banner. One row per item. Rows are never edited: a withdrawal is a new row.
- * Rows of version 1 are copied in later, so the order is that of created_at;
+ * A row can be written after newer ones, so the order is that of created_at;
  * the id only decides between rows of the same second.
  *
  * A form can be accepted days after it was sent. Then created_at is the day of
@@ -23,9 +23,6 @@ class WPOG_Records {
 
 	/** After this many seconds a record counts as late: what the person did meanwhile is not known. */
 	const LATE = 60;
-
-	/** @var bool[] Sites whose table has the column given_at. */
-	private static $dated = array();
 
 	public static function table() {
 		global $wpdb;
@@ -70,28 +67,14 @@ class WPOG_Records {
 		) " . $wpdb->get_charset_collate() . ';' );
 	}
 
-	/**
-	 * Whether the column given_at is there. While the table of a large site is
-	 * being changed other visitors go on sending forms, and a query that fails
-	 * would make somebody who left look like somebody who never came.
-	 */
-	private static function dated() {
-		global $wpdb;
-		$site = get_current_blog_id();
-		if ( empty( self::$dated[ $site ] ) ) {
-			self::$dated[ $site ] = (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', self::table(), 'given_at' ) );
-		}
-		return self::$dated[ $site ];
-	}
-
 	/** SQL for the moment of the person. */
 	private static function moment() {
-		return self::dated() ? 'COALESCE( given_at, created_at )' : 'created_at';
+		return 'COALESCE( given_at, created_at )';
 	}
 
 	/** SQL for the order, newest first. In the same second a late row gives way to one written at once. */
 	private static function newest() {
-		return self::dated() ? 'COALESCE( given_at, created_at ) DESC, ( given_at IS NOT NULL ) ASC, id DESC' : 'created_at DESC, id DESC';
+		return 'COALESCE( given_at, created_at ) DESC, ( given_at IS NOT NULL ) ASC, id DESC';
 	}
 
 	/** When the person gave the answer of a row, in UTC. */
@@ -475,7 +458,7 @@ class WPOG_Records {
 		);
 		// Only log() sets it: a withdrawal, a lifting and a confirmation happen when they are written.
 		if ( $given_at ) {
-			$row[ self::dated() ? 'given_at' : 'created_at' ] = $given_at;
+			$row['given_at'] = $given_at;
 		}
 		$ok = $wpdb->insert( self::table(), $row );
 		return $ok ? (int) $wpdb->insert_id : 0;
@@ -629,7 +612,7 @@ class WPOG_Records {
 			return;
 		}
 		// A late row is as old as the answer in it: it must not outlive the withdrawal that came after it.
-		foreach ( self::dated() ? array( 'given_at', 'created_at' ) : array( 'created_at' ) as $column ) {
+		foreach ( array( 'given_at', 'created_at' ) as $column ) {
 			// In pieces, so that forms can go on writing while a long register is shortened.
 			do {
 				$gone = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE %i < %s LIMIT 5000', self::table(), $column, $limit ) );

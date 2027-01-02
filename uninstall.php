@@ -10,26 +10,10 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-/** Another copy of the plugin, also of version 1, still runs on this site: the data is in use. */
-function wpog_in_use() {
-	$active = array_merge( (array) get_option( 'active_plugins', array() ), is_multisite() ? array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) : array() );
-	foreach ( $active as $plugin ) {
-		if ( in_array( basename( $plugin ), array( 'opengdpr.php', 'wp-opengdpr.php' ), true ) && WP_UNINSTALL_PLUGIN !== $plugin ) {
-			return true;
-		}
-	}
-	return false;
-}
-
 function wpog_uninstall_site() {
 	global $wpdb;
 
-	if ( wpog_in_use() ) {
-		return;
-	}
-	foreach ( array( 'wpog_daily_event', 'wpog_monthly_cookie_db_refresh' ) as $hook ) {
-		wp_clear_scheduled_hook( $hook );
-	}
+	wp_clear_scheduled_hook( 'wpog_daily_event' );
 	// Its events carry arguments.
 	wp_unschedule_hook( 'wpog_withdrawal_deliver' );
 	wp_clear_scheduled_hook( 'wpog_withdrawal_retry' );
@@ -78,6 +62,4 @@ if ( is_multisite() ) {
 	wpog_uninstall_site();
 }
 
-if ( ! wpog_in_use() ) {
-	delete_metadata( 'user', 0, 'wpog_menu', '', true );
-}
+delete_metadata( 'user', 0, 'wpog_menu', '', true );

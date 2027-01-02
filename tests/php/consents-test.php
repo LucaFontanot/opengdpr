@@ -22,7 +22,6 @@ wpog_eq( 'https://example.test/a%20b', $seg[3]['href'], 'free address is kept' )
 wpog_ok( ! isset( WPOG_Label::segments( '[x](javascript:alert(1))' )[0]['href'] ), 'javascript address is not a link' );
 wpog_ok( false === strpos( WPOG_Label::html( '[<b>x</b>](privacy) <img src=x onerror=alert(1)>' ), '<img' ), 'markup is escaped' );
 wpog_eq( 'Vedi [qui](https://example.test/caff%C3%A8)', WPOG_Label::sanitize( 'Vedi [qui](https://example.test/caff%C3%A8)' ), 'encoded addresses survive saving' );
-wpog_eq( 'Accetto i [Termini](terms).', WPOG_Label::from_html( 'Accetto i <a href="{terms_url}" target="_blank">Termini</a>.' ), '1.x label is converted' );
 
 // Presets.
 $ids = array( 'privacy_forms', 'marketing_forms', 'privacy_shop', 'terms_shop', 'marketing_shop', 'soft_optin_shop', 'age_shop', 'privacy_comments', 'privacy_register', 'profiling', 'third_party', 'special_data', 'minors', 'digital_content_waiver' );
@@ -201,7 +200,7 @@ wp_delete_user( $user );
 remove_action( 'wpog_consent_given', $spy[0] );
 remove_action( 'wpog_consent_withdrawn', $spy[1] );
 
-// Rows of version 1 arrive after newer ones: the date decides, not the id.
+// A row can be written after newer ones: the date decides, not the id.
 $late = array( 'source' => 'test', 'source_title' => 'wpog-tardi', 'email' => 'tardi@example.test', 'user_id' => 0, 'object_id' => 987654321 );
 $news = WPOG_Consents::sanitize( array( 'id' => 't_late', 'kind' => 'consent', 'label' => array( 'it_IT' => 'Sì.' ) ) );
 $add  = function ( $item, $how, $date ) use ( $wpdb, $late ) {

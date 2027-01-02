@@ -12,16 +12,7 @@ $table = WPOG_Records::table();
 wpog_sandbox( array( WPOG_Consents::OPTION, WPOG_Consents::HISTORY, 'wpog_general' ) );
 wpog_ok( wpog_own_table( WPOG_Requests::table() ), 'requests of its own' );
 
-/* ---------- Upgrade from 2.2.0 ---------- */
-
-// The table as 2.2.0 made it, seen only by this connection.
-$wpdb->query( "CREATE TEMPORARY TABLE {$table}_t LIKE $table" );
-$wpdb->query( "ALTER TABLE {$table}_t DROP COLUMN given_at" );
-$wpdb->query( "ALTER TABLE {$table}_t RENAME TO $table" );
-$columns = function () use ( $wpdb, $table ) {
-	return $wpdb->get_col( "DESCRIBE $table" );
-};
-wpog_ok( ! in_array( 'given_at', $columns(), true ), 'the table of 2.2.0' );
+wpog_ok( wpog_own_table( WPOG_Records::table() ), 'a register of its own' );
 
 $item  = function ( $id, $more = array() ) {
 	return WPOG_Consents::sanitize( $more + array( 'id' => $id, 'kind' => 'consent', 'purpose' => 'marketing', 'label' => array( 'it_IT' => "Testo $id", 'en_US' => "Text $id" ) ) );
@@ -57,37 +48,6 @@ $tell  = function () use ( &$fired ) {
 	return $out;
 };
 
-// While the column is missing (a long upgrade), nothing breaks and nothing old looks new.
-WPOG_Records::log( array( $news ), array( 't_news' => true ), $who( 'prima' ) );
-wpog_eq( 'given', $now( 'prima' ), 'without the column proofs are written and read' );
-WPOG_Records::withdraw( $news, $who( 'presto' ) );
-$tell();
-WPOG_Records::log( array( $news ), array( 't_news' => true ), $who( 'presto', $ago( 3 * DAY_IN_SECONDS ) ) );
-wpog_eq( array( 'withdrawn', array() ), array( $now( 'presto' ), $tell() ), 'a late one takes its place by date' );
-
-$before = $wpdb->get_results( "SELECT * FROM $table ORDER BY id", ARRAY_A );
-WPOG_Records::install();
-wpog_ok( in_array( 'given_at', $columns(), true ), 'the upgrade adds the column' );
-wpog_eq( 1, count( $wpdb->get_results( "SHOW INDEX FROM $table WHERE Key_name = 'given_at'" ) ), 'and its index' );
-$after = $wpdb->get_results( "SELECT * FROM $table ORDER BY id", ARRAY_A );
-wpog_eq( $before, array_map( function ( $r ) {
-	unset( $r['given_at'] );
-	return $r;
-}, $after ), 'the proofs stay as they were' );
-wpog_eq( array( null, null, null ), wp_list_pluck( $after, 'given_at' ), 'old rows have no second date' );
-$changes = array();
-$listen  = function ( $sql ) use ( &$changes ) {
-	if ( preg_match( '/^\s*(ALTER|CREATE|UPDATE|DROP)/i', $sql ) ) {
-		$changes[] = $sql;
-	}
-	return $sql;
-};
-add_filter( 'query', $listen );
-WPOG_Records::install();
-remove_filter( 'query', $listen );
-wpog_eq( array(), $changes, 'a second run changes nothing' );
-wpog_eq( $after, $wpdb->get_results( "SELECT * FROM $table ORDER BY id", ARRAY_A ), 'and loses nothing' );
-$tell();
 
 /* ---------- Dates ---------- */
 

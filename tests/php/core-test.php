@@ -4,7 +4,7 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/sandbox.php';
 
 wp_set_current_user( 1 );
-wpog_sandbox( array( 'wpog_secret', 'wpog_general', 'wpog_design', 'wpog_migrated_v2', 'wpog_migrate_records', 'wpog_scripts' ) );
+wpog_sandbox( array( 'wpog_secret', 'wpog_general', 'wpog_design', 'wpog_scripts' ) );
 
 /* Only known groups can be reset: the signature key must survive */
 $key    = get_option( 'wpog_secret' );
@@ -14,38 +14,6 @@ $delete = function ( $group ) {
 wpog_eq( 404, $delete( 'secret' ), 'the key is not a group of settings' );
 wpog_eq( $key, get_option( 'wpog_secret' ), 'and it is still there' );
 wpog_eq( 200, $delete( 'general' ), 'a real group goes back to its defaults' );
-
-/* Deleting version 1.x must not delete the data */
-$make = function ( $folder, $main ) {
-	$dir = WP_PLUGIN_DIR . '/' . $folder;
-	wp_mkdir_p( $dir );
-	file_put_contents( "$dir/uninstall.php", '<?php // test' );
-	do_action( 'pre_uninstall_plugin', "$folder/$main", array() );
-	$left = file_exists( "$dir/uninstall.php" );
-	if ( $left ) {
-		unlink( "$dir/uninstall.php" );
-	}
-	rmdir( $dir );
-	return $left;
-};
-$name = 'wpog-test-' . wp_generate_password( 8, false );
-wpog_eq( false, $make( $name, 'wp-opengdpr.php' ), 'the old version loses its uninstall file' );
-wpog_eq( true, $make( $name, 'other.php' ), 'other plugins keep theirs' );
-
-/* Deleting this version must not touch the data of a copy that is still active */
-$active = array( 'copy/opengdpr.php' );
-$list   = function () use ( &$active ) {
-	return $active;
-};
-add_filter( 'pre_option_active_plugins', $list );
-defined( 'WP_UNINSTALL_PLUGIN' ) || define( 'WP_UNINSTALL_PLUGIN', 'opengdpr/opengdpr.php' );
-require_once WPOG_PLUGIN_DIR . 'uninstall.php'; // The active copy makes it stop at once.
-wpog_eq( true, wpog_in_use(), 'another copy is in use' );
-$active = array( 'wp-opengdpr/wp-opengdpr.php' );
-wpog_eq( true, wpog_in_use(), 'version 1 is in use' );
-$active = array( 'opengdpr/opengdpr.php', 'other/other.php' );
-wpog_eq( false, wpog_in_use(), 'the plugin being deleted does not count' );
-remove_filter( 'pre_option_active_plugins', $list );
 
 /* CSS needs its own right, which administrators of a network site do not have */
 $post = function ( $css ) {
@@ -79,18 +47,17 @@ $import = function ( $on, $code ) use ( $call, $own ) {
 $state  = function () {
 	return array( WPOG_Scripts::enabled(), implode( wp_list_pluck( WPOG_Scripts::all(), 'content' ) ) );
 };
-$upgrade = function ( $general, $scripts ) {
+$saved = function ( $general, $scripts ) {
 	update_option( 'wpog_general', $general );
 	update_option( 'wpog_scripts', $scripts );
 	WPOG_Settings::flush();
-	WPOG_Migrate::keep_scripts();
 	return WPOG_Scripts::enabled();
 };
 $code = function ( $caps ) {
 	unset( $caps['unfiltered_html'] );
 	return $caps;
 };
-wpog_eq( false, $upgrade( array(), array() ), 'off by default, also after an upgrade without snippets' );
+wpog_eq( false, $saved( array(), array() ), 'off by default' );
 wpog_eq( 403, $call( 'PUT', '/scripts', array( 'items' => $own( 'a' ) ) ), 'off: nothing can be written' );
 wpog_eq( array( false, '' ), $state(), 'and nothing was' );
 wpog_eq( 200, $call( 'POST', '/settings/general', array( 'advanced' => 1 ) ), 'an administrator turns it on' );
@@ -114,20 +81,11 @@ $import( 0, 'b' );
 wpog_eq( array( false, 'b' ), $state(), 'an import that is off brings snippets that do not run' );
 $import( 1, 'c' );
 wpog_eq( array( true, 'c' ), $state(), 'with the right an import turns it on' );
-wpog_eq( true, $upgrade( array( 'enabled' => 1 ), array( array( 'name' => 'old', 'content' => 'x', 'active' => 1 ) ) ), 'snippets of before go on running' );
-wpog_eq( false, $upgrade( array( 'advanced' => 0 ), $own( 'x' ) ), 'who turned it off is not contradicted' );
-
 /* The daily job comes back by itself */
 $next = wp_next_scheduled( 'wpog_daily_event' );
 wp_clear_scheduled_hook( 'wpog_daily_event' );
 WPOG_Core::maybe_upgrade();
 wpog_ok( wp_next_scheduled( 'wpog_daily_event' ), 'the daily job is scheduled again' );
-
-/* Back from 1.x: the copy of the proofs starts again where it had stopped */
-update_option( 'wpog_migrated_v2', 'x' );
-update_option( WPOG_Migrate::COPY, array( 'form' => 7, 'shop' => 3, 'done' => 5 ) );
-WPOG_Migrate::from_v1();
-wpog_eq( array( 'form' => 7, 'shop' => 3, 'done' => 0 ), get_option( WPOG_Migrate::COPY ), 'only the new proofs are copied' );
 
 /* More rows than one page */
 global $wpdb;

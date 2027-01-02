@@ -17,7 +17,7 @@ class WPOG_Loader {
 		'core/class-wpog-texts',
 		'multilingual/class-wpog-multilingual',
 		'multilingual/class-wpog-languages',
-		'core/class-wpog-migrate',
+		'core/class-wpog-lock',
 		'rest/class-wpog-rest',
 		'consents/class-wpog-label',
 		'consents/class-wpog-consents',

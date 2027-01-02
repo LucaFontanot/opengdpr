@@ -58,7 +58,7 @@ class WPOG_Scan_Weekly {
 	}
 
 	public static function step() {
-		if ( ! WPOG_Migrate::lock( 'scan', 0 ) ) {
+		if ( ! WPOG_Lock::get( 'scan', 0 ) ) {
 			self::next();
 			return;
 		}
@@ -81,7 +81,7 @@ class WPOG_Scan_Weekly {
 				self::tell( $news );
 			}
 		}
-		WPOG_Migrate::unlock( 'scan' );
+		WPOG_Lock::release( 'scan' );
 	}
 
 	/** Services that a public page loaded by itself. */

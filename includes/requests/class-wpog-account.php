@@ -17,7 +17,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPOG_Account {
 
-	/** Same address as in version 1.x, so that saved links keep working. */
 	const ENDPOINT = 'privacy-consent';
 
 	/** User meta: the address the person has proved to read. A new address has to be proved again. */

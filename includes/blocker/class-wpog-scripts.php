@@ -34,7 +34,6 @@ class WPOG_Scripts {
 		$out = array();
 		$raw = get_option( self::OPTION, array() );
 		foreach ( is_array( $raw ) ? array_values( $raw ) : array() as $i => $s ) {
-			// Snippets saved by version 1 have no id.
 			$out[] = array_merge( array( 'id' => 'snippet-' . ( $i + 1 ), 'name' => '', 'category' => 'marketing', 'type' => 'inline', 'content' => '', 'position' => 'head', 'active' => 0 ), $s );
 		}
 		return $out;

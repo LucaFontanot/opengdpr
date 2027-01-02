@@ -846,43 +846,24 @@ if ( function_exists( 'wc_get_order' ) ) {
 	}
 }
 
-/* ---------- entries of version 1.x ---------- */
+/* ---------- an account is the person only with proof ---------- */
 
 delete_user_meta( $uid, WPOG_Account::META_EMAIL );
-
-$old_log = $wpdb->prefix . 'wpog_terms_consent_log';
-$wpdb->query( "CREATE TEMPORARY TABLE $old_log ( id int, user_id bigint NULL, order_id bigint NULL, ip_address varchar(45), user_agent varchar(500) )" );
-$their_order = isset( $guest ) ? $guest->get_id() : 0;
-foreach ( array( array( 1, $uid, 0 ), array( 2, 0, $their_order ), array( 3, 0, 0 ), array( 4, 999999999, 999999999 ) ) as $r ) {
-	$wpdb->insert( $old_log, array( 'id' => $r[0], 'user_id' => $r[1], 'order_id' => $r[2], 'ip_address' => '1.2.3.0', 'user_agent' => 'X' ) );
-}
-$left = function () use ( $wpdb, $old_log ) {
-	return $wpdb->get_col( "SELECT id FROM $old_log WHERE ip_address <> '' OR user_agent <> '' ORDER BY id" );
-};
-foreach ( WPOG_Privacy_Tools::OLD_META as $key ) {
-	update_user_meta( $uid, $key, 'x' );
-}
-$old_meta = function () use ( $uid ) {
-	return count( array_filter( array_map( function ( $key ) use ( $uid ) {
-		return get_user_meta( $uid, $key, true );
-	}, WPOG_Privacy_Tools::OLD_META ) ) );
+$wpdb->insert( WPOG_Records::table(), array( 'item' => 'test_proof', 'action' => 'given', 'user_id' => $uid, 'ip' => '1.2.3.0', 'user_agent' => 'X', 'created_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+$row  = $wpdb->insert_id;
+$kept = function () use ( $wpdb, $row ) {
+	return $wpdb->get_var( $wpdb->prepare( 'SELECT ip FROM %i WHERE id = %d', WPOG_Records::table(), $row ) );
 };
 WPOG_Privacy_Tools::erase_consents( $victim );
-wpog_ok( 4 === $old_meta() && in_array( '1', $left(), true ), 'an account with an unproved address is not taken for the person' );
+wpog_eq( '1.2.3.0', $kept(), 'an account with an unproved address is not taken for the person' );
 $job = wp_create_user_request( $victim, 'remove_personal_data', array(), 'pending' );
 WPOG_Privacy_Tools::erase_consents( $victim );
-wpog_eq( 4, $old_meta(), 'a request that was not confirmed proves nothing' );
+wpog_eq( '1.2.3.0', $kept(), 'a request that was not confirmed proves nothing' );
 wp_update_post( array( 'ID' => $job, 'post_status' => 'request-confirmed' ) );
-$job2 = wp_create_user_request( $victim, 'export_personal_data', array(), 'confirmed' );
-wpog_ok( in_array( 'wpog-consents-account', wp_list_pluck( WPOG_Privacy_Tools::export_consents( $victim )['data'], 'item_id' ), true ), 'old entries of the profile are exported' );
 $erased = WPOG_Privacy_Tools::erase_consents( $victim );
-wpog_ok( $erased['items_removed'] && 0 === $old_meta(), 'a request confirmed from the mailbox erases them' );
-WPOG_Privacy_Tools::erase_consents( $person );
-wpog_eq( $their_order ? array( '3', '4' ) : array( '2', '3', '4' ), $left(), 'the old log loses the device of this person only' );
-$wpdb->query( "DROP TEMPORARY TABLE $old_log" );
-wpog_ok( WPOG_Privacy_Tools::erase_consents( $person )['done'], 'the eraser works without the old log' );
+wpog_ok( $erased['items_removed'] && '' === $kept(), 'a request confirmed from the mailbox erases them' );
+$wpdb->delete( WPOG_Records::table(), array( 'id' => $row ) );
 wp_delete_post( $job, true );
-wp_delete_post( $job2, true );
 
 /* ---------- limits of the account forms ---------- */
 
