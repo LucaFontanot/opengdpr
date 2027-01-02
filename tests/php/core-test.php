@@ -113,4 +113,15 @@ Liberonda_Privacy_Scanner::scan_url( home_url( '/' ) );
 liberonda_privacy_eq( array( home_url( '/' ) ), $asked, 'no redirect to other hosts' );
 remove_filter( 'pre_http_request', $serve, 10 );
 
+// Notices of others stay on the plugin's screens too.
+if ( ! defined( 'WP_ADMIN' ) ) {
+	define( 'WP_ADMIN', true );
+}
+$_GET['page'] = 'liberonda-privacy';
+add_action( 'admin_notices', '__return_null' );
+Liberonda_Privacy_Admin::init();
+do_action( 'in_admin_header' );
+liberonda_privacy_ok( false !== has_action( 'admin_notices', '__return_null' ), 'the notice of another plugin is not removed' );
+unset( $_GET['page'] );
+
 liberonda_privacy_done();

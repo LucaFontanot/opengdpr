@@ -24,6 +24,7 @@
 	.lbp-screen #wpbody { display: flow-root; position: sticky; top: min(32px, calc(100vh - var(--lbp-ui-high, 0px))); }
 	.lbp-screen #wpcontent::after { content: ""; display: block; clear: both; }
 }
+/* Notices of WordPress and of other plugins stay, above the page. */
 .lbp-screen #wpbody-content > .notice, .lbp-screen #wpbody-content > .updated, .lbp-screen #wpbody-content > .error { margin: 16px 40px 0; }
 
 .lbp-ui-app {

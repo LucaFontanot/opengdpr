@@ -22,7 +22,6 @@ class Liberonda_Privacy_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'open_setup' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
-		add_action( 'in_admin_header', array( __CLASS__, 'quiet' ), PHP_INT_MAX );
 		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'plugin_action_links_' . LIBERONDA_PRIVACY_PLUGIN_BASENAME, array( __CLASS__, 'action_links' ) );
 	}
@@ -92,15 +91,6 @@ class Liberonda_Privacy_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification -- only selects a page.
 		$page = isset( $_GET['page'] ) ? sanitize_key( $_GET['page'] ) : '';
 		return isset( self::sections()[ $page ] ) || 'liberonda-privacy-setup' === $page ? $page : '';
-	}
-
-	/** Notices from elsewhere stay on the other screens, where they are still shown. */
-	public static function quiet() {
-		if ( self::current() ) {
-			foreach ( array( 'admin_notices', 'all_admin_notices', 'user_admin_notices', 'network_admin_notices' ) as $hook ) {
-				remove_all_actions( $hook );
-			}
-		}
 	}
 
 	public static function body_class( $classes ) {
