@@ -19,7 +19,7 @@ class Liberonda_Privacy_Logger {
     const CONTEXT = array(
         'given_at' => array( 'DATETIME DEFAULT NULL', null ), // UTC. created_at is when the choice arrived.
         'method'   => array( "VARCHAR(20) NOT NULL DEFAULT ''", '' ),
-        'notice'   => array( "BIGINT UNSIGNED NOT NULL DEFAULT 0", 0 ), // Id in the table of Liberonda_Privacy_Notices.
+        'notice'   => array( "bigint(20) unsigned NOT NULL DEFAULT 0", 0 ), // Id in the table of Liberonda_Privacy_Notices.
         'page'     => array( "VARCHAR(190) NOT NULL DEFAULT ''", '' ),
         'site'     => array( "VARCHAR(190) NOT NULL DEFAULT ''", '' ), // Another site of the owner, see Liberonda_Privacy_Cross_Domain.
         'gpc'      => array( "TINYINT(1) NOT NULL DEFAULT 0", 0 ),
@@ -43,7 +43,7 @@ class Liberonda_Privacy_Logger {
         }
 
         $sql = "CREATE TABLE {$table} (
-            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             consent_id VARCHAR(64) NOT NULL,
             consent_date DATETIME NOT NULL,
             ip_address VARCHAR(45),
@@ -56,6 +56,7 @@ class Liberonda_Privacy_Logger {
             action VARCHAR(20) NOT NULL,
             policy_version VARCHAR(20),
             {$context}created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
             KEY consent_id (consent_id),
             KEY consent_date (consent_date),
             KEY action (action),
