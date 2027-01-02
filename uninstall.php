@@ -49,6 +49,9 @@ function liberonda_privacy_uninstall_site() {
 			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $meta, $wpdb->esc_like( '_liberonda_privacy_' ) . '%' ) );
 		}
 	}
+	if ( is_main_site() ) {
+		delete_metadata( 'user', 0, 'liberonda_privacy_menu', '', true );
+	}
 	// phpcs:enable
 }
 
