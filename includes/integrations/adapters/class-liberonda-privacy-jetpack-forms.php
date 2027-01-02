@@ -58,7 +58,7 @@ class Liberonda_Privacy_Jetpack_Forms extends Liberonda_Privacy_Adapter {
 
 	public function validate( $is_spam ) {
 		$errors = is_wp_error( $is_spam ) || null === self::posted_id() ? array() : $this->errors( self::posted_id() );
-		return $errors ? new WP_Error( 'liberonda_privacy_consent', implode( ' ', $errors ) ) : $is_spam;
+		return $errors ? new WP_Error( 'liberonda_privacy_consent', esc_html( implode( ' ', $errors ) ) ) : $is_spam;
 	}
 
 	public function save( $post_id, $fields, $is_spam ) {
