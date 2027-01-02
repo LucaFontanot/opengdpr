@@ -75,12 +75,12 @@ class Liberonda_Privacy_Blocker {
 		'nowprocket'              => true,
 	);
 
-	/** The same request for tools that look for a text in the address or in the code. */
 	/** Whether an element is the plugin's own: its markup uses "lbp-", WordPress names the scripts it prints after the handle. */
 	public static function is_own_id( $id ) {
 		return 1 === preg_match( '/^(lbp-|liberonda_privacy_)/', (string) $id );
 	}
 
+	/** The same request for tools that look for a text in the address or in the code. */
 	const OWN_SCRIPTS = array( 'liberondaPrivacyGate', 'lbp-gate', 'liberondaPrivacyConfig', 'liberonda_privacy_consent', 'public/consent.min.js' );
 
 	/** Failures while rewriting: [ { day, at, n, message, path } ], the latest first. */

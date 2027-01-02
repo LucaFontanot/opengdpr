@@ -458,4 +458,13 @@ $t     = microtime( true );
 Liberonda_Privacy_Blocker::rewrite( $small );
 printf( "rewrite: %.0f ms for %d KB, %.1f ms for %d KB\n", $one * 1000, strlen( $big ) / 1024, ( microtime( true ) - $t ) * 1000, strlen( $small ) / 1024 );
 
+// The plugin's own inline scripts are not held back for the names they mention.
+$code = "<script id=\"%s\">gtag('js', new Date()); gtag('config', 'G-1');</script>";
+foreach ( array( 'liberonda_privacy_consent-js-extra', 'lbp-config' ) as $id ) {
+	$h = Liberonda_Privacy_Blocker::rewrite( '<!DOCTYPE html><html><head><title>T</title></head><body>' . sprintf( $code, $id ) . '</body></html>' );
+	liberonda_privacy_ok( false !== strpos( $h, sprintf( $code, $id ) ), "own script $id stays" );
+}
+$h = Liberonda_Privacy_Blocker::rewrite( '<!DOCTYPE html><html><head><title>T</title></head><body>' . sprintf( $code, 'theme-analytics' ) . '</body></html>' );
+liberonda_privacy_ok( false !== strpos( $h, 'text/plain' ), 'and the same code of others waits' );
+
 liberonda_privacy_done();
